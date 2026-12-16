@@ -45,6 +45,7 @@ export const usePresence = (
   const initializingRef = useRef(false);
   const synchronizedCallback = useRef(onSynchronized);
   synchronizedCallback.current = onSynchronized;
+  const [syncStatus, setSyncStatus] = useState<"" | "pending" | "failed">("");
   const [connected, setConnected] = useState(false);
   const [activeUsers, setActiveUsers] = useState<UserPresence[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
@@ -88,6 +89,7 @@ export const usePresence = (
       const state = snapshotRef.current;
       if (!canWrite || !editor || editor.isDestroyed || !state.enabled || state.inFlight || !state.pending || wsRef.current?.readyState !== WebSocket.OPEN) return;
       const update = uint8ArrayToBase64(Y.encodeStateAsUpdate(ydoc));
+      setSyncStatus("pending");
       state.sent = update; state.inFlight = true; state.pending = false; state.requestId++;
       wsRef.current.send(JSON.stringify({ type: "sync", docId: activeDocId, update, content: JSON.stringify(yDocToProsemirrorJSON(ydoc, "default")), snapshot: true, version: state.version, requestId: state.requestId }));
     };
@@ -109,6 +111,7 @@ export const usePresence = (
       ws.onclose = (event) => {
         if (event?.code === 1012) { window.location.reload(); return; }
         setConnected(false);
+        synchronizedCallback.current?.(false);
         snapshotRef.current.inFlight = false;
         reconnectTimeoutRef.current = setTimeout(() => {
           connect();
@@ -155,6 +158,7 @@ export const usePresence = (
               const state = snapshotRef.current;
               state.version = Math.max(state.version, msg.version || 0);
               if (msg.requestId === state.requestId) {
+                setSyncStatus("");
                 state.inFlight = false;
                 initializingRef.current = false;
                 synchronizedCallback.current?.(true);
@@ -162,6 +166,7 @@ export const usePresence = (
                 flushSnapshotRef.current();
               }
             } else if (msg.type === "sync-error") {
+              setSyncStatus("failed");
               snapshotRef.current.inFlight = false;
               snapshotRef.current.pending = true;
               useToastStore.getState().showToast(msg.error || "Synchronization failed. Keep this page open.", "error");
@@ -285,5 +290,5 @@ export const usePresence = (
     }
   }, [activeDocId, connected]);
 
-  return { connected, activeUsers };
+  return { connected, activeUsers, syncStatus, retrySync: () => flushSnapshotRef.current() };
 };

@@ -1,3 +1,4 @@
+import { resolveProject } from "../utils/projectScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../auth/SessionContext';
 import { useAppStore } from '../store/useAppStore';
@@ -5,7 +6,7 @@ import { useToastStore } from '../store/useToastStore';
 import { useDocuments } from '../hooks/queries';
 import { useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { Typography } from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
 import { TeamPortal } from "../components/TeamPortal";
 import { ProjectPortal } from "../components/ProjectPortal";
 import { ProjectSettingsView } from "../components/ProjectSettingsView";
@@ -25,7 +26,7 @@ export function TeamPortalWrapper({ teams, projects }: { teams: any[], projects:
       if (teamIndex > 0 && pathParts[teamIndex] === teamId) {
         pathParts[teamIndex] = team.abbreviation;
         currentUrl.pathname = pathParts.join('/');
-        window.history.replaceState(null, "", currentUrl.toString());
+        window.history.replaceState(window.history.state, "", currentUrl.toString());
       }
     }
   }, [team, teamId]);
@@ -71,7 +72,7 @@ export function TeamSettingsWrapper({ teams }: { teams: any[] }) {
       if (teamIndex > 0 && pathParts[teamIndex] === teamId) {
         pathParts[teamIndex] = team.abbreviation;
         currentUrl.pathname = pathParts.join('/');
-        window.history.replaceState(null, "", currentUrl.toString());
+        window.history.replaceState(window.history.state, "", currentUrl.toString());
       }
     }
   }, [team, teamId]);
@@ -94,7 +95,7 @@ export function ProjectPortalWrapper({ teams, projects }: { teams: any[], projec
   const navigate = useNavigate();
   
   const team = teams.find(t => t.id === teamId || t.abbreviation === teamId);
-  const project = projects.find(p => p.id === projectId || p.abbreviation === projectId);
+  const project = resolveProject(projects, team?.id, projectId);
   
   useEffect(() => {
     let urlChanged = false;
@@ -117,7 +118,7 @@ export function ProjectPortalWrapper({ teams, projects }: { teams: any[], projec
     }
     if (urlChanged) {
       currentUrl.pathname = pathParts.join('/');
-      window.history.replaceState(null, "", currentUrl.toString());
+      window.history.replaceState(window.history.state, "", currentUrl.toString());
     }
   }, [team, teamId, project, projectId]);
   
@@ -139,7 +140,7 @@ export function ProjectPortalWrapper({ teams, projects }: { teams: any[], projec
   return (
     <ProjectPortal 
       team={team} 
-      project={project} 
+      key={project.id} project={project}
       navigateTo={handleNavigate} 
       onManageMembers={() => navigate(`/teams/${team.abbreviation || team.id}/_settings?tab=members`)}
     />
@@ -153,7 +154,7 @@ export function ProjectSettingsWrapper({ teams, projects }: { teams: any[], proj
   const navigate = useNavigate();
   
   const team = teams.find(t => t.id === teamId || t.abbreviation === teamId);
-  const project = projects.find(p => p.id === projectId || p.abbreviation === projectId);
+  const project = resolveProject(projects, team?.id, projectId);
   
   useEffect(() => {
     let urlChanged = false;
@@ -176,7 +177,7 @@ export function ProjectSettingsWrapper({ teams, projects }: { teams: any[], proj
     }
     if (urlChanged) {
       currentUrl.pathname = pathParts.join('/');
-      window.history.replaceState(null, "", currentUrl.toString());
+      window.history.replaceState(window.history.state, "", currentUrl.toString());
     }
   }, [team, teamId, project, projectId]);
   
@@ -184,6 +185,7 @@ export function ProjectSettingsWrapper({ teams, projects }: { teams: any[], proj
 
   return (
     <ProjectSettingsView
+      key={project.id}
       project={project}
       teamAbbreviationOrId={team.abbreviation || team.id}
       onUpdateProject={() => { void queryClient.invalidateQueries({ queryKey: ['projects'] }); }}
@@ -195,24 +197,23 @@ export function ProjectSettingsWrapper({ teams, projects }: { teams: any[], proj
 
 export function PersonalPortalWrapper({ teams }: { teams: any[], projects: any[] }) {
   const navigate = useNavigate();
-  const personalTeam = teams.find(t => t.id.startsWith("personal_"));
-  
-  if (!personalTeam) return <Typography sx={{ p: 4, color: "text.secondary" }}>Personal space not found.</Typography>;
-  
-  const handleNavigate = (_t: string | null, _p: string | null, page: string | null, isSettings?: boolean, isTeamSettings?: boolean) => {
-    if (isTeamSettings || isSettings) navigate(`/personal/_settings`);
-    else if (page) navigate(`/personal/docs/${page}`);
-    else navigate(`/personal`);
-  };
-
-  return (
-    <TeamPortal 
-      team={personalTeam} 
-      projects={[]} 
-      onSelectProject={() => {}} 
-      navigateTo={handleNavigate} 
-    />
-  );
+  const { user } = useSession();
+  const personalTeam = teams.find(t => t.id === "personal_" + user?.id);
+  const { data = [], isLoading, error, refetch } = useDocuments(null, personalTeam?.id);
+  const openWizard = useAppStore(state => state.setCreatePageOpen);
+  if (!personalTeam) return <Typography sx={{ p: 4 }}>Personal space unavailable.</Typography>;
+  const pages = data.filter(d => !d.deletedAt && d.id !== personalTeam.id && d.teamId === personalTeam.id && !d.projectId);
+  return <Box sx={{ flex: 1, p: { xs: 2, md: 4 }, overflow: "auto", color: "var(--text-primary)" }}>
+    <Typography variant="h4">Personal Space</Typography>
+    <Typography sx={{ my: 2 }}>Start a private page here. Check the destination before you finish.</Typography>
+    <Button variant="contained" onClick={() => openWizard(true)}>Create a private page</Button>
+    <Button onClick={() => navigate("/personal/_settings")}>Preferences</Button>
+    <Typography variant="h6" sx={{ mt: 4 }}>My pages</Typography>
+    {isLoading ? "Loading…" : error ? <Box role="alert">Pages unavailable. <Button onClick={() => void refetch()}>Retry</Button></Box> : !pages.length && "No personal pages yet."}
+    {pages.map(d => <Box key={d.id} sx={{ py: 1, borderBottom: "1px solid var(--border-color)" }}>
+      <Button href={"/personal/docs/" + (d.slug || d.id)}>{d.title}</Button>
+    </Box>)}
+  </Box>;
 }
 
 export function PersonalSettingsWrapper() {

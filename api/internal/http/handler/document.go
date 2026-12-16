@@ -143,6 +143,24 @@ func (h *DocumentHandler) ListProperties(w http.ResponseWriter, r *http.Request)
 	_ = json.NewEncoder(w).Encode(visible)
 }
 
+func (h *DocumentHandler) RecordView(w http.ResponseWriter, r *http.Request) {
+	userID, _ := middleware.GetUserID(r.Context())
+	if userID == "" {
+		http.Error(w, "Sign in required", http.StatusUnauthorized)
+		return
+	}
+	doc, _, err := h.docService.GetDocument(r.Context(), chi.URLParam(r, "id"))
+	if err != nil || doc.DeletedAt != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if err = h.docService.RecordView(r.Context(), doc.ID, userID); err != nil {
+		http.Error(w, "Unable to record view", 500)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *DocumentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if id == "" {
@@ -154,10 +172,6 @@ func (h *DocumentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Document not found", http.StatusNotFound)
 		return
-	}
-
-	if userID, ok := middleware.GetUserID(r.Context()); ok {
-		_ = h.docService.RecordView(r.Context(), doc.ID, userID)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -578,6 +592,13 @@ func (h *DocumentHandler) Search(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			doc = visible
+		}
+		if doc.ParentID != nil {
+			if readable, _, err := h.evaluator.EvaluateDocumentAccess(r.Context(), userID, *doc.ParentID, "read", "", ""); err == nil && readable {
+				if parent, _, err := h.docService.GetDocument(r.Context(), *doc.ParentID); err == nil && parent.DeletedAt == nil {
+					doc.ParentTitle = parent.Title
+				}
+			}
 		}
 		permittedDocs = append(permittedDocs, doc)
 	}

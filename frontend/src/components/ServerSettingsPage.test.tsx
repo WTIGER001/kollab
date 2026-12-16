@@ -122,11 +122,7 @@ describe('ServerSettingsPage', () => {
         expect.any(Object)
       );
       
-      expect(mockOnSaveSettings).toHaveBeenCalledWith(expect.objectContaining({
-        aiRateLimit: 20,
-        auditRetentionPolicy: '30days',
-      }));
-      
+      expect(mockOnSaveSettings).not.toHaveBeenCalled();
       expect(mockShowToast).toHaveBeenCalledWith('Server settings saved successfully', 'success');
     });
   });
@@ -140,15 +136,13 @@ describe('ServerSettingsPage', () => {
     fireEvent.change(keyInput, { target: { value: 'sk-new-secret' } });
     fireEvent.click(screen.getByText('Save Changes'));
 
-    await waitFor(() => expect(mockOnSaveSettings).toHaveBeenCalledWith(expect.objectContaining({
-      openaiApiKey: 'sk-new-secret',
-      openaiBaseUrl: 'https://gateway.example/v1',
-      openaiModel: 'gateway-model',
-    })));
+    await waitFor(() => expect(mockOnSaveSettings).toHaveBeenCalledWith({ openaiApiKey: 'sk-new-secret' }));
+    expect(mockOnSave).not.toHaveBeenCalled();
   });
 
   it('calls downloadBackup when Export Full Server Backup ZIP is clicked', async () => {
     render(<ServerSettingsPage {...defaultProps} section="backups" />);
+    expect(screen.queryByText("Save Changes")).not.toBeInTheDocument();
 
     const exportBtn = screen.getByText('Export Full Server Backup ZIP');
     
@@ -159,10 +153,22 @@ describe('ServerSettingsPage', () => {
     expect(api.downloadBackup).toHaveBeenCalled();
   });
 
+  it('identifies saved branding if the settings patch fails', async () => {
+    mockOnSaveSettings.mockRejectedValueOnce(new Error('Offline'));
+    render(<ServerSettingsPage {...defaultProps} />);
+    fireEvent.change(screen.getByDisplayValue('Default Theme'), {target: {value: 'New name'}});
+    fireEvent.change(screen.getByDisplayValue('20'), {target: {value: '24'}});
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining('Branding saved.'), 'error'));
+    expect(mockOnSaveSettings).toHaveBeenCalledWith({ aiRateLimit: 24 });
+  });
+
   it('prevents duplicate saves while the current save is pending', async () => {
     let finishSave!: () => void;
     mockOnSave.mockReturnValueOnce(new Promise<void>((resolve) => { finishSave = resolve; }));
     render(<ServerSettingsPage {...defaultProps} />);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    fireEvent.change(screen.getByDisplayValue('Default Theme'), { target: { value: 'Changed name' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Saving…' }));

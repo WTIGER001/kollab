@@ -123,12 +123,13 @@ func (s *DocumentService) CreateDocument(ctx context.Context, title string, slug
 		UpdatedByID: userID,
 	}
 
-	if err := s.repo.Create(ctx, doc); err != nil {
+	if err := s.repo.WithDocumentWrite(ctx, doc.ID, s.taskRepo, func(repo domain.DocumentRepository, tasks domain.TaskRepository) error {
+		if err := repo.Create(ctx, doc); err != nil {
+			return err
+		}
+		return indexFields(ctx, repo, tasks, doc)
+	}); err != nil {
 		return nil, err
-	}
-	if err := s.repo.ReplaceProperties(ctx, doc.ID, extractDocumentProperties(doc.ID, doc.Content)); err != nil {
-		_ = s.repo.DeletePermanently(ctx, doc.ID)
-		return nil, fmt.Errorf("index document properties: %w", err)
 	}
 	if userID != "" && permissions.DocumentPermissions != nil {
 		if err := permissions.DocumentPermissions.GrantRole(ctx, "builtin.wiki.document.owner", goperm.PrincipalUser, userID, doc.ID); err != nil {
@@ -139,6 +140,7 @@ func (s *DocumentService) CreateDocument(ctx context.Context, title string, slug
 	if s.systemService != nil {
 		_ = s.systemService.RecordAuditLog(ctx, doc.ID, userID, "edit")
 	}
+	s.indexDocument(doc.ID, doc.Content)
 	return s.repo.GetByID(ctx, doc.ID)
 }
 
@@ -170,125 +172,105 @@ func (s *DocumentService) GenerateUniqueSlug(ctx context.Context, requestedSlug 
 }
 
 func (s *DocumentService) UpdateDocument(ctx context.Context, id string, title string, slug string, content string, userID string, changeSummary string) (*domain.Document, error) {
-	doc, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// 1. Version Snapshotting Check
-	// Fetch the latest version snapshot of the document
-	latest, err := s.repo.GetLatestVersion(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// We snapshot the PREVIOUS state of the document so we capture the history before this save.
-	versionNum := 1
-	if latest != nil {
-		versionNum = latest.VersionNumber + 1
-	}
-
-	var createdBy *string
-	if userID != "" {
-		createdBy = &userID
-	}
-
-	if changeSummary != "" {
-		// If the latest is an Auto-saved snapshot, update it in-place instead of creating a new version
-		if latest != nil && latest.ChangeSummary != nil && *latest.ChangeSummary == "Auto-saved snapshot" {
-			latest.Content = content
-			latest.CreatedAt = time.Now()
-			latest.CreatedBy = createdBy
-			latest.ChangeSummary = &changeSummary
-			if err := s.repo.UpdateVersion(ctx, latest); err != nil {
-				return nil, err
-			}
-		} else {
-			// Force save a snapshot of the *new* content (checkpoint)
-			version := &domain.DocumentVersion{
-				ID:            uuid.New().String(),
-				DocumentID:    id,
-				Content:       content,
-				VersionNumber: versionNum,
-				CreatedBy:     createdBy,
-				ChangeSummary: &changeSummary,
-				CreatedAt:     time.Now(),
-			}
-			if err := s.repo.SaveVersion(ctx, version); err != nil {
-				return nil, err
+	var saved *domain.Document
+	var changed, committed bool
+	err := s.repo.WithDocumentWrite(ctx, id, s.taskRepo, func(repo domain.DocumentRepository, tasks domain.TaskRepository) error {
+		doc, err := repo.GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if base, ok := repo.(interface {
+			SavedContent(context.Context, string) (string, error)
+		}); ok {
+			doc.Content, err = base.SavedContent(ctx, id)
+			if err != nil {
+				return err
 			}
 		}
-	} else {
-		needSnapshot := false
-		if latest == nil {
-			needSnapshot = true
+		saved = doc
+		if slug != "" || doc.Slug == "" {
+			scoped := *s
+			scoped.repo = repo
+			slug = scoped.GenerateUniqueSlug(ctx, slug, title, id)
 		} else {
-			timeDiff := time.Since(latest.CreatedAt)
-			authorDiff := latest.CreatedBy == nil || *latest.CreatedBy != userID
-			if timeDiff > 5*time.Minute || authorDiff {
-				needSnapshot = true
+			slug = doc.Slug
+		}
+		changed = doc.Title != title || doc.Content != content || doc.Slug != slug
+		if !changed && changeSummary == "" {
+			return nil
+		}
+		latest, err := repo.GetLatestVersion(ctx, id)
+		if err != nil {
+			return err
+		}
+		number := 1
+		if latest != nil {
+			number = latest.VersionNumber + 1
+			// Retrying a committed named write after losing the response is safe.
+			if !changed && latest.Content == content && latest.CreatedBy != nil && *latest.CreatedBy == userID && latest.ChangeSummary != nil && *latest.ChangeSummary == changeSummary {
+				doc.Checkpoint = &domain.Checkpoint{ID: latest.ID, ChangeSummary: changeSummary}
+				return nil
 			}
 		}
-
-		if needSnapshot {
-			summary := "Auto-saved snapshot"
-			// If the latest version is already an "Auto-saved snapshot", update it in-place
+		named := changeSummary != ""
+		var receipt *domain.Checkpoint
+		if named || latest == nil || time.Since(latest.CreatedAt) > 5*time.Minute || latest.CreatedBy == nil || *latest.CreatedBy != userID {
+			version := &domain.DocumentVersion{ID: uuid.NewString(), DocumentID: id, VersionNumber: number, CreatedAt: time.Now(), Content: content}
+			if userID != "" {
+				version.CreatedBy = &userID
+			}
+			if !named {
+				version.Content = doc.Content
+				changeSummary = "Auto-saved snapshot"
+			}
+			version.ChangeSummary = &changeSummary
 			if latest != nil && latest.ChangeSummary != nil && *latest.ChangeSummary == "Auto-saved snapshot" {
-				latest.Content = doc.Content // Save the PREVIOUS content
-				latest.CreatedAt = time.Now()
-				latest.CreatedBy = createdBy
-				if err := s.repo.UpdateVersion(ctx, latest); err != nil {
-					return nil, err
-				}
+				version.ID, version.VersionNumber = latest.ID, latest.VersionNumber
+				err = repo.UpdateVersion(ctx, version)
 			} else {
-				version := &domain.DocumentVersion{
-					ID:            uuid.New().String(),
-					DocumentID:    id,
-					Content:       doc.Content, // Save the PREVIOUS content
-					VersionNumber: versionNum,
-					CreatedBy:     createdBy,
-					ChangeSummary: &summary,
-					CreatedAt:     time.Now(),
-				}
-				if err := s.repo.SaveVersion(ctx, version); err != nil {
-					return nil, err
-				}
+				err = repo.SaveVersion(ctx, version)
+			}
+			if err != nil {
+				return err
+			}
+			if named {
+				receipt = &domain.Checkpoint{ID: version.ID, ChangeSummary: changeSummary}
 			}
 		}
-	}
-
-	// Update the document fields
-	doc.Title = title
-	doc.Content = content
-	doc.UpdatedAt = time.Now()
-	doc.UpdatedByID = userID
-
-	if slug != "" {
-		doc.Slug = s.GenerateUniqueSlug(ctx, slug, "", doc.ID)
-	} else if doc.Slug == "" {
-		// If it doesn't have a slug yet and none provided, generate one from title
-		doc.Slug = s.GenerateUniqueSlug(ctx, "", title, doc.ID)
-	}
-
-	if err := s.repo.Update(ctx, doc); err != nil {
+		doc.Title, doc.Content, doc.Slug = title, content, slug
+		doc.UpdatedAt, doc.UpdatedByID = time.Now(), userID
+		if err = repo.Update(ctx, doc); err != nil {
+			return err
+		}
+		saved, err = repo.GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		saved.Checkpoint = receipt
+		committed = true
+		return indexFields(ctx, repo, tasks, doc)
+	})
+	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.ReplaceProperties(ctx, doc.ID, extractDocumentProperties(doc.ID, doc.Content)); err != nil {
-		return nil, fmt.Errorf("index document properties: %w", err)
-	}
-
-	if s.systemService != nil {
+	if committed && s.systemService != nil {
 		_ = s.systemService.RecordAuditLog(ctx, id, userID, "edit")
 	}
-	s.notifyWatchers(ctx, doc, userID)
+	if changed {
+		s.notifyWatchers(ctx, saved, userID)
+		s.indexDocument(id, content)
+	}
+	return saved, nil
+}
 
-	// Sync tasks
-	s.syncTasks(ctx, id, content)
-
-	// 3. Trigger background vector indexing
-	s.indexDocument(id, content)
-
-	return s.repo.GetByID(ctx, id)
+func indexFields(ctx context.Context, repo domain.DocumentRepository, tasks domain.TaskRepository, doc *domain.Document) error {
+	if err := repo.ReplaceProperties(ctx, doc.ID, extractDocumentProperties(doc.ID, doc.Content)); err != nil {
+		return fmt.Errorf("index document properties: %w", err)
+	}
+	if tasks == nil {
+		return nil
+	}
+	return tasks.SyncDocumentTasks(ctx, doc.ID, extractTasks(doc.ID, doc.Content))
 }
 
 func (s *DocumentService) DeleteDocument(ctx context.Context, id string) error {
@@ -401,6 +383,7 @@ func (s *DocumentService) GetPublishedDocument(ctx context.Context, documentID s
 		return nil, nil, err
 	}
 	document.Content = version.Content
+	document.PublishedVersion = version.VersionNumber
 	return document, publication, nil
 }
 
@@ -434,65 +417,69 @@ func (s *DocumentService) PublishDocument(ctx context.Context, documentID string
 }
 
 func (s *DocumentService) RestoreDocumentVersion(ctx context.Context, docID string, versionID string, userID string) (*domain.Document, error) {
-	version, err := s.repo.GetVersionByID(ctx, versionID)
+	var doc *domain.Document
+	err := s.repo.WithDocumentWrite(ctx, docID, s.taskRepo, func(repo domain.DocumentRepository, tasks domain.TaskRepository) error {
+		version, err := repo.GetVersionByID(ctx, versionID)
+		if err != nil {
+			return err
+		}
+		if version.DocumentID != docID {
+			return errors.New("version does not belong to document")
+		}
+
+		doc, err = repo.GetByID(ctx, docID)
+		if err != nil {
+			return err
+		}
+
+		// Before restoring, create a snapshot of the CURRENT state so no work is lost
+		latest, err := repo.GetLatestVersion(ctx, docID)
+		if err != nil {
+			return err
+		}
+		versionNum := 1
+		if latest != nil {
+			versionNum = latest.VersionNumber + 1
+		}
+
+		var createdBy *string
+		if userID != "" {
+			createdBy = &userID
+		}
+
+		snapshotSummary := "Snapshot before restore"
+		currentSnapshot := &domain.DocumentVersion{
+			ID:            uuid.New().String(),
+			DocumentID:    docID,
+			Content:       doc.Content,
+			VersionNumber: versionNum,
+			CreatedBy:     createdBy,
+			ChangeSummary: &snapshotSummary,
+			CreatedAt:     time.Now(),
+		}
+		doc.Content = version.Content
+		doc.UpdatedAt = time.Now()
+		doc.UpdatedByID = userID
+		if restorer, ok := repo.(interface {
+			RestoreSnapshot(context.Context, *domain.Document, *domain.DocumentVersion) error
+		}); ok {
+			if err := restorer.RestoreSnapshot(ctx, doc, currentSnapshot); err != nil {
+				return err
+			}
+		} else {
+			if err := repo.SaveVersion(ctx, currentSnapshot); err != nil {
+				return err
+			}
+			if err := repo.Update(ctx, doc); err != nil {
+				return err
+			}
+		}
+
+		return indexFields(ctx, repo, tasks, doc)
+	})
 	if err != nil {
 		return nil, err
 	}
-	if version.DocumentID != docID {
-		return nil, errors.New("version does not belong to document")
-	}
-
-	doc, err := s.repo.GetByID(ctx, docID)
-	if err != nil {
-		return nil, err
-	}
-
-	// Before restoring, create a snapshot of the CURRENT state so no work is lost
-	latest, err := s.repo.GetLatestVersion(ctx, docID)
-	if err != nil {
-		return nil, err
-	}
-	versionNum := 1
-	if latest != nil {
-		versionNum = latest.VersionNumber + 1
-	}
-
-	var createdBy *string
-	if userID != "" {
-		createdBy = &userID
-	}
-
-	snapshotSummary := "Snapshot before restore"
-	currentSnapshot := &domain.DocumentVersion{
-		ID:            uuid.New().String(),
-		DocumentID:    docID,
-		Content:       doc.Content,
-		VersionNumber: versionNum,
-		CreatedBy:     createdBy,
-		ChangeSummary: &snapshotSummary,
-		CreatedAt:     time.Now(),
-	}
-	doc.Content = version.Content
-	doc.UpdatedAt = time.Now()
-	doc.UpdatedByID = userID
-	if restorer, ok := s.repo.(interface {
-		RestoreSnapshot(context.Context, *domain.Document, *domain.DocumentVersion) error
-	}); ok {
-		if err := restorer.RestoreSnapshot(ctx, doc, currentSnapshot); err != nil {
-			return nil, err
-		}
-	} else {
-		if err := s.repo.SaveVersion(ctx, currentSnapshot); err != nil {
-			return nil, err
-		}
-		if err := s.repo.Update(ctx, doc); err != nil {
-			return nil, err
-		}
-	}
-
-	// Sync tasks
-	s.syncTasks(ctx, docID, doc.Content)
-
 	// Re-index restored content
 	s.indexDocument(docID, doc.Content)
 
@@ -702,17 +689,21 @@ func (s *DocumentService) indexDocument(docID string, content string) {
 		defer cancel()
 
 		plainText := ExtractTextFromJSON(content)
-		if plainText == "" {
+		if strings.TrimSpace(plainText) == "" {
+			_ = s.repo.UpdateEmbedding(ctx, docID, content, nil)
 			return
 		}
 
+		if s.aiClient == nil {
+			return
+		}
 		embedding, err := s.aiClient.GenerateTextEmbeddings(ctx, plainText)
 		if err != nil {
 			log.Printf("Background AI indexing failed for document %s: %v", docID, err)
 			return
 		}
 
-		if err := s.repo.UpdateEmbedding(ctx, docID, embedding); err != nil {
+		if err := s.repo.UpdateEmbedding(ctx, docID, content, embedding); err != nil {
 			log.Printf("Failed to update database embedding for document %s: %v", docID, err)
 		}
 	}()
@@ -957,21 +948,11 @@ type prosemirrorNode struct {
 	Text    string             `json:"text,omitempty"`
 }
 
-func (s *DocumentService) syncTasks(ctx context.Context, docID string, contentJSON string) {
-	if s.taskRepo == nil {
-		return
-	}
-	if contentJSON == "" {
-		_ = s.taskRepo.SyncDocumentTasks(ctx, docID, nil)
-		return
-	}
-
+func extractTasks(docID, contentJSON string) []*domain.Task {
 	var root prosemirrorNode
-	if err := json.Unmarshal([]byte(contentJSON), &root); err != nil {
-		log.Printf("Error unmarshaling document content JSON for task sync: %v", err)
-		return
+	if json.Unmarshal([]byte(contentJSON), &root) != nil {
+		return nil
 	}
-
 	var taskNodes []*prosemirrorNode
 	findTaskNodes(&root, &taskNodes)
 
@@ -979,7 +960,7 @@ func (s *DocumentService) syncTasks(ctx context.Context, docID string, contentJS
 	now := time.Now()
 	assigneeRegex := regexp.MustCompile(`@([a-zA-Z0-9_.-]+)`)
 
-	for _, node := range taskNodes {
+	for index, node := range taskNodes {
 		var textBuilder strings.Builder
 		var dueDate *string
 
@@ -1001,7 +982,7 @@ func (s *DocumentService) syncTasks(ctx context.Context, docID string, contentJS
 			content := strings.TrimSpace(fullText)
 
 			tasks = append(tasks, &domain.Task{
-				ID:         uuid.New().String(),
+				ID:         uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s:%d", docID, index))).String(),
 				DocumentID: docID,
 				Content:    content,
 				Assignee:   assignee,
@@ -1013,9 +994,7 @@ func (s *DocumentService) syncTasks(ctx context.Context, docID string, contentJS
 		}
 	}
 
-	if err := s.taskRepo.SyncDocumentTasks(ctx, docID, tasks); err != nil {
-		log.Printf("Error syncing tasks for document %s: %v", docID, err)
-	}
+	return tasks
 }
 
 func findTaskNodes(node *prosemirrorNode, taskNodes *[]*prosemirrorNode) {
@@ -1036,6 +1015,10 @@ func extractTaskTextAndDate(node *prosemirrorNode, textBuilder *strings.Builder,
 	}
 	if node.Type == "text" {
 		textBuilder.WriteString(node.Text)
+	} else if node.Type == "mention" {
+		if username, ok := node.Attrs["username"].(string); ok && username != "" {
+			textBuilder.WriteString("@" + strings.TrimPrefix(username, "@"))
+		}
 	} else if node.Type == "inlineDate" {
 		if node.Attrs != nil {
 			if dateVal, ok := node.Attrs["date"].(string); ok {
@@ -1044,7 +1027,9 @@ func extractTaskTextAndDate(node *prosemirrorNode, textBuilder *strings.Builder,
 		}
 	}
 	for _, child := range node.Content {
-		extractTaskTextAndDate(child, textBuilder, dueDate)
+		if child != nil && child.Type != "taskItem" {
+			extractTaskTextAndDate(child, textBuilder, dueDate)
+		}
 	}
 }
 
@@ -1052,7 +1037,30 @@ func (s *DocumentService) GetTasksByAssignee(ctx context.Context, username strin
 	if s.taskRepo == nil {
 		return nil, errors.New("task repository is not configured")
 	}
-	return s.taskRepo.GetTasksByAssignee(ctx, username)
+	tasks, err := s.taskRepo.GetTasksByAssignee(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+	visible := tasks[:0]
+	for _, task := range tasks {
+		// In-memory storage has no document join. Apply the same visibility and
+		// navigation metadata as the SQL repository before returning task results.
+		if task.TeamID == "" {
+			doc, err := s.repo.GetByID(ctx, task.DocumentID)
+			if err != nil {
+				return nil, err
+			}
+			if doc.DeletedAt != nil {
+				continue
+			}
+			task.TeamID, task.DocTitle = doc.TeamID, doc.Title
+			if doc.ProjectID != "" {
+				task.ProjectID = &doc.ProjectID
+			}
+		}
+		visible = append(visible, task)
+	}
+	return visible, nil
 }
 
 func (s *DocumentService) GetDocumentsWithMention(ctx context.Context, username string) ([]*domain.Document, error) {

@@ -10,7 +10,7 @@ import (
 )
 
 type PostgresTaskRepository struct {
-	db *pgxpool.Pool
+	db documentDB
 }
 
 func NewPostgresTaskRepository(db *pgxpool.Pool) *PostgresTaskRepository {

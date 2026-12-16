@@ -5,21 +5,31 @@ import (
 	"time"
 )
 
+type Checkpoint struct {
+	ID            string `json:"id"`
+	ChangeSummary string `json:"changeSummary"`
+}
+
 type Document struct {
-	ID          string     `json:"id"`
-	Title       string     `json:"title"`
-	Slug        string     `json:"slug"`
-	Content     string     `json:"content"` // JSON string representation of Tiptap content
-	ProjectID   string     `json:"projectId"`
-	TeamID      string     `json:"teamId"`
-	ParentID    *string    `json:"parentId"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	UpdatedAt   time.Time  `json:"updatedAt"`
-	CreatedBy   string     `json:"createdBy"`   // display name or username
-	UpdatedBy   string     `json:"updatedBy"`   // display name or username
-	CreatedByID string     `json:"createdById"` // user ID
-	UpdatedByID string     `json:"updatedById"` // user ID
-	DeletedAt   *time.Time `json:"deletedAt,omitempty"`
+	ParentTitle      string      `json:"parentTitle,omitempty"`
+	PublishedVersion int         `json:"publishedVersion,omitempty"`
+	Checkpoint       *Checkpoint `json:"checkpoint,omitempty"`
+	LastActivityAt   *time.Time  `json:"lastActivityAt,omitempty"`
+	ActivityKind     string      `json:"activityKind,omitempty"`
+	ID               string      `json:"id"`
+	Title            string      `json:"title"`
+	Slug             string      `json:"slug"`
+	Content          string      `json:"content"` // JSON string representation of Tiptap content
+	ProjectID        string      `json:"projectId"`
+	TeamID           string      `json:"teamId"`
+	ParentID         *string     `json:"parentId"`
+	CreatedAt        time.Time   `json:"createdAt"`
+	UpdatedAt        time.Time   `json:"updatedAt"`
+	CreatedBy        string      `json:"createdBy"`   // display name or username
+	UpdatedBy        string      `json:"updatedBy"`   // display name or username
+	CreatedByID      string      `json:"createdById"` // user ID
+	UpdatedByID      string      `json:"updatedById"` // user ID
+	DeletedAt        *time.Time  `json:"deletedAt,omitempty"`
 }
 
 type DocumentVersion struct {
@@ -108,7 +118,11 @@ type ConfluenceImportRecord struct {
 	CreatedAt     time.Time `json:"createdAt"`
 }
 
+// DocumentWrite runs against an isolated document, its versions and derived indexes.
+type DocumentWrite func(DocumentRepository, TaskRepository) error
+
 type DocumentRepository interface {
+	WithDocumentWrite(context.Context, string, TaskRepository, DocumentWrite) error
 	GetByID(ctx context.Context, id string) (*Document, error)
 	GetByIDOrSlug(ctx context.Context, idOrSlug string) (*Document, string, error) // Returns doc, requested_slug (if alias), err
 	GetByProjectID(ctx context.Context, projectId string) ([]*Document, error)
@@ -136,7 +150,7 @@ type DocumentRepository interface {
 
 	// Search
 	Search(ctx context.Context, query string, projectId string, embedding []float32) ([]*Document, error)
-	UpdateEmbedding(ctx context.Context, docID string, embedding []float32) error
+	UpdateEmbedding(ctx context.Context, docID, content string, embedding []float32) error
 
 	// Analytics
 	RecordView(ctx context.Context, id string, documentID string, userID string, viewedAt time.Time) error

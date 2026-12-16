@@ -16,6 +16,11 @@ export interface Project {
 }
 
 export interface Document {
+  checkpoint?: { id: string; changeSummary: string };
+  publishedVersion?: number;
+  parentTitle?: string;
+  lastActivityAt?: string;
+  activityKind?: "view" | "edit";
   teamId: string;
   id: string;
   title: string;
@@ -283,6 +288,17 @@ export const createDocument = (
     method: "POST",
     body: JSON.stringify({ title, projectId, teamId, parentId: parentId || null, slug, content }),
   });
+};
+
+export const recordDocumentView = (id: string): Promise<void> =>
+  request('/api/documents/' + encodeURIComponent(id) + '/views', { method: 'POST' });
+
+export const savePage = async (id: string, title: string, content: string, summary?: string) => {
+  const saved = await updateDocument(id, title, content, summary);
+  if (summary && (!saved.checkpoint?.id || saved.checkpoint.changeSummary !== summary)) {
+    throw new Error("Checkpoint could not be confirmed");
+  }
+  return saved;
 };
 
 export const updateDocument = (
@@ -683,17 +699,17 @@ export const fetchSystemSettings = (): Promise<SystemSettings> => {
   return request("/api/system/settings");
 };
 
-export const updateSystemSettings = (settings: SystemSettings): Promise<SystemSettings> => {
+export const updateSystemSettings = (settings: Partial<SystemSettings>): Promise<SystemSettings> => {
   return request("/api/system/settings", {
-    method: "PUT",
+    method: "PATCH",
     body: JSON.stringify(settings),
   });
 };
 
-export const generateAIContent = (prompt: string, documentId?: string): Promise<{ text: string }> => {
+export const generateAIContent = (prompt: string, documentId?: string, selection?: string): Promise<{ text: string }> => {
   return request("/api/ai/generate", {
     method: "POST",
-    body: JSON.stringify({ prompt, documentId }),
+    body: JSON.stringify({ prompt, documentId, selection }),
   });
 };
 

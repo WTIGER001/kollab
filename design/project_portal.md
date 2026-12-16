@@ -9,10 +9,7 @@ This document details the architectural implementation of the Project Portal vie
 
 ## Data Fetching Strategy
 
-Unlike `TeamPortal` (which primarily displays team members via `fetchTeamUsers`), the `ProjectPortal` focuses on documents.
-- Upon mounting, `ProjectPortal` uses a `useEffect` hook to invoke `fetchDocuments(project.id)`. 
-- This API call retrieves all documents mapped to the current project space from the backend.
-- A `loadingDocs` state flag renders a standard MUI `<CircularProgress>` while the fetch is pending.
+The shell, document view and project portal use the same `useDocuments(project.id, team.id)` query. The portal filters out the root document and deleted pages. It maintains a separate error state with Retry. See [routing and refresh](30_page_integrity.md).
 
 ## Theme Engine Compatibility
 
@@ -27,4 +24,4 @@ Previously, `/teams/:teamId/p/:projectId` routed to the `TeamPortalWrapper`, cre
 
 ## Empty-project handoff
 
-When `fetchDocuments(project.id)` resolves to an empty list, `ProjectPortal` uses the shared `createPageOpen` UI flag to request `MainLayout`'s existing `CreatePageWizardModal`. The layout retains ownership of document creation and derives the correct project/team context from the current route. This keeps the portal empty state actionable without creating a second document-creation implementation.
+When the scoped document query resolves to an empty list, `ProjectPortal` uses the shared `createPageOpen` UI flag to request `MainLayout`'s existing `CreatePageWizardModal`. The layout retains ownership of document creation and derives the correct project/team context from the current route. This keeps the portal empty state actionable without creating a second document-creation implementation.

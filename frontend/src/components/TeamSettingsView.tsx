@@ -181,7 +181,7 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
 
       {/* Tabs Selector */}
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs 
+        <Tabs variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
           value={tabValue} 
           onChange={handleTabChange}
           sx={{

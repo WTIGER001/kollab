@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Box, Button, TextField, Alert, CircularProgress } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { openSharedDocument, setSharedAccess, updateDocument, authenticatedMediaUrl } from '../services/api';
+import { openSharedDocument, setSharedAccess, savePage, authenticatedMediaUrl } from '../services/api';
 import { sanitizeMarkup } from '../utils/markup';
 import { useSession } from '../auth/SessionContext';
 import { EditorCanvas } from '../components/EditorCanvas';
@@ -47,7 +47,8 @@ export function SharedDocumentPage() {
       {!session.token && <Button onClick={() => navigate(`${pathname}?signin=1`)}>Sign in to comment or edit</Button>}
     </Box>
     {loading && <Box sx={{ p: 3 }}><CircularProgress aria-label="Loading shared page" /></Box>}
-    {error && <Box component="form" onSubmit={e => { e.preventDefault(); setChallenge({ password, attempt: challenge.attempt + 1 }); }} sx={{ p: 3, maxWidth: 600 }}>
+    {error && !/^(password required|invalid password)$/i.test(error.trim()) && <Alert severity="warning">{error}</Alert>}
+    {/^(password required|invalid password)$/i.test(error.trim()) && <Box component="form" onSubmit={e => { e.preventDefault(); setChallenge({ password, attempt: challenge.attempt + 1 }); }} sx={{ p: 3, maxWidth: 600 }}>
       <Alert severity="warning">{error}</Alert>
       <TextField label="Sharing password" type="password" value={password} onChange={e => setPassword(e.target.value)} sx={{ my: 2 }} />
       <Button type="submit">Open page</Button>
@@ -55,10 +56,12 @@ export function SharedDocumentPage() {
     {data && (data.canWrite && session.token ? <Box sx={{ height: 'calc(100vh - 72px)', display: 'flex' }}>
       <EditorCanvas key={data.document.id} activeDocId={data.document.id} authToken={session.token}
         initialTitle={data.document.title} initialContent={data.document.content} initialEditMode={false}
-        isSaving={saving} documents={[]} onSave={async (title, content) => {
+        canComment={data.canComment} isSaving={saving} documents={[]} onSave={async (title, content, summary) => {
           setSaving(true);
-          try { await updateDocument(data.document.id, title, content); }
-          catch (err) { setError('Your changes could not be saved. Keep this page open and retry.'); throw err; }
+          try {
+            const saved = await savePage(data.document.id, title, content, summary);
+            setData(current => current?.document.id === saved.id ? { ...current, document: saved } : current);
+          }
           finally { setSaving(false); }
         }} />
     </Box> : <Box component="article" sx={{ p: 3, maxWidth: 1000, mx: 'auto', '& img': { maxWidth: '100%' }, '& table': { borderCollapse: 'collapse' }, '& td, & th': { border: '1px solid var(--border-color)', p: 1 } }} dangerouslySetInnerHTML={{ __html: renderedHTML }} />)}

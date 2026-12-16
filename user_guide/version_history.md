@@ -16,15 +16,11 @@ The system creates page version backups automatically in the background based on
 
 ---
 
-## 💾 Finalizing Checkpoints with "Done" & AI Summaries
+## Finish editing or save a named checkpoint
 
-When you are finished editing a document and want to save your work:
-1.  Click the **Done** button in the header toolbar.
-2.  A **Save Version Checkpoint** dialog will appear. Here you can:
-    -   **Provide a Description**: Type a summary of your changes.
-    -   **Auto-generate using AI**: Click this button to have Gemini or OpenAI analyze your changes and automatically write a description for you.
-    -   **Skip Checkpoint**: Exit edit mode without writing a description. The background auto-save remains as-is.
-3.  Once saved, the `"Auto-saved snapshot"` for your session is finalized and renamed to your description.
+Choose **Done** to save pending changes and return to reading. If saving fails, choose **Retry** before leaving the page.
+
+To keep a milestone, choose **Save named checkpoint** while editing. Enter a description or select **Auto-generate using AI**, review the suggestion, then choose **Save checkpoint**. Open **History** to find it again. **Cancel** returns to editing. **Skip Checkpoint** finishes with a regular save.
 
 A checkpoint stays in history. It does not change what a read-only share link, an excerpt include, or a read-only search result shows. Those use the snapshot recorded when a content review is set to **Approved**. See [Reviewing page content](content_reviews.md).
 

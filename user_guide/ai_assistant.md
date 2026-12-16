@@ -1,10 +1,8 @@
 # AI assistant
 
-Use **Ask AI Assistant** from the sparkle button in an editable page toolbar, or press `⌘K` (`Ctrl+K` on Windows and Linux). Ask it to draft, rewrite, summarize, or expand content. If text is selected, the response replaces that selection; otherwise it is inserted at your cursor.
+Use **Ask AI Assistant** from the sparkle button in an editable page toolbar, or press `⌘K` (`Ctrl+K` on Windows and Linux). Ask it to draft, rewrite, summarize, or expand content. The assistant receives the current page and any selected passage. Include up to three public links in the prompt to use them as references.
 
-The assistant automatically reads the page you have open. You can also paste up to three public `http` or `https` links into your request, for example: `Summarize this announcement: https://example.com/news`.
-
-The assistant reads the visible text of those linked pages as reference material. It cannot open local addresses, private network URLs, pages requiring a login, or non-text downloads. Review generated text before keeping it; use **Regen** to try again or **Discard** to restore selected text.
+Review the suggestion alongside **Original passage**. Choose **Replace** to rewrite your selection or **Insert** to add text at the cursor. **Regen** requests a new suggestion. **Discard** and **Cancel** leave the page unchanged. If somebody edited the page while you waited, copy the suggestion or select the passage again.
 
 ## Configure OpenAI
 

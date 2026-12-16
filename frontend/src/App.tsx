@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useState, useCallback, lazy, Suspense } from "react";
 import { useAuth } from "react-oidc-context";
 import { Snackbar, Alert } from "@mui/material";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -125,28 +125,44 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
     return project;
   };
 
-  const handleGlobalNavigate = (documentId: string, teamId: string, projectId: string | null) => {
+  const handleGlobalNavigate = (documentId: string, teamId: string, projectId: string | null, task?: string) => {
     if (teamId === "personal" || teamId.startsWith("personal_")) {
-      navigate(`/personal/docs/${documentId}`);
+      navigate(`/personal/docs/${documentId}`, { state: { task } });
     } else {
       const team = teams.find(t => t.id === teamId);
       const tId = team?.abbreviation || teamId;
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         const pId = project?.abbreviation || projectId;
-        navigate(`/teams/${tId}/p/${pId}/docs/${documentId}`);
+        navigate(`/teams/${tId}/p/${pId}/docs/${documentId}`, { state: { task } });
       } else {
-        navigate(`/teams/${tId}/docs/${documentId}`);
+        navigate(`/teams/${tId}/docs/${documentId}`, { state: { task } });
       }
     }
   };
 
+  type Draft = { title: string; content: string; summary?: string };
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [draftOwner, setDraftOwner] = useState(userToken);
+  if (draftOwner !== userToken) {
+    setDraftOwner(userToken);
+    setDrafts([]);
+  }
+  const recoverDraft = useCallback((draft: Draft) => {
+    if (queryClient.getQueryData(["currentUser", userToken])) setDrafts(prev => [...prev, draft]);
+  }, [queryClient, userToken]);
+  const recovery = drafts.map((draft, i) => <Alert severity="warning" key={i}
+    onClose={() => setDrafts(prev => prev.filter(d => d !== draft))}>
+    Could not save {draft.title}. <a download="unsaved-page.json" href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(draft))}>Download unsaved copy</a>
+  </Alert>);
+
   if (location.pathname.startsWith('/share/') && !new URLSearchParams(location.search).has('signin')) {
-    return <SessionContext.Provider value={{ token: userToken, user: currentUser, logout }}><Suspense fallback={<div role="status">Loading shared page…</div>}><SharedDocumentPage /></Suspense></SessionContext.Provider>;
+    return <SessionContext.Provider value={{ token: userToken, user: currentUser, logout, recoverDraft }}>{recovery}<Suspense fallback={<div role="status">Loading shared page…</div>}><SharedDocumentPage /></Suspense></SessionContext.Provider>;
   }
 
   return (
-    <SessionContext.Provider value={{ token: userToken, user: currentUser, logout }}>
+    <SessionContext.Provider value={{ token: userToken, user: currentUser, logout, recoverDraft }}>
+      {recovery}
       <AuthGuard
         isMockMode={isMockMode}
         authMode={authMode}
@@ -235,6 +251,7 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
             <Route path="_admin/_images" element={<ImageLibraryView scope="system" />} />
             <Route path="_admin/_templates" element={<TemplateLibraryView scope="system" />} />
             <Route path="_admin/template/:templateId" element={<TemplatePage isMockMode={isMockMode} />} />
+            <Route path="*" element={<main><h1>Page not found</h1><a href="/my/recents">Home</a> · <a href="/search">Search</a></main>} />
           </Route>
         </Routes>
         </Suspense>

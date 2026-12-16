@@ -9,6 +9,9 @@ This directory contains the hierarchical technical specifications of Project Kol
 ### 🖥️ [1. System Architecture Overview](01_system_overview.md)
 *High-level architecture, technology stack details, database indexing strategy, and Gantt charts.*
 
+### [30. Page integrity and workspace behavior](30_page_integrity.md)
+*Save transactions, recovery, assistant previews, activity, collaboration, navigation and settings.*
+
 ### 🧭 [28. Administration Settings Navigation](28_admin_settings_navigation.md)
 *Route-backed server administration, replacement sidebar behavior, and local-user management APIs.*
 

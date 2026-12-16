@@ -68,22 +68,9 @@ describe('Sidebar', () => {
   it('calls onAddDoc when plus button is clicked', () => {
     render(<Sidebar {...defaultProps} />);
     
-    // There are plus buttons for each document on hover, but since they might be hidden or icon buttons, 
-    // we can find by testid or aria-label. Tooltip has 'Add sub-page'
-    // but the button doesn't have an aria-label in the code. Let's find all Add sub-page tooltips
-    // Actually Tooltip text is not in the DOM until hover. 
-    // The button has a plus icon. We can find by container class or we can just grab the button.
-    // Find the one corresponding to 'Another Root' or 'Root Document'.
-    // We can just click the first one that is a descendant of the document item.
-    // Let's just find the Plus icon if we can, or fire event on the action-btn
-    // The easiest way is to mock the Plus icon or just click the button inside the ListItem
-    const docItem = screen.getByText('Another Root').closest('.MuiButtonBase-root');
-    const plusButton = docItem?.querySelector('.action-btn button');
-    
-    if (plusButton) {
-      fireEvent.click(plusButton);
-      expect(mockOnAddDoc).toHaveBeenCalledWith('doc-3', true);
-    }
+    fireEvent.click(screen.getByRole('button', {name: 'Add sub-page to Another Root'}));
+    expect(mockOnAddDoc).toHaveBeenCalledWith('doc-3', true);
+    expect(screen.getByRole('link', {name: 'Another Root'}).querySelector('button')).toBeNull();
   });
 
   it('renders project header and handles routing', () => {

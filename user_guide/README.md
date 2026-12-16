@@ -4,7 +4,8 @@ Use these guides for the current application. Azure backup and Jira remain proto
 
 ## Start and organize your workspace
 
-- [First steps](first_start.md)
+- [First steps and recent work](first_start.md)
+- [Recover unsaved changes](readonly_edit_modes.md)
 - [Using Kollab on a phone](mobile.md)
 - [Teams directory](teams_directory.md)
 - [Project portals](project_portal.md)

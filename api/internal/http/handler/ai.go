@@ -48,6 +48,7 @@ func NewAIHandler(systemService domain.SystemService, aiClient domain.LLMClient,
 }
 
 type aiGenerateRequest struct {
+	Selection  string `json:"selection"`
 	Prompt     string `json:"prompt"`
 	DocumentID string `json:"documentId,omitempty"`
 }
@@ -159,6 +160,9 @@ var stylePattern = regexp.MustCompile(`(?is)<style[^>]*>.*?</style>`)
 // URLs mentioned in the request as explicitly delimited reference material.
 func (h *AIHandler) contextualPrompt(ctx context.Context, userID string, req aiGenerateRequest) (string, error) {
 	var references []string
+	if req.Selection != "" {
+		references = append(references, "SELECTED PASSAGE:\n"+truncateReference(req.Selection))
+	}
 	if req.DocumentID != "" && h.docService != nil {
 		if h.evaluator != nil {
 			allowed, _, err := h.evaluator.EvaluateDocumentAccess(ctx, userID, req.DocumentID, "read", "", "")

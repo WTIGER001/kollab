@@ -1,3 +1,4 @@
+import { resolveProject } from "../utils/projectScope";
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Box, Drawer, useMediaQuery } from '@mui/material';
@@ -35,8 +36,8 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
   const [pendingParentId, setPendingParentId] = useState<string | undefined>(undefined);
   
   // Resolve correct IDs from the route params
-  let actualTeamId: string | null = teamId === 'personal' ? null : teamId || null;
-  let actualProjectId = projectId || null;
+  let actualTeamId: string | null = null;
+  let actualProjectId: string | null = null;
   
   if (teamId && teamId !== 'personal') {
     const matchedTeam = teams.find(t => t.id === teamId || t.abbreviation === teamId);
@@ -46,24 +47,41 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
   }
 
   if (projectId && actualTeamId) {
-    const matchedProject = allProjects.find(p => (p.id === projectId || p.abbreviation === projectId) && p.teamId === actualTeamId);
+    const matchedProject = resolveProject(allProjects, actualTeamId, projectId);
     if (matchedProject) {
       actualProjectId = matchedProject.id;
-    }
+    } else { actualTeamId = null; }
   }
   
   // If the route is /personal, use the personal team ID
   const isPersonalRoute = location.pathname === '/personal' || location.pathname.startsWith('/personal/');
   const isAdminRoute = location.pathname.startsWith('/_admin');
   if (isPersonalRoute) {
-    const personalTeam = teams.find(t => t.id.startsWith('personal_'));
+    const personalTeam = teams.find(t => t.id === 'personal_' + user?.id);
     if (personalTeam) {
       actualTeamId = personalTeam.id;
     }
   }
   
-  const { data: flatDocs, refetch: refetchDocs } = useDocuments(actualProjectId, actualTeamId);
-  const filteredDocs = (flatDocs || []).filter(d => d.id !== actualTeamId && d.id !== projectId);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void queryClient.invalidateQueries({ queryKey: ["documents"] });
+        void queryClient.invalidateQueries({ queryKey: ["document"] });
+      }, 250);
+    };
+    window.addEventListener("document-tree-updated", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("document-tree-updated", refresh);
+    };
+  }, [queryClient]);
+
+  const { data: flatDocs, isLoading: loadingTree, isError: treeError, refetch: refetchDocs } = useDocuments(actualProjectId, actualTeamId);
+  const filteredDocs = (flatDocs || []).filter(d => d.id !== actualTeamId && d.id !== actualProjectId && d.teamId === actualTeamId && (d.projectId || null) === actualProjectId);
   const documentsTree = useDocumentTree(filteredDocs);
   
 
@@ -154,7 +172,11 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
 
       // A top-level page must have no document parent. Team and project IDs are
       // space identifiers, not document IDs, and cannot be used as parent_id.
-      const parent = resolveDocumentParent(customParentId, pendingParentId);
+      if (!tId || (pId && !allProjects.some(p => p.id === pId && p.teamId === tId))) {
+        throw new Error("Choose a project in the selected team.");
+      }
+      const sameSpace = (pId || null) === actualProjectId && tId === actualTeamId;
+      const parent = resolveDocumentParent(customParentId, sameSpace ? pendingParentId : undefined);
       
       const title = customTitle || (template ? template.title : "Untitled Document");
       const content = template ? template.content : undefined;
@@ -165,7 +187,8 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       setCreatePageOpen(false);
       setPendingParentId(undefined);
       showToast("Page created.", "success");
-      legacyNavigate(tId, pId || null, newDoc.id);
+      const base = tId?.startsWith("personal_") ? "/personal" : "/teams/" + tId + (pId ? "/p/" + pId : "");
+      navigate(base + "/docs/" + newDoc.id, { state: { edit: true } });
     } catch (e) {
       console.error(e);
       showToast(e instanceof Error ? e.message : "Could not create the page. Please try again.", "error");
@@ -233,7 +256,7 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       <ClassificationBanner systemSettings={systemSettings} />
 
       {/* Top Navbar */}
-      <TopNavbar
+      <TopNavbar selectedProjectId={actualProjectId}
         teams={teams}
         selectedTeamId={actualTeamId}
         displayName={displayName}
@@ -280,7 +303,10 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
         ) : (
           <Sidebar
             documents={documentsTree}
-            activeDocId={docId || null}
+            loadingTree={loadingTree}
+            retryTree={treeError ? () => void refetchDocs() : undefined}
+            onOpenQueue={path => { closeMobileNavigation(); navigate(path); }}
+            activeDocId={filteredDocs.find(d => d.slug === docId)?.id || docId || null}
             onSelectDoc={(id) => { closeMobileNavigation(); legacyNavigate(actualTeamId, actualProjectId, id); }}
             onAddDoc={handleAddDoc}
             onImportMarkdown={handleImportMarkdown}

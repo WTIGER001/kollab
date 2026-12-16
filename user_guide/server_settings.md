@@ -56,6 +56,6 @@ Tap **Open admin navigation** in the top bar to choose a settings page. The draw
 
 The admin sidebar also includes **System images**, **System templates**, **Cloud backups (preview)**, and **Admin guide**. **Back to workspace** returns to your recent pages and restores workspace navigation.
 
-Each settings page shows its name and **Save Changes** above the scrolling form. On narrow screens, long forms use one column and the save button remains easy to reach. While a save is running, the button reads **Saving…** and prevents duplicate submissions. Theme choices use compact preview cards; custom light and dark palette controls stack vertically on phones.
+**Save Changes** becomes available when you edit server settings. The preset under **On this device** applies immediately in this browser. **Backup & sync** and **Integrations** use their own action controls. If branding saves and other changes fail, keep the page open and retry the remaining changes.
 
 See [Using Kollab on a phone](mobile.md) for navigation, search, and editing controls.

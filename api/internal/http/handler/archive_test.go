@@ -60,7 +60,7 @@ func TestSyncArchiveRequiresReviewAndRetainsLosingFile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			signature, err := archiveSignature(*reader, key, "sync_operations.json")
+			signature, err := archiveSignature(reader, key, "sync_operations.json")
 			if err != nil {
 				t.Fatal(err)
 			}

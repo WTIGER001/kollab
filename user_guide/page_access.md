@@ -10,6 +10,8 @@ Being listed as a member of a space does not, by itself, grant access. A space a
 
 ## Share a page by link
 
-Open **Link Sharing** from the page toolbar. If you can manage sharing, create a link with a Viewer, Commenter, or Editor role, and optionally set a password and expiration. Copy its `/share/…` address. Visitors enter the password when required; anonymous visitors can read, while commenting and editing require sign-in and a role that permits the action.
+Open **Share**. The starting audience is **Organization only**, with viewer access for seven days. Check the audience, role and expiry in the summary. Expand **Reader text preview** for the text that readers will see. Readers see the current title and the latest approved body when one exists. Otherwise they see the live page. Editors see the live page. Links follow later approvals.
+
+Open **Share** from the page toolbar. If you can manage sharing, create a link with a Viewer, Commenter, or Editor role, and optionally set a password and expiration. Copy its `/share/…` address. Visitors enter the password when required; anonymous visitors can read, while commenting and editing require sign-in and a role that permits the action.
 
 Revoking a link or letting it expire stops it from granting access, including to protected media. A page's sharing link does not grant general access to unrelated workspace content.

@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS document_publications (
 - **Workspace reads**: `GetDocument` returns the live page for editors and for signed-in readers inside the workspace.
 - **Share links**: `OpenSharedDocument` renders live content when the link grants write. Otherwise it replaces `doc.Content` with `AudienceDocument` when a snapshot exists, then renders HTML.
 - **Read-only search**: after the live-content SQL match, a caller who cannot write and who supplied a query is passed through `ForReader`. A hit whose query is absent from the approved title and text is dropped. Text that exists only in an older snapshot and was removed from the live page is not found by the SQL search.
-- **Editors**: they join the Yjs room seeded from the live page. **Done** saves a named checkpoint and leaves edit mode. It does not write `document_publications`.
+- **Editors**: they join the Yjs room seeded from the live page. **Done** flushes pending edits. **Save named checkpoint** records a version and leaves edit mode after confirmation. It does not write `document_publications`.
 
 ### 1.3 Review snapshot
 1. The author saves the live page.

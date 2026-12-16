@@ -17,7 +17,7 @@ func (r *PostgresDocumentRepository) RestoreSnapshot(ctx context.Context, doc *d
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `UPDATE documents SET content=$2,updated_at=$3,updated_by=NULLIF($4,'') WHERE id=$1`, doc.ID, doc.Content, doc.UpdatedAt, doc.UpdatedByID)
+	_, err = tx.Exec(ctx, `UPDATE documents SET embedding=NULL,content=$2,updated_at=$3,updated_by=NULLIF($4,'') WHERE id=$1`, doc.ID, doc.Content, doc.UpdatedAt, doc.UpdatedByID)
 	if err != nil {
 		return err
 	}

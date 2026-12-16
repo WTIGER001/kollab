@@ -405,6 +405,11 @@ func TestDocumentServiceNotifiesOtherWatchersOnUpdate(t *testing.T) {
 	if _, err := service.UpdateDocument(context.Background(), document.ID, document.Title, "", updated, "author", ""); err != nil {
 		t.Fatal(err)
 	}
+	for _, next := range []string{updated, content, content} {
+		if _, err := service.UpdateDocument(context.Background(), document.ID, document.Title, "", next, "author", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
 	notifications, err := service.ListNotifications(context.Background(), "watcher")
 	if err != nil || len(notifications) != 1 || notifications[0].DocumentID != document.ID || notifications[0].ActorID != "author" {
 		t.Fatalf("expected one watcher notification, got %#v (%v)", notifications, err)

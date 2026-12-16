@@ -40,6 +40,10 @@ export interface EditorHeaderProps {
   activeDocId: string | null;
   developerMode: boolean;
   isSaving: boolean;
+  pending?: boolean;
+  failed?: boolean;
+  canComment?: boolean;
+  onDone?: () => void;
   previewVersion: any;
   isFavorite: boolean;
   setIsFavorite: (val: boolean) => void;
@@ -81,7 +85,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   editor,
   activeDocId,
   developerMode,
-  isSaving,
+  isSaving, pending, failed, canComment, onDone,
   previewVersion,
   isFavorite,
   setIsFavorite,
@@ -308,7 +312,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
 
               {/* Saving Indicator */}
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                {isSaving ? (
+                {failed ? <span>Unsaved</span> : pending ? <span>Pending…</span> : isSaving ? (
                   <>
                     <CircularProgress
                       size={10}
@@ -562,38 +566,13 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                   </Button>
                 </Tooltip>
 
-                {/* Show/Hide Comments Toggle */}
-                {setShowComments && (
-                  <Tooltip title={showComments ? "Hide Comments" : "Show Comments"} arrow>
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      onClick={() => setShowComments(!showComments)}
-                      sx={{
-                        fontSize: "11px",
-                        fontWeight: 600,
-                        fontFamily: '"Outfit", sans-serif',
-                        height: 26,
-                        px: { xs: 1, sm: 1.25 },
-                        minWidth: { xs: 26, sm: "auto" },
-                        borderRadius: "5px",
-                        borderColor: "var(--border-color)",
-                      color: showComments ? "text.primary" : "var(--toolbar-text-color)",
-                        backgroundColor: showComments ? "rgba(255, 255, 255, 0.05)" : "transparent",
-                        textTransform: "none",
-                        "&:hover": {
-                          borderColor: "var(--border-color)",
-                          backgroundColor: "action.hover",
-                        },
-                      }}
-                    >
-                      {showComments ? <MessageSquare size={13} /> : <MessageSquareOff size={13} />}
-                    </Button>
-                  </Tooltip>
-                )}
+                {canComment && <Button size="small" aria-label="Open comments"
+                  onClick={() => document.dispatchEvent(new CustomEvent("open-comment-drawer"))}>
+                  <MessageSquare size={15} />
+                </Button>}
 
                 {/* Share Button */}
-                <Tooltip title="Link Sharing" arrow>
+                <Tooltip title="Share link" arrow>
                   <Button
                     variant="outlined"
                     size="small"
@@ -701,14 +680,14 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                   }}
                 />
 
+                {!activeDocId?.startsWith("template_") && <Button size="small" onClick={() => { setCommitDescription(""); setCommitModalOpen(true); }}>
+                  Save named checkpoint
+                </Button>}
                 {/* Done Button */}
                 <Button
                   variant="contained"
                   size="small"
-                  onClick={() => {
-                    setCommitDescription("");
-                    setCommitModalOpen(true);
-                  }}
+                  onClick={onDone}
                   sx={{
                     fontSize: "11px",
                     fontWeight: 600,
@@ -779,6 +758,9 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                     },
                   }}
                 >
+                  {canComment && setShowComments && <MenuItem onClick={() => { setShowComments(!showComments); handleCloseMoreMenu(); }}>
+                    <ListItemIcon><MessageSquareOff size={18} /></ListItemIcon>{showComments ? "Hide highlights" : "Show highlights"}
+                  </MenuItem>}
                   <MenuItem onClick={() => { handleCloseMoreMenu(); handleToggleHistory(); }} sx={{ display: { xs: "flex", md: "none" }, minHeight: 44 }}><ListItemIcon><History size={18} /></ListItemIcon>Version history</MenuItem>
                   <MenuItem onClick={() => { handleCloseMoreMenu(); setAnalyticsDialogOpen(true); }} sx={{ display: { xs: "flex", md: "none" }, minHeight: 44 }}><ListItemIcon><BarChart2 size={18} /></ListItemIcon>Page analytics</MenuItem>
                   <MenuItem onClick={() => { handleCloseMoreMenu(); void toggleWatch(); }} sx={{ display: { xs: "flex", md: "none" }, minHeight: 44 }}><ListItemIcon><Bell size={18} /></ListItemIcon>{isWatching ? "Stop watching this page" : "Watch this page"}</MenuItem>

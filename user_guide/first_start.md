@@ -10,6 +10,10 @@ Enter a username and password. Your name and email are optional. Each field has 
 
 Use the sun or moon button in the upper-right corner to switch between light and dark appearance before you sign in. Kollab remembers that choice in this browser, including when you return to the sign-in screen.
 
+## Start a private page
+
+Choose **Open Personal Space**, then **Create a private page**. Pick **Blank Page** or a template. Check that **Personal Space** is the destination and choose **Finish**. The new page opens for editing when access and synchronization are ready. Return to Personal Space to see your pages.
+
 ## Start a shared workspace
 
 1. On the **Welcome to Kollab** page, choose whether to start in **Personal Space** or a **Shared workspace**.
@@ -32,6 +36,8 @@ Your personal space keeps its pages separate from shared team spaces.
 After the first page exists, the project portal shows a compact setup card with options to create another page or manage team members. Select its close icon to dismiss it for that project; Kollab remembers the choice in this browser. It never blocks the editor with a mandatory tour.
 
 ## Return to recent work
+
+Open **Recents**, **Favorites**, **Tasks**, or **Notifications** from the sidebar. **Views** sorts by when you opened a page. **Edits** includes pages you created or last edited. **Both** shows the latest of those activities first. Deleted pages stay out of this list until restored. Choose **Retry** if a list fails to load.
 
 Once you have opened or edited pages, use **Recent Pages** from the top navigation to find them. The normal search, activity filter, and sorting controls appear when there is recent work to browse.
 

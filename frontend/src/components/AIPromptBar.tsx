@@ -12,7 +12,7 @@ import { Sparkles, Send, RotateCcw, Check, Trash2, X } from "lucide-react";
 import { generateAIContent } from "../services/api";
 
 interface AIPromptBarProps {
-  editor: any;
+  editor: import("@tiptap/core").Editor;
   open: boolean;
   onClose: () => void;
   documentId?: string | null;
@@ -30,14 +30,11 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
   const [isRefineMode, setIsRefineMode] = useState(false);
   const [originalText, setOriginalText] = useState("");
   const [originalRange, setOriginalRange] = useState<{ from: number; to: number } | null>(null);
-  const [generatedRange, setGeneratedRange] = useState<{ from: number; to: number } | null>(null);
+  const [preview, setPreview] = useState("");
+  const originalDoc = useRef(editor.state.doc);
+  const request = useRef(0);
 
-  const inputRef = useRef<HTMLInputElement>(null);
-  const streamTimerRef = useRef<any>(null);
-
-
-
-  const updatePosition = () => {
+  const updatePosition = React.useCallback(() => {
     if (!editor || !open) return;
 
     const { selection } = editor.state;
@@ -47,15 +44,15 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
       const rect = editor.view.coordsAtPos($from.pos);
       if (rect) {
         setPosition({
-          top: rect.bottom + window.scrollY + 8,
+          top: Math.max(12, Math.min(rect.bottom + 8, window.innerHeight * 0.45)),
           // Align near selection center and clamp to screen size
-          left: Math.max(16, Math.min(window.innerWidth - 380, rect.left + window.scrollX - 20)),
+          left: Math.max(16, Math.min(window.innerWidth - 380, rect.left - 20)),
         });
       }
     } catch (e) {
       console.error("Error updating AI prompt bar position", e);
     }
-  };
+  }, [open, editor]);
 
   // Run position calculation when menu opens or selection changes
   useEffect(() => {
@@ -65,122 +62,54 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
       setPrompt("");
       setErrorText("");
 
-      // Cache current selection details
-      const { selection } = editor.state;
-      if (selection.from !== selection.to) {
-        setIsRefineMode(true);
-        setOriginalText(editor.state.doc.textBetween(selection.from, selection.to));
-        setOriginalRange({ from: selection.from, to: selection.to });
-      } else {
-        setIsRefineMode(false);
-        setOriginalText("");
-        setOriginalRange(null);
-      }
-
-      // Focus prompt bar input
-      setTimeout(() => {
-        if (inputRef.current) {
-          inputRef.current.focus();
-        }
-      }, 50);
-
+      const { doc, selection: { from, to } } = editor.state;
+      originalDoc.current = doc;
+      setIsRefineMode(from !== to);
+      setOriginalText(doc.textBetween(from, to, "\n"));
+      setOriginalRange({ from, to });
+      setPreview("");
       editor.on("selectionUpdate", updatePosition);
     }
 
     return () => {
+      request.current++;
       editor.off("selectionUpdate", updatePosition);
     };
-  }, [open, editor]);
-
-  // Clean up streaming intervals on unmount
-  useEffect(() => {
-    return () => {
-      if (streamTimerRef.current) clearInterval(streamTimerRef.current);
-    };
-  }, []);
+  }, [open, editor, updatePosition]);
 
   if (!open || !position) return null;
 
-  const handleStartGeneration = (customPrompt?: string) => {
+  const handleStartGeneration = async (customPrompt?: string) => {
     const activePrompt = customPrompt || prompt;
     if (!activePrompt.trim()) return;
-
+    const id = ++request.current;
     setStatus("generating");
     setErrorText("");
-
-    // Retrieve selected range
-    const { selection } = editor.state;
-    let startPos = selection.from;
-
-    // If in selection mode, delete the selection to insert new text
-    if (isRefineMode && originalRange) {
-      editor.chain().focus().deleteSelection().run();
-      startPos = originalRange.from;
+    try {
+      const { text } = await generateAIContent(activePrompt, documentId || undefined, originalText || undefined);
+      if (id !== request.current) return;
+      if (!text?.trim()) throw new Error("The assistant returned an empty suggestion.");
+      setPreview(text);
+      setStatus("completed");
+    } catch (err) {
+      if (id !== request.current) return;
+      setErrorText(err instanceof Error ? err.message : "Failed to generate content");
+      setStatus("idle");
     }
-
-    generateAIContent(activePrompt, documentId || undefined)
-      .then((res) => {
-        const responseText = res.text;
-        const words = responseText.split(" ");
-        let currentWordIdx = 0;
-
-        // Streaming word interval simulation
-        streamTimerRef.current = setInterval(() => {
-          if (currentWordIdx < words.length) {
-            const nextWord = words[currentWordIdx] + " ";
-            editor.chain().focus().insertContent(nextWord).run();
-            currentWordIdx++;
-          } else {
-            // Stream completed
-            if (streamTimerRef.current) {
-              clearInterval(streamTimerRef.current);
-              streamTimerRef.current = null;
-            }
-            const endPos = editor.state.selection.from;
-            setGeneratedRange({ from: startPos, to: endPos });
-            setStatus("completed");
-          }
-        }, 45); // 45ms per word (~300 words/min streaming animation)
-      })
-      .catch((err) => {
-        console.error("AI Generation failed:", err);
-        setErrorText(err.message || "Failed to generate content");
-        setStatus("idle");
-      });
   };
 
   const handleKeep = () => {
-    onClose();
-  };
-
-  const handleDiscard = () => {
-    if (generatedRange) {
-      // Delete all generated text
-      editor
-        .chain()
-        .focus()
-        .deleteRange({ from: generatedRange.from, to: generatedRange.to })
-        .run();
-
-      // If selection refinement, restore the original text
-      if (isRefineMode && originalText) {
-        editor.chain().focus().insertContentAt(generatedRange.from, originalText).run();
-      }
+    if (!originalRange || editor.isDestroyed || !editor.isEditable || !editor.state.doc.eq(originalDoc.current)) {
+      setErrorText("The page changed. Copy the suggestion or discard it and select the passage again.");
+      return;
     }
-    onClose();
-  };
-
-  const handleTryAgain = () => {
-    if (generatedRange) {
-      // Clear last generated content
-      editor
-        .chain()
-        .focus()
-        .deleteRange({ from: generatedRange.from, to: generatedRange.to })
-        .run();
-
-      // Restart stream
-      handleStartGeneration();
+    const { from, to } = originalRange;
+    if (editor.commands.command(({ tr }) => {
+      tr.insertText(preview, from, to);
+      return true;
+    })) {
+      editor.commands.focus();
+      onClose();
     }
   };
 
@@ -193,7 +122,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
     <Paper
       elevation={8}
       sx={{
-        position: "absolute",
+        position: "fixed", maxHeight: "52vh", overflowY: "auto", maxWidth: "calc(100vw - 32px)",
         top: position.top,
         left: position.left,
         zIndex: 1100,
@@ -213,11 +142,11 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
         <>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Sparkles size={14} style={{ color: "var(--accent-purple)" }} />
-            <Typography variant="caption" sx={{ fontWeight: 700, color: "text.disabled", textTransform: "uppercase", fontSize: "9px" }}>
+            <Typography variant="caption" sx={{ fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", fontSize: "9px" }}>
               {isRefineMode ? "Refining Selected Text" : "Ask AI Assistant"}
             </Typography>
             <Box sx={{ flex: 1 }} />
-            <IconButton size="small" onClick={onClose} sx={{ color: "text.disabled" }}>
+            <IconButton aria-label="Close assistant" size="small" onClick={onClose} sx={{ color: "var(--text-secondary)" }}>
               <X size={14} />
             </IconButton>
           </Box>
@@ -235,7 +164,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
             }}
           >
             <InputBase
-              inputRef={inputRef}
+              autoFocus
               fullWidth
               placeholder={isRefineMode ? "Rewrite this section..." : "Ask AI to write anything..."}
               value={prompt}
@@ -253,7 +182,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
             />
             <IconButton
               size="small"
-              onClick={() => handleStartGeneration()}
+              aria-label="Generate suggestion" onClick={() => handleStartGeneration()}
               sx={{ color: "var(--accent-purple)" }}
             >
               <Send size={13} />
@@ -316,20 +245,16 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
           <Sparkles size={15} style={{ color: "var(--accent-purple)" }} className="pulse-animation" />
           <Typography variant="body2" sx={{ color: "text.secondary", fontSize: "12px", fontStyle: "italic" }}>
             AI Assistant is writing...
-          </Typography>
+          </Typography><Button onClick={onClose}>Cancel</Button>
         </Box>
       )}
 
       {status === "completed" && (
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <Sparkles size={12} style={{ color: "var(--accent-purple)" }} />
-            <Typography variant="caption" sx={{ fontWeight: 700, color: "text.disabled", fontSize: "9px" }}>
-              Generation Done
-            </Typography>
-          </Box>
-
-          <Box sx={{ display: "flex", gap: 0.5 }}>
+        <Box>
+          {isRefineMode && <details><summary>Original passage</summary>{originalText}</details>}
+          <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--text-primary)" }}>{preview}</Typography>
+          {errorText && <Box role="alert">{errorText}</Box>}
+          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
             <Button
               size="small"
               variant="text"
@@ -337,13 +262,13 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
               onClick={handleKeep}
               sx={{ color: "primary.light", fontSize: "10.5px", textTransform: "none", py: 0.25 }}
             >
-              Keep
+              {isRefineMode ? "Replace" : "Insert"}
             </Button>
             <Button
               size="small"
               variant="text"
               startIcon={<RotateCcw size={11} />}
-              onClick={handleTryAgain}
+              onClick={() => handleStartGeneration()}
               sx={{ color: "text.secondary", fontSize: "10.5px", textTransform: "none", py: 0.25 }}
             >
               Regen
@@ -352,7 +277,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
               size="small"
               variant="text"
               startIcon={<Trash2 size={11} />}
-              onClick={handleDiscard}
+              onClick={onClose}
               sx={{ color: "error.light", fontSize: "10.5px", textTransform: "none", py: 0.25 }}
             >
               Discard

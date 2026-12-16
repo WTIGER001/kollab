@@ -576,6 +576,81 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 		t.Errorf("unexpected document update: %+v", updatedDoc)
 	}
 
+	// A named retry must return the same persisted checkpoint in both repositories.
+	named, _ := json.Marshal(map[string]string{"title": updatedDoc.Title, "content": updatedDoc.Content, "changeSummary": "Approved shipping copy"})
+	var checkpoint string
+	for i := 0; i < 2; i++ {
+		res, status := sendReq("PUT", "/api/documents/"+newDoc.ID, named, token)
+		var saved domain.Document
+		if status != 200 || json.Unmarshal(res.Body.Bytes(), &saved) != nil || saved.Checkpoint == nil || saved.Checkpoint.ChangeSummary != "Approved shipping copy" || saved.Checkpoint.ID == "" {
+			t.Fatalf("checkpoint missing: %s", res.Body.String())
+		}
+		if i > 0 && saved.Checkpoint.ID != checkpoint {
+			t.Fatal("retry wrote a second checkpoint")
+		}
+		checkpoint = saved.Checkpoint.ID
+	}
+	ctxWrite := context.Background()
+	if err := docRepo.WithDocumentWrite(ctxWrite, newDoc.ID, taskRepo, func(r domain.DocumentRepository, _ domain.TaskRepository) error {
+		d, err := r.GetByID(ctxWrite, newDoc.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Title = "must roll back"
+		if err = r.Update(ctxWrite, d); err != nil {
+			t.Fatal(err)
+		}
+		latest, err := r.GetLatestVersion(ctxWrite, d.ID)
+		if err != nil || latest == nil {
+			t.Fatal("no saved version")
+		}
+		latest.Content = "must roll back"
+		if err = r.UpdateVersion(ctxWrite, latest); err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Errorf("injected index failure")
+	}); err == nil {
+		t.Fatal("expected rollback")
+	}
+	original, errRead := docRepo.GetByID(ctxWrite, newDoc.ID)
+	latest, errVersion := docRepo.GetLatestVersion(ctxWrite, newDoc.ID)
+	if errRead != nil || errVersion != nil || original.Title != updatedDoc.Title || latest.Content != updatedDoc.Content {
+		t.Fatal("partial save persisted")
+	}
+
+	// Structured mentions must survive creation, editing and the date parser.
+	bodyTask := `{"type":"doc","content":[{"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[{"type":"text","text":"Ship "},{"type":"mention","attrs":{"id":"alice-id","username":"taskcheck"}},{"type":"inlineDate","attrs":{"date":"2026-10-01"}}]}]}]}]}`
+	pickerPayload, _ := json.Marshal(map[string]string{"title": "Assignment", "projectId": "proj_wiki", "content": bodyTask})
+	created, statusTask := sendReq("POST", "/api/documents", pickerPayload, token)
+	var assignment domain.Document
+	if statusTask != 201 || json.Unmarshal(created.Body.Bytes(), &assignment) != nil {
+		t.Fatalf("create task document: %s", created.Body.String())
+	}
+	var taskID string
+	for i := 0; i < 2; i++ {
+		if i == 1 {
+			updated, _ := json.Marshal(map[string]string{"title": "Revised", "content": bodyTask})
+			if _, status := sendReq("PUT", "/api/documents/"+assignment.ID, updated, token); status != 200 {
+				t.Fatal("task edit failed")
+			}
+		}
+		found, err := taskRepo.GetTasksByAssignee(ctxWrite, "taskcheck")
+		if err != nil || len(found) != 1 || found[0].DueDate == nil || *found[0].DueDate != "2026-10-01" || (i > 0 && taskID != found[0].ID) {
+			t.Fatalf("picker assignment missing or changed: %+v %v", found, err)
+		}
+		taskID = found[0].ID
+	}
+	_, _ = sendReq("DELETE", "/api/documents/"+assignment.ID, nil, token)
+	recentAfterDelete, errRecent := docRepo.GetRecent(ctxWrite, regRes.ID, "edits")
+	if errRecent != nil {
+		t.Fatal(errRecent)
+	}
+	for _, d := range recentAfterDelete {
+		if d.ID == assignment.ID || d.LastActivityAt == nil || d.ActivityKind != "edit" {
+			t.Fatal("invalid recent edit")
+		}
+	}
+
 	// 11. Test DELETE /api/documents/{id}
 	_, code = sendReq("DELETE", "/api/documents/"+newDoc.ID, nil, token)
 	if code != http.StatusNoContent {
@@ -1305,6 +1380,9 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 		t.Fatalf("expected GET document code 200, got %d", code)
 	}
 
+	if _, code := sendReq("POST", "/api/documents/doc_guides_eng/views", nil, token); code != 204 {
+		t.Fatalf("record navigation: %d", code)
+	}
 	wAnal1, codeAnal1 := sendReq("GET", "/api/documents/doc_guides_eng/analytics", nil, token)
 	if codeAnal1 != http.StatusOK {
 		t.Fatalf("expected GET analytics code 200, got %d. Body: %s", codeAnal1, wAnal1.Body.String())
@@ -1337,6 +1415,8 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	_, _ = sendReq("GET", "/api/documents/doc_guides_eng", nil, token)
 	_, _ = sendReq("GET", "/api/documents/doc_guides_eng", nil, token2)
 
+	_, _ = sendReq("POST", "/api/documents/doc_guides_eng/views", nil, token)
+	_, _ = sendReq("POST", "/api/documents/doc_guides_eng/views", nil, token2)
 	wAnal2, codeAnal2 := sendReq("GET", "/api/documents/doc_guides_eng/analytics", nil, token)
 	if codeAnal2 != http.StatusOK {
 		t.Fatalf("expected GET analytics code 200, got %d", codeAnal2)
@@ -1397,6 +1477,12 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	}
 	if settingsUpdated.TrashRetentionPolicy != "7d" || settingsUpdated.TrashRetentionCustomDays != 14 {
 		t.Errorf("expected updated trash policy '7d' and custom days 14, got policy=%q, custom_days=%d", settingsUpdated.TrashRetentionPolicy, settingsUpdated.TrashRetentionCustomDays)
+	}
+
+	patched, patchStatus := sendReq("PATCH", "/api/system/settings", []byte(`{"welcomeTitle":"Welcome back"}`), token)
+	var merged domain.SystemSettings
+	if patchStatus != 200 || json.Unmarshal(patched.Body.Bytes(), &merged) != nil || merged.WelcomeTitle != "Welcome back" || merged.TrashRetentionPolicy != "7d" || merged.AuditRetentionCustomDays != 45 {
+		t.Fatalf("settings not merged: %s", patched.Body.String())
 	}
 
 	// Check page audit trail

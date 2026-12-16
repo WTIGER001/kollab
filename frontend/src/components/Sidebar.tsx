@@ -261,6 +261,9 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
 };
 
 interface SidebarProps {
+  loadingTree?: boolean;
+  retryTree?: () => void;
+  onOpenQueue?: (path: string) => void;
   documents: DocumentItem[];
   activeDocId: string | null;
   onSelectDoc: (id: string) => void;
@@ -300,6 +303,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  loadingTree, retryTree, onOpenQueue,
   documents,
   activeDocId,
   onSelectDoc,
@@ -325,7 +329,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [projectMenuAnchor, setProjectMenuAnchor] = useState<null | HTMLElement>(null);
   const [templateMenuAnchor, setTemplateMenuAnchor] = useState<null | HTMLElement>(null);
 
-  const activeProject = projects.find(p => p.id === selectedProjectId);
+  const activeProject = projects.find(p => p.id === selectedProjectId && p.teamId === selectedTeamId);
+  const basePath = selectedTeamId?.startsWith("personal_") ? "/personal" :
+    "/teams/" + selectedTeamId + (activeProject ? "/p/" + activeProject.id : "");
   const activeTeam = teams.find(t => t.id === selectedTeamId);
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
@@ -398,10 +404,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       return (
         <React.Fragment key={doc.id}>
-          <ListItemButton
-            onClick={() => {
-              onSelectDoc(doc.id);
-            }}
+          <Box
             draggable
             onDragStart={(e) => handleDragStart(e, doc.id)}
             onDragOver={(e) => handleDragOver(e, doc.id)}
@@ -409,6 +412,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onDrop={(e) => handleDrop(e, doc.id)}
             onDragEnd={handleDragEnd}
             sx={{
+              display: "flex", alignItems: "center",
               pl: `${depth * 8 + 4}px`,
               pr: 1.5,
               py: 0,
@@ -426,7 +430,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : isActive 
                   ? "1px solid color-mix(in srgb, var(--primary-color) 25%, transparent)" 
                   : "1px solid transparent",
-              "& .action-btn": { opacity: 0 },
+              "& .action-btn": { opacity: isMobile ? 1 : 0 },
+              "&:focus-within .action-btn": { opacity: 1 },
               "&:hover": {
                 color: isActive ? "var(--primary-text-color)" : "text.primary",
                 backgroundColor: isActive 
@@ -440,7 +445,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <ListItemIcon sx={{ minWidth: "auto", color: "inherit", mr: "4px", display: "flex", alignItems: "center" }}>
               {doc.isFolder ? (
-                <Box 
+                <IconButton aria-label={(isExpanded ? "Collapse " : "Expand ") + doc.title} aria-expanded={isExpanded}
                   onClick={(e) => toggleExpand(doc.id, e)} 
                   sx={{
                     cursor: "pointer",
@@ -448,18 +453,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     alignItems: "center",
                     p: 0,
                     borderRadius: 0.5,
-                    color: "text.disabled",
+                    color: "var(--text-secondary)",
                     "&:hover": { backgroundColor: "action.hover", color: "text.primary" }
                   }}
                 >
                   {isExpanded ? <ChevronDown size={12} style={{ flexShrink: 0 }} /> : <ChevronRight size={12} style={{ flexShrink: 0 }} />}
-                </Box>
+                </IconButton>
               ) : (
                 <Box sx={{ width: 12 }} />
               )}
             </ListItemIcon>
             
-            <ListItemText 
+            <ListItemButton component="a" href={basePath + "/docs/" + doc.id}
+              aria-current={isActive ? "page" : undefined}
+              sx={{ minWidth: 0, p: 0, color: "inherit" }}
+              onClick={e => {
+                if (e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+                e.preventDefault();
+                onSelectDoc(doc.id);
+              }}>
+            <ListItemText
               primary={
                 <Typography 
                   noWrap 
@@ -474,11 +487,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }
             />
 
+            </ListItemButton>
             {/* Hover Actions */}
             <Box className="action-btn" sx={{ display: "flex", alignItems: "center", gap: 0.25, transition: "all 0.15s ease" }}>
               <Tooltip title="Add sub-page" placement="top" arrow>
                 <IconButton
-                  size="small"
+                  size="small" aria-label={"Add sub-page to " + doc.title}
                   onClick={(e) => {
                     e.stopPropagation();
                     onAddDoc(doc.id, true);
@@ -489,7 +503,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </IconButton>
               </Tooltip>
             </Box>
-          </ListItemButton>
+          </Box>
 
           {doc.isFolder && doc.children && (
             <Collapse in={isExpanded} timeout="auto" unmountOnExit>
@@ -525,6 +539,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         "@media (max-width:899.95px)": { "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 }, "& .MuiListItemButton-root": { minHeight: 44 } },
       }}
     >
+      <Box component="nav" aria-label="My work" sx={{ p: 1, display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+        {["Recents", "Favorites", "Tasks", "Notifications"].map(label =>
+          <Button size="small" key={label} href={"/my/" + label.toLowerCase()}
+            onClick={e => {
+              if (!onOpenQueue || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onOpenQueue("/my/" + label.toLowerCase());
+            }} sx={{ textTransform: "none", color: "var(--text-primary)" }}>{label}</Button>)}
+      </Box>
       {/* Active Project Switcher Header */}
       {selectedProjectId === null && activeTeam ? (
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", mb: 2 }}>
@@ -579,7 +602,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 noWrap
                 sx={{ 
                   fontSize: "9.5px", 
-                  color: "text.disabled", 
+                  color: "var(--text-secondary)",
                   display: "block",
                   fontFamily: '"Outfit", sans-serif',
                   lineHeight: 1.1
@@ -592,7 +615,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <IconButton 
               size="small" 
-              onClick={handleOpenProjectMenu}
+              aria-label="Switch space" onClick={handleOpenProjectMenu}
               sx={{ color: "text.secondary", "&:hover": { color: "text.primary" } }}
             >
               <MoreHorizontal size={14} />
@@ -662,7 +685,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 noWrap
                 sx={{ 
                   fontSize: "9.5px", 
-                  color: "text.disabled", 
+                  color: "var(--text-secondary)",
                   display: "block",
                   fontFamily: '"Outfit", sans-serif',
                   lineHeight: 1.1
@@ -675,7 +698,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <IconButton 
               size="small" 
-              onClick={handleOpenProjectMenu}
+              aria-label="Switch space" onClick={handleOpenProjectMenu}
               sx={{ color: "text.secondary", "&:hover": { color: "text.primary" } }}
             >
               <MoreHorizontal size={14} />
@@ -745,7 +768,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 noWrap
                 sx={{ 
                   fontSize: "9.5px", 
-                  color: "text.disabled", 
+                  color: "var(--text-secondary)",
                   display: "block",
                   fontFamily: '"Outfit", sans-serif',
                   lineHeight: 1.1
@@ -758,7 +781,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <IconButton 
               size="small" 
-              onClick={handleOpenProjectMenu}
+              aria-label="Switch space" onClick={handleOpenProjectMenu}
               sx={{ color: "text.secondary", "&:hover": { color: "text.primary" } }}
             >
               <MoreHorizontal size={14} />
@@ -778,10 +801,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ) : (
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", mb: 2 }}>
           <Typography sx={{ fontSize: "13px", fontWeight: 600, color: "text.secondary", fontFamily: '"Outfit", sans-serif' }}>
-            Select Project...
+            Choose a space
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <IconButton size="small" onClick={handleOpenProjectMenu} sx={{ color: "text.secondary" }}>
+            <IconButton size="small" aria-label="Switch space" onClick={handleOpenProjectMenu} sx={{ color: "text.secondary" }}>
               <MoreHorizontal size={14} />
             </IconButton>
             {isMobile && onCloseSidebar && (
@@ -812,7 +835,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* -- RECENT -- */}
         {recentSpaces.length > 0 && (
           <>
-            <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "text.disabled", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
+            <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
               RECENT
             </Typography>
             {recentSpaces.map((space) => {
@@ -869,7 +892,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* -- Teams -- */}
-        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "text.disabled", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
+        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
           Teams
         </Typography>
         {teams.filter(t => !t.id.startsWith("personal_")).map((t) => {
@@ -947,7 +970,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <Divider sx={{ my: 0.5 }} />
 
         {/* -- Personal -- */}
-        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "text.disabled", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
+        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
           Personal
         </Typography>
         {(() => {
@@ -1145,7 +1168,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <Button
           variant="text"
           size="small"
-          disabled={!selectedTeamId}
           onClick={() => {
             onAddDoc(undefined, false);
           }}
@@ -1166,7 +1188,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               color: "var(--accent-purple-hover)",
             },
             "&.Mui-disabled": {
-              color: "text.disabled",
+              color: "var(--text-secondary)",
               opacity: 0.5,
             }
           }}
@@ -1176,7 +1198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <IconButton
           size="small"
           disabled={!selectedTeamId}
-          onClick={handleOpenTemplates}
+          aria-label="Page templates" onClick={handleOpenTemplates}
           sx={{ 
             p: 0.25,
             color: "var(--primary-text-color)",
@@ -1186,7 +1208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               color: "var(--accent-purple-hover)",
             },
             "&.Mui-disabled": {
-              color: "text.disabled",
+              color: "var(--text-secondary)",
               opacity: 0.5,
             }
           }}
@@ -1293,15 +1315,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </Typography>
           </Box>
         )}
-        <List disablePadding sx={{ display: "flex", flexDirection: "column", gap: 0 }}>
-          {!selectedTeamId ? (
-            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "text.disabled", fontFamily: '"Outfit", sans-serif' }}>
+        <List component="div" disablePadding sx={{ display: "flex", flexDirection: "column", gap: 0 }}>
+          {retryTree && <Box role="alert" sx={{ px: 2 }}>Could not refresh pages. <Button onClick={retryTree}>Retry</Button></Box>}
+          {loadingTree ? "Loading pages…" : retryTree && !documents.length ? null : !selectedTeamId ? (
+            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: '"Outfit", sans-serif' }}>
               Select a space to load pages.
             </Typography>
           ) : documents.length > 0 ? (
             renderDocTree(documents)
           ) : (
-            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "text.disabled", fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: '"Outfit", sans-serif' }}>
               No documents. Click 'Create' to start.
             </Typography>
           )}

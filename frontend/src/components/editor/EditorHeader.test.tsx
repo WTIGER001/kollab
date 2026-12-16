@@ -118,10 +118,10 @@ describe('EditorHeader', () => {
     expect(mockSetIsEditing).toHaveBeenCalledWith(true);
   });
 
-  it('calls commit functions when Done button is clicked', () => {
+  it('offers a separate named checkpoint action', () => {
     render(<EditorHeader {...defaultProps} isEditing={true} />);
     
-    const doneBtn = screen.getByText('Done').closest('button');
+    const doneBtn = screen.getByText('Save named checkpoint').closest('button');
     fireEvent.click(doneBtn!);
     
     expect(mockSetCommitDescription).toHaveBeenCalledWith('');

@@ -29,11 +29,14 @@ To begin making changes to the document, click the **Edit** button in the top-ri
   * **Images**: Hovering or selecting images triggers alignment and sizing toolbars.
   * **Layouts**: Section borders appear with layout controls (2-Column, Asymmetric, delete section).
   * **Configured macros**: Macros show their edit header and settings. GitLab/Jira issue cards and lists expose their connection, refresh, column, reset, and import controls only here.
-* **Handover & Handback**: Once you are finished, click the **Done** button in the top-right toolbar. You can provide a checkpoint description or skip the named checkpoint; background saving continues. See [Version history](version_history.md).
+* Select **Done** to finish after saving, or **Save named checkpoint** to add a description to [Version history](version_history.md).
+* If you see **Unsaved changes**, leave the tab open and select **Retry**. A separate sync warning means collaborators may still be waiting for changes. Use **Retry sync** when offered. If a save fails while moving to another page within Kollab, choose **Download unsaved copy** before leaving the tab. The JSON file contains your title and page content.
 
 ---
 
 ## 3. Page Analytics
+
+Opening a page counts as a view. Refreshing data in the background and saving changes do not add views.
 
 In **Read-Only Mode**, click the **Analytics** button in the top-right toolbar to open the Page Analytics popover. This panel aggregates metadata from the document structure:
 

@@ -152,8 +152,9 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
     setIsSubmitting(true);
     try {
       const isProject = selectedSpace.startsWith("project:");
-      const selectedProjId = isProject ? selectedSpace.substring(8) : undefined;
-      const selectedTId = !isProject ? selectedSpace.substring(5) : undefined;
+      const selectedProjId = isProject ? selectedSpace.substring(8) : "";
+      const selectedTId = !isProject ? selectedSpace.substring(5) : projects.find(p => p.id === selectedProjId)?.teamId;
+      if (!selectedTId) return;
       
       const finalTemplate = selectedTemplate === "blank" ? null : selectedTemplate;
       
@@ -189,8 +190,8 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
         <Typography variant="subtitle2" sx={{ mb: 2, fontFamily: '"Outfit", sans-serif', color: "text.secondary", fontWeight: 600 }}>
           {groupName} Templates
         </Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
-          {groupName === "System" && (
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: "minmax(0,1fr)", sm: "repeat(2,minmax(0,1fr))", md: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
+          {groupName === "Start Here" && (
             <Box>
               <Card
                 sx={{
@@ -334,7 +335,7 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
                 ))}
                 {projects.map(p => (
                   <MenuItem key={`project:${p.id}`} value={`project:${p.id}`} sx={{ fontFamily: '"Outfit", sans-serif' }}>
-                    🎯 Project: {p.name}
+                    {teams.find(t => t.id === p.teamId)?.name} / {p.name}
                   </MenuItem>
                 ))}
               </Select>
@@ -381,7 +382,7 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
               onClick={handleNext} 
               disabled={selectedTemplate === null}
               variant="contained" 
-              sx={{ fontFamily: '"Outfit", sans-serif', textTransform: "none", backgroundColor: "var(--primary-color)", color: "#fff" }}
+              sx={{ fontFamily: '"Outfit", sans-serif', textTransform: "none", backgroundColor: "var(--primary-color)", color: "var(--primary-contrast)" }}
             >
               Next
             </Button>
@@ -393,9 +394,9 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
             </Button>
             <Button 
               onClick={handleFinish} 
-              disabled={isSubmitting}
+              disabled={isSubmitting || !selectedSpace}
               variant="contained" 
-              sx={{ fontFamily: '"Outfit", sans-serif', textTransform: "none", backgroundColor: "var(--primary-color)", color: "#fff" }}
+              sx={{ fontFamily: '"Outfit", sans-serif', textTransform: "none", backgroundColor: "var(--primary-color)", color: "var(--primary-contrast)" }}
             >
               Finish
             </Button>

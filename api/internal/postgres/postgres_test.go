@@ -264,3 +264,50 @@ func TestPostgresDocumentRepository(t *testing.T) {
 		t.Fatalf("expected persisted moved document fields, got %#v (%v)", fetched, err)
 	}
 }
+
+func TestEmbeddingOnlyAppliesToMatchingContent(t *testing.T) {
+	db, ctx := setupTestDB(t)
+	repo := NewPostgresDocumentRepository(db)
+	const id = "doc_welcome_eng"
+	doc, err := repo.GetByID(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vector := make([]float32, 768)
+	vector[0] = 1
+	check := func(expected int) {
+		t.Helper()
+		var actual int
+		if err := db.QueryRow(ctx, "SELECT COALESCE((embedding::real[])[1],0)::int FROM documents WHERE id=$1", id).Scan(&actual); err != nil || actual != expected {
+			t.Fatalf("expected embedding %d, got %d (%v)", expected, actual, err)
+		}
+	}
+	apply := func(content string, value []float32) {
+		t.Helper()
+		if err := repo.UpdateEmbedding(ctx, id, content, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply(doc.Content, vector)
+	check(1)
+	old := doc.Content
+	doc.Content = `{"type":"doc","content":[{"type":"paragraph"}]}`
+	doc.UpdatedByID = "sh4ag0cxowti"
+	if err := repo.Update(ctx, doc); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
+	apply(old, vector)
+	check(0)
+	vector[0] = 2
+	apply(doc.Content, vector)
+	apply(old, nil)
+	check(2)
+	apply(doc.Content, nil)
+	check(0)
+	if err := repo.Delete(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	apply(doc.Content, vector)
+	check(0)
+}

@@ -35,6 +35,15 @@ describe("RecentPagesView", () => {
     expect(baseProps.onCreateSpace).toHaveBeenCalledOnce();
   });
 
+  it("does not start onboarding on failure and retries", async () => {
+    mockFetchRecentDocuments.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([]);
+    render(<RecentPagesView {...baseProps} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load recent pages");
+    expect(screen.queryByText("How would you like to start?")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {name: "Retry"}));
+    expect(await screen.findByText("How would you like to start?")).toBeInTheDocument();
+  });
+
   it("returns to the normal recent-pages view when activity exists", async () => {
     mockFetchRecentDocuments.mockResolvedValue([
       {

@@ -10,13 +10,47 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"kollab/api/internal/domain"
 )
 
+type documentDB interface {
+	Begin(context.Context) (pgx.Tx, error)
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 type PostgresDocumentRepository struct {
-	db *pgxpool.Pool
+	db documentDB
+}
+
+func (r *PostgresDocumentRepository) WithDocumentWrite(ctx context.Context, id string, tasks domain.TaskRepository, write domain.DocumentWrite) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Serialize version allocation and checkpoint retry detection per document.
+	if _, err = tx.Exec(ctx, "SELECT id FROM documents WHERE id=$1 FOR UPDATE", id); err != nil {
+		return err
+	}
+	if _, ok := tasks.(*PostgresTaskRepository); ok {
+		tasks = &PostgresTaskRepository{db: tx}
+	}
+	if err = write(&PostgresDocumentRepository{db: tx}, tasks); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// Read the last explicit save separately from the live collaboration projection.
+func (r *PostgresDocumentRepository) SavedContent(ctx context.Context, id string) (string, error) {
+	var content string
+	err := r.db.QueryRow(ctx, "SELECT content FROM documents WHERE id=$1", id).Scan(&content)
+	return content, err
 }
 
 func NewPostgresDocumentRepository(db *pgxpool.Pool) *PostgresDocumentRepository {
@@ -268,7 +302,7 @@ func (r *PostgresDocumentRepository) Update(ctx context.Context, doc *domain.Doc
 	// Update document
 	_, err = r.db.Exec(ctx, `
 		UPDATE documents
-		SET title = $2, slug = $3, content = $4, project_id = $5, team_id = $6, parent_id = $7, updated_at = $8, updated_by = $9
+		SET title = $2, slug = $3, embedding = CASE WHEN content = $4 THEN embedding END, content = $4, project_id = $5, team_id = $6, parent_id = $7, updated_at = $8, updated_by = $9
 		WHERE id = $1
 	`, doc.ID, doc.Title, slugPtr, doc.Content, projID, doc.TeamID, doc.ParentID, doc.UpdatedAt, doc.UpdatedByID)
 
@@ -520,9 +554,13 @@ func (r *PostgresDocumentRepository) GetLatestVersion(ctx context.Context, docID
 	return &v, nil
 }
 
-func (r *PostgresDocumentRepository) UpdateEmbedding(ctx context.Context, docID string, embedding []float32) error {
-	vStr := formatVector(embedding)
-	_, err := r.db.Exec(ctx, "UPDATE documents SET embedding = $1 WHERE id = $2", vStr, docID)
+func (r *PostgresDocumentRepository) UpdateEmbedding(ctx context.Context, docID, content string, embedding []float32) error {
+	var value any
+	if len(embedding) > 0 {
+		value = formatVector(embedding)
+	}
+	_, err := r.db.Exec(ctx, `UPDATE documents d SET embedding=$1 WHERE id=$2 AND deleted_at IS NULL AND content=$3
+ AND NOT EXISTS (SELECT 1 FROM collaborative_states cs WHERE cs.document_id=d.id AND cs.content<>$3)`, value, docID, content)
 	return err
 }
 
@@ -796,8 +834,31 @@ func (r *PostgresDocumentRepository) ListWatchers(ctx context.Context, documentI
 }
 
 func (r *PostgresDocumentRepository) CreateNotification(ctx context.Context, notification *domain.DocumentNotification) error {
-	_, err := r.db.Exec(ctx, `INSERT INTO document_notifications (id, user_id, actor_id, document_id, document_title, event_type, is_read, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, notification.ID, notification.UserID, notification.ActorID, notification.DocumentID, notification.DocumentTitle, notification.EventType, notification.IsRead, notification.CreatedAt)
-	return err
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if notification.EventType == "document_updated" {
+		if _, err = tx.Exec(ctx, "SELECT id FROM documents WHERE id=$1 FOR UPDATE", notification.DocumentID); err != nil {
+			return err
+		}
+		result, err := tx.Exec(ctx, `UPDATE document_notifications SET document_title=$5,created_at=$6
+ WHERE id=(SELECT id FROM document_notifications WHERE user_id=$1 AND actor_id=$2 AND document_id=$3
+ AND event_type='document_updated' AND NOT is_read AND created_at>$4 ORDER BY created_at DESC LIMIT 1) AND NOT is_read`,
+			notification.UserID, notification.ActorID, notification.DocumentID, notification.CreatedAt.Add(-5*time.Minute), notification.DocumentTitle, notification.CreatedAt)
+		if err != nil {
+			return err
+		}
+		if result.RowsAffected() > 0 {
+			return tx.Commit(ctx)
+		}
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO document_notifications (id, user_id, actor_id, document_id, document_title, event_type, is_read, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, notification.ID, notification.UserID, notification.ActorID, notification.DocumentID, notification.DocumentTitle, notification.EventType, notification.IsRead, notification.CreatedAt)
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *PostgresDocumentRepository) ListNotifications(ctx context.Context, userID string) ([]*domain.DocumentNotification, error) {
@@ -959,83 +1020,36 @@ func (r *PostgresDocumentRepository) GetFavorites(ctx context.Context, userID st
 }
 
 func (r *PostgresDocumentRepository) GetRecent(ctx context.Context, userID string, filterType string) ([]*domain.Document, error) {
-	var rows pgx.Rows
-	var err error
-
-	if filterType == "views" {
-		query := `
-			SELECT id, title, content, project_id, team_id, parent_id, created_at, updated_at, created_by_id, updated_by_id, created_by, updated_by, deleted_at
-			FROM (
-				SELECT DISTINCT ON (d.id) d.id, d.title, COALESCE((SELECT cs.content FROM collaborative_states cs WHERE cs.document_id=d.id), d.content) AS content, COALESCE(d.project_id, '') AS project_id, d.team_id, d.parent_id, d.created_at, d.updated_at,
-				       COALESCE(d.created_by, '') AS created_by_id, COALESCE(d.updated_by, '') AS updated_by_id,
-				       COALESCE(u1.display_name, u1.username, '') AS created_by,
-				       COALESCE(u2.display_name, u2.username, '') AS updated_by,
-				       dv.viewed_at AS event_time,
-				       d.deleted_at
-				FROM documents d
-				INNER JOIN document_views dv ON d.id = dv.document_id
-				LEFT JOIN users u1 ON d.created_by = u1.id
-				LEFT JOIN users u2 ON d.updated_by = u2.id
-				WHERE dv.user_id = $1 AND d.deleted_at IS NULL
-				ORDER BY d.id, dv.viewed_at DESC
-			) sub
-			ORDER BY event_time DESC
-			LIMIT 50
-		`
-		rows, err = r.db.Query(ctx, query, userID)
-	} else if filterType == "edits" {
-		query := `
-			SELECT d.id, d.title, COALESCE((SELECT cs.content FROM collaborative_states cs WHERE cs.document_id=d.id), d.content) AS content, COALESCE(d.project_id, ''), d.team_id, d.parent_id, d.created_at, d.updated_at,
-			       COALESCE(d.created_by, ''), COALESCE(d.updated_by, ''),
-			       COALESCE(u1.display_name, u1.username, ''),
-			       COALESCE(u2.display_name, u2.username, ''),
-			       d.deleted_at
-			FROM documents d
-			LEFT JOIN users u1 ON d.created_by = u1.id
-			LEFT JOIN users u2 ON d.updated_by = u2.id
-			WHERE (d.updated_by = $1 OR d.created_by = $1) AND d.deleted_at IS NULL
-			ORDER BY d.updated_at DESC
-			LIMIT 50
-		`
-		rows, err = r.db.Query(ctx, query, userID)
-	} else {
-		query := `
-			SELECT id, title, content, project_id, team_id, parent_id, created_at, updated_at, created_by_id, updated_by_id, created_by, updated_by, deleted_at
-			FROM (
-				SELECT DISTINCT ON (d.id) d.id, d.title, COALESCE((SELECT cs.content FROM collaborative_states cs WHERE cs.document_id=d.id), d.content) AS content, COALESCE(d.project_id, '') AS project_id, d.team_id, d.parent_id, d.created_at, d.updated_at,
-				       COALESCE(d.created_by, '') AS created_by_id, COALESCE(d.updated_by, '') AS updated_by_id,
-				       COALESCE(u1.display_name, u1.username, '') AS created_by,
-				       COALESCE(u2.display_name, u2.username, '') AS updated_by,
-				       GREATEST(d.updated_at, COALESCE(dv.viewed_at, '1970-01-01 00:00:00'::timestamp)) AS event_time,
-				       d.deleted_at
-				FROM documents d
-				LEFT JOIN document_views dv ON d.id = dv.document_id AND dv.user_id = $1
-				LEFT JOIN users u1 ON d.created_by = u1.id
-				LEFT JOIN users u2 ON d.updated_by = u2.id
-				WHERE (dv.user_id = $1 OR d.updated_by = $1 OR d.created_by = $1) AND d.deleted_at IS NULL
-				ORDER BY d.id, event_time DESC
-			) sub
-			ORDER BY event_time DESC
-			LIMIT 50
-		`
-		rows, err = r.db.Query(ctx, query, userID)
-	}
-
+	rows, err := r.db.Query(ctx, `WITH events AS (
+ SELECT d.id, d.title, COALESCE(d.project_id,''), d.team_id,d.parent_id,d.created_at,d.updated_at,
+ COALESCE(d.created_by,'') AS creator,COALESCE(d.updated_by,'') AS editor,
+ COALESCE(u1.display_name,u1.username,'') AS author,COALESCE(u2.display_name,u2.username,'') AS last_editor,
+ CASE WHEN $2<>'views' THEN CASE WHEN d.updated_by=$1 THEN d.updated_at WHEN d.created_by=$1 THEN d.created_at END END AS edited,
+ CASE WHEN $2<>'edits' THEN v.viewed END AS opened
+ FROM documents d
+ LEFT JOIN (SELECT document_id,max(viewed_at) AS viewed FROM document_views WHERE user_id=$1 GROUP BY document_id) v ON v.document_id=d.id
+ LEFT JOIN users u1 ON u1.id=d.created_by LEFT JOIN users u2 ON u2.id=d.updated_by
+ WHERE d.deleted_at IS NULL)
+ SELECT *,greatest(edited,opened) AS activity FROM events WHERE edited IS NOT NULL OR opened IS NOT NULL
+ ORDER BY activity DESC,id LIMIT 50`, userID, filterType)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-
-	list := make([]*domain.Document, 0)
+	list := []*domain.Document{}
 	for rows.Next() {
-		var doc domain.Document
-		err := rows.Scan(&doc.ID, &doc.Title, &doc.Content, &doc.ProjectID, &doc.TeamID, &doc.ParentID, &doc.CreatedAt, &doc.UpdatedAt, &doc.CreatedByID, &doc.UpdatedByID, &doc.CreatedBy, &doc.UpdatedBy, &doc.DeletedAt)
-		if err != nil {
+		var d domain.Document
+		var edited, opened *time.Time
+		if err = rows.Scan(&d.ID, &d.Title, &d.ProjectID, &d.TeamID, &d.ParentID, &d.CreatedAt, &d.UpdatedAt, &d.CreatedByID, &d.UpdatedByID, &d.CreatedBy, &d.UpdatedBy, &edited, &opened, &d.LastActivityAt); err != nil {
 			return nil, err
 		}
-		list = append(list, &doc)
+		d.ActivityKind = "edit"
+		if opened != nil && (edited == nil || opened.After(*edited)) {
+			d.ActivityKind = "view"
+		}
+		list = append(list, &d)
 	}
-	return list, nil
+	return list, rows.Err()
 }
 
 func (r *PostgresDocumentRepository) GetDocumentsWithMention(ctx context.Context, username string) ([]*domain.Document, error) {

@@ -31,6 +31,26 @@ describe('api service', () => {
     });
   };
 
+  it('requires a matching checkpoint receipt for both ordinary and shared saves', async () => {
+    const summary = 'Approved shipping copy';
+    const save = () => api.savePage('page', 'Title', '{}', summary);
+    mockFetchResponse(true, 200, { id: 'page' });
+    await expect(save()).rejects.toThrow('Checkpoint');
+    mockFetchResponse(true, 200, { checkpoint: { id: 'v1', changeSummary: 'Other' } });
+    await expect(save()).rejects.toThrow('Checkpoint');
+    const checkpoint = { id: 'v2', changeSummary: summary };
+    mockFetchResponse(true, 200, { checkpoint });
+    api.setSharedAccess({ documentId: 'page', token: 'share-test', password: 'test' });
+    try {
+      expect((await save()).checkpoint).toEqual(checkpoint);
+      const [, request] = vi.mocked(global.fetch).mock.calls.at(-1)!;
+      expect(JSON.parse(request!.body as string)).toMatchObject({ changeSummary: summary });
+      expect(new Headers(request!.headers).get('X-Share-Token')).toBe('share-test');
+    } finally {
+      api.setSharedAccess(null);
+    }
+  });
+
   it('fetchTeams returns data on success', async () => {
     const mockTeams = [{ id: 'team-1', name: 'Engineering' }];
     mockFetchResponse(true, 200, mockTeams);

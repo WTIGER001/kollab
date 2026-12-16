@@ -39,7 +39,11 @@ export const useAllProjects = () => {
 
 export const useDocuments = (projectId?: string | null, teamId?: string | null) => {
   return useQuery<Document[]>({
-    queryKey: ['documents', projectId, teamId],
+    queryKey: ['documents', projectId ?? null, teamId ?? null],
+    // A portal has no active document socket. Refresh it on return and
+    // periodically while it remains visible in a separate browser.
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30000,
     queryFn: async () => (await fetchDocuments(projectId, teamId)) || [],
     enabled: !!projectId || !!teamId,
   });

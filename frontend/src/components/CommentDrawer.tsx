@@ -63,7 +63,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
   
   const queryClient = useQueryClient();
 
-  const { data: comments = [], isLoading } = useQuery({
+  const { data: comments = [], isLoading, error, refetch } = useQuery({
     queryKey: ["comments", documentId],
     queryFn: () => fetchComments(documentId, authToken),
     enabled: !!documentId && !!authToken,
@@ -73,9 +73,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
     const handleOpenDrawer = (e: Event) => {
       const customEvent = e as CustomEvent;
       setOpen(true);
-      if (customEvent.detail?.commentId) {
-        setActiveAnchorId(customEvent.detail.commentId);
-      }
+      setActiveAnchorId(customEvent.detail?.commentId || null);
     };
     
     const handleSpanClick = (e: MouseEvent) => {
@@ -135,7 +133,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
   };
 
   const safeComments = comments || [];
-  const activeComments = safeComments.filter(c => c.anchorId === activeAnchorId);
+  const activeComments = activeAnchorId ? safeComments.filter(c => c.anchorId === activeAnchorId) : safeComments;
 
   return (
     <Drawer
@@ -144,7 +142,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
       onClose={() => setOpen(false)}
       variant={isMobile ? "temporary" : "persistent"}
       sx={{
-        width: isMobile ? 0 : open ? 320 : 0,
+        width: isMobile ? 0 : open ? 320 : 0, overflow: "hidden",
         flexShrink: 0,
         "& .MuiDrawer-paper": {
           width: isMobile ? "min(360px, 100vw)" : 320,
@@ -164,23 +162,20 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
       <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <MessageSquare size={18} />
-          <Typography variant="h6" sx={{ fontSize: "1rem", fontWeight: 600 }}>Comments</Typography>
+          <Typography variant="h6" sx={{ fontSize: "1rem", fontWeight: 600 }}>Comments ({safeComments.length})</Typography>
         </Box>
         <IconButton aria-label="Close comments" size="small" onClick={() => { setOpen(false); setActiveAnchorId(null); }}>
           <X size={18} />
         </IconButton>
       </Box>
 
+      {activeAnchorId && <Button size="small" onClick={() => setActiveAnchorId(null)}>All comments</Button>}
       <Box sx={{ flex: 1, overflowY: "auto", p: 2 }}>
-        {isLoading ? (
+        {error ? <Box role="alert">Could not load comments. <Button onClick={() => void refetch()}>Retry</Button></Box> : isLoading ? (
           <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}><CircularProgress size={24} /></Box>
-        ) : !activeAnchorId ? (
-          <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 4 }}>
-            Select highlighted text in the document to view its comments, or highlight new text to start a discussion.
-          </Typography>
         ) : activeComments.length === 0 ? (
           <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 4 }}>
-            No comments here yet. Be the first to start a discussion!
+            Select text on the page to start a discussion.
           </Typography>
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -216,6 +211,10 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
                     )}
                   </Box>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
+                    {!activeAnchorId && comment.anchorId && <Button size="small" onClick={() => {
+                      setActiveAnchorId(comment.anchorId || null);
+                      Array.from(document.querySelectorAll("[data-comment-id]")).find(el => el.getAttribute("data-comment-id") === comment.anchorId)?.scrollIntoView({ block: "center" });
+                    }}>Open thread</Button>}
                     {comment.content}
                   </Typography>
                 </Box>

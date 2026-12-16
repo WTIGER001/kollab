@@ -43,9 +43,7 @@ If you are the author of a comment, you can delete it:
 ## 4. Hiding / Showing Comments
 
 If you want to read a document without being distracted by yellow comment highlights, you can easily hide them:
-1. Locate the **Hide/Show Comments** toggle button (a small chat bubble icon) on the top right toolbar of the editor.
-2. Click it to toggle the visibility of comment highlights in the text.
-3. When toggled off, all highlights vanish, but your comments are safely preserved in the background!
+Select the speech bubble to see comments and their count. Choose **Open thread** to jump to a discussion, then **All comments** to return to the list. Under **Page actions**, choose **Hide highlights** or **Show highlights** to change how comments appear in the text.
 
 ---
 

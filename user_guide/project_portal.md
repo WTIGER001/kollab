@@ -11,7 +11,7 @@ At the top of the portal, you'll see the project's **Avatar, Name, Slug, and Des
 ## Project Pages Directory
 
 The main content area of the Project Portal displays a **grid of all pages** that belong to this project. 
-- You can instantly see each document's title and ID.
+- Each page shows its title, parent or project, editor and update date. Select **Compact list** for a denser view or **Grid** to switch back. You can Tab to a page and press Enter to open it.
 - Hovering over a page card will elevate it and highlight it in your active theme's primary color.
 - Click "Open Page" or anywhere on a document card to dive straight into the editor for that page.
 

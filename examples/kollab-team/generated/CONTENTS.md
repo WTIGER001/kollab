@@ -23,7 +23,7 @@
 - features: **Getting Started with Kollab** (`ref-user_guide-first_start`)
 - features: **Teams Directory** (`ref-user_guide-teams_directory`)
 - features: **Project Portal** (`ref-user_guide-project_portal`)
-- features: **User Guide: Searching Documents** (`ref-user_guide-search`)
+- features: **Find a page** (`ref-user_guide-search`)
 - features: **Using Kollab on a phone** (`ref-user_guide-mobile`)
 - features: **Aesthetic Themes** (`ref-user_guide-theming`)
 - features: **Page Settings & Custom URLs** (`ref-user_guide-page_settings`)
@@ -76,7 +76,7 @@
 
 | Node or macro | Instances |
 | --- | ---: |
-| bulletList | 138 |
+| bulletList | 134 |
 | calloutPanel | 63 |
 | cardItem | 3 |
 | cardsGrid | 1 |
@@ -87,13 +87,13 @@
 | detailsSummary | 5 |
 | doc | 71 |
 | excerpt | 2 |
-| heading | 426 |
-| horizontalRule | 91 |
+| heading | 424 |
+| horizontalRule | 88 |
 | inlineDate | 2 |
 | inlineStatus | 1 |
 | layoutColumn | 2 |
 | layoutSection | 1 |
-| listItem | 794 |
+| listItem | 777 |
 | macro:ai-content | 1 |
 | macro:attachments-list | 1 |
 | macro:chart-analytics | 1 |
@@ -116,8 +116,8 @@
 | macro:team-calendars | 1 |
 | mention | 1 |
 | noFormatPanel | 1 |
-| orderedList | 99 |
-| paragraph | 1740 |
+| orderedList | 96 |
+| paragraph | 1729 |
 | tabItem | 3 |
 | table | 13 |
 | tableCell | 228 |
@@ -127,4 +127,4 @@
 | tabsContainer | 1 |
 | taskItem | 29 |
 | taskList | 7 |
-| text | 5047 |
+| text | 5096 |

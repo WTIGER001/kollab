@@ -10,7 +10,7 @@
   "nodeInventory": [
     {
       "type": "bulletList",
-      "count": 138,
+      "count": 134,
       "pages": [
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
@@ -34,7 +34,6 @@
         "ref-user_guide-oidc_sso",
         "ref-user_guide-project_portal",
         "ref-user_guide-readonly_edit_modes",
-        "ref-user_guide-search",
         "ref-user_guide-server_settings",
         "ref-user_guide-tags",
         "ref-user_guide-tasks",
@@ -225,7 +224,7 @@
     },
     {
       "type": "heading",
-      "count": 426,
+      "count": 424,
       "pages": [
         "architecture",
         "assessment",
@@ -269,7 +268,6 @@
         "ref-user_guide-page_settings",
         "ref-user_guide-project_portal",
         "ref-user_guide-readonly_edit_modes",
-        "ref-user_guide-search",
         "ref-user_guide-server_settings",
         "ref-user_guide-synchronization",
         "ref-user_guide-tags",
@@ -292,7 +290,7 @@
     },
     {
       "type": "horizontalRule",
-      "count": 91,
+      "count": 88,
       "pages": [
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
@@ -307,7 +305,6 @@
         "ref-user_guide-confluence_import_guide",
         "ref-user_guide-editor_macros",
         "ref-user_guide-readonly_edit_modes",
-        "ref-user_guide-search",
         "ref-user_guide-server_settings",
         "ref-user_guide-tags",
         "ref-user_guide-tasks",
@@ -346,7 +343,7 @@
     },
     {
       "type": "listItem",
-      "count": 794,
+      "count": 777,
       "pages": [
         "features-home",
         "maintenance",
@@ -646,7 +643,7 @@
     },
     {
       "type": "orderedList",
-      "count": 99,
+      "count": 96,
       "pages": [
         "features-home",
         "maintenance",
@@ -689,7 +686,7 @@
     },
     {
       "type": "paragraph",
-      "count": 1740,
+      "count": 1729,
       "pages": [
         "architecture",
         "assessment",
@@ -881,7 +878,7 @@
     },
     {
       "type": "text",
-      "count": 5047,
+      "count": 5096,
       "pages": [
         "architecture",
         "assessment",
@@ -977,10 +974,10 @@
     "examples/kollab-team/pages/workshop-recovery.md": "7d7a61f9fa5698a6c999da5656c3903eb27f5c4a05e78cea2aa19b72a5dbe3bc",
     "examples/kollab-team/pages/workshop-technical.md": "da2efac75529646bf9defa7e8f17d6a8efd61c491ee2df9dfff9bcb3ecf2571d",
     "examples/kollab-team/pages/assessment.md": "e51d499300b37262b613c9ffcac058c5fa5cae65d8dca63cd44fc2e34405d0e9",
-    "user_guide/first_start.md": "0bcd5702db0983d4e6a57c9839aae638e311490c0d9420620ce7dd81a85328bf",
+    "user_guide/first_start.md": "93dbdcf01f98086a03206169909955c28b1d46a2b42cf7664af4341c923ebca6",
     "user_guide/teams_directory.md": "1b7189ed6700afa31d245f4e5443b9153149ae5c3939dc67e21c4391b83a08fd",
-    "user_guide/project_portal.md": "d6d2a9b03a038d1f16b29e8e230eac5dca1a0481fe4300e1dd02ca0781efc659",
-    "user_guide/search.md": "7586af36b72e902826fd1d74f58d5e86ebf06c4235af5ba5989cc6edd54197ff",
+    "user_guide/project_portal.md": "9cb9124ca3c2a50a7f69c8bc3a52abcdd8dee408abd92d101b44c936015c0b2a",
+    "user_guide/search.md": "77ce27784b7d51a081644902f95c13a3e8035efa1dfc4b252839cc3b6c9ca441",
     "user_guide/mobile.md": "554bd1b66f7431aa6dd5219fc813f7fc4ee26e8c46f46b13ac4706ebaf20b8a5",
     "user_guide/theming.md": "33513924fda81c01cc22a17d2e65308b6e892480160dc03edb470a5b260fb825",
     "user_guide/page_settings.md": "381db476f089edbd382523cae529b5830a9a242b90ad52dd8152ea0efac7cf71",
@@ -991,23 +988,23 @@
     "user_guide/attachments_and_previews.md": "78f8c61f2c538b35ed4bc8b083410d821b4df856eac0799f8a4369275e467f88",
     "user_guide/image_library.md": "729c15d346a3c81ec5b73d3c8640d9ba0ddc057d138333a16c3a4e09174dcae9",
     "user_guide/tags.md": "5d5d9fa2aece2d9974026b70dbe064095c0f55ae15e956e386fe5f97e06104e2",
-    "user_guide/readonly_edit_modes.md": "19997e62ed4f984663c0479c6ea516b8f3718589c5de9f9784e2f06da694f06b",
-    "user_guide/comments.md": "195a261b276118763a26771a8e4dce182e562d589308e7f251b5f3bafc370e61",
-    "user_guide/tasks.md": "f37654cdb8415131d265af1d6584d6b2abae746646d1c88148d08b66fe2ca67d",
+    "user_guide/readonly_edit_modes.md": "ccd78dc2233f902f79ff46fd69e634c8d6bbce4f83069a6f1e172d33bc4b2403",
+    "user_guide/comments.md": "eeca4c3dcc1001d8c9a0b757c63cf5c9ffc1cced65e2e1ed93ab7da2a3378761",
+    "user_guide/tasks.md": "cae0953dcc19499418e24df7e2dd64e9222e6262902f5eb8d9c1cd2de3bcc8ac",
     "user_guide/content_reviews.md": "0b52cd128b08ee671a8f3888d58b43f725e52ab7704e7625e3cd3a204240c211",
-    "user_guide/version_history.md": "111e3d498f5dd5fec70ee4068d4162016b0937e8fdb9845b603206d4232bca78",
-    "user_guide/page_access.md": "393f43c688327184503546a482a4b7e85a4b3b55c0775587e4b56e6a772c9c5c",
+    "user_guide/version_history.md": "3fb4bbb80f9694e96cb62bab0fcba025964eb952b82139cb6966935105c9fed9",
+    "user_guide/page_access.md": "7128e81f793f31a17408b84644b9f2e1373102e08ffd67869f8c2e1fbf194a68",
     "user_guide/watching_pages.md": "d7b51d2e5840dd22a7fe702e6e2585e60f14471f91aca7a7ccf859df08500060",
-    "user_guide/server_settings.md": "baec03708179272e07b7ac760569268747673dd32b3e612776ef68eb53489278",
+    "user_guide/server_settings.md": "20039086aebab4f846263117812477367940011d942d34114fcc0493018e53d2",
     "user_guide/local_user_management.md": "bb431ccd22f95db37e7b82f20b700e5bb8b81bfcf8300d846de714a979ad974e",
     "user_guide/oidc_sso.md": "5015577cf678b7fb35da5f5517edb5523354e2a899cee13437f9d05633c8922a",
     "user_guide/backups_and_restores.md": "c0bbe8a0174402b3b2c2c571723cd7b3c29a71afb2a0427df9c4a1868daacd50",
     "user_guide/synchronization.md": "bd90b171200a92ffd46a0c76cf6f001a0eb0e49f08149938a8a9d4f89b18bd07",
     "user_guide/jira_confluence_integrations.md": "f399da4b6cf899aa11d1274cced2c710af97ac52ce3b24836e7b8a5ed30119ae",
     "user_guide/confluence_import_guide.md": "06ce5a27971019f5ea5ecc6e85f5c859cbeaf75f1038e1ce9afb42bef030b427",
-    "design/02_editor_core.md": "8af81f5379273a308608d0142ac371ea8c6a5db049f1edbc09cb5e603e44f722",
+    "design/02_editor_core.md": "1c99ca4af477f887da4ea7e9776166e1fe57ad9b3755ad74b20383c5d5ce5bfa",
     "design/03_macros_and_plugins.md": "4725a396b992958b02d39f4845ab39b0755e791806d934f37cdc9a0e50f71f59",
-    "design/04_search_and_ai.md": "977d77423d017d5c96ab7c9caab70f2e165c7b5ea72124a1fe5c5d0f76b00fc5",
+    "design/04_search_and_ai.md": "dbf8a34b7db652355c4746348fb44cc1c11c202b10dadb9d1eeb59ae3c610ddd",
     "design/07_import_export_media.md": "e7691b8175d4c3580525b228a0d806afd92591f0db82eafb5c52ae7b94e677e7",
     "design/08_metadata_and_social.md": "92cb5c10022d9a91de130fe8904c4a94c218b1fd7b5d4db55861d943539a39ab",
     "design/12_page_routing_and_slugs.md": "c3b37319fa7b401fc758c009ef31704ac01bb133413cd9d258500e263e80852f",
@@ -1015,7 +1012,7 @@
     "design/25_local_identity.md": "28b41fc441bb70a8a259e3d742e40fae0c321d4095e57c2723a41b4babf068ad",
     "design/26_confluence_style_permissions.md": "16e95f1b669a7f976bc8d0b6afc0a16a9a08c13d6b09dd2314f527dfdafaefda",
     "design/05_data_lifecycle.md": "a1f23b6d45b01492dc8e3769c2cfe8999d998fbbad50de40f8760ea0462d8714",
-    "design/11_enterprise_publishing_and_templates.md": "8267499b1f3272020e34468118160a86b95c561b682d14bd329fd16fb65f5441",
+    "design/11_enterprise_publishing_and_templates.md": "a21e59002d131dce48b11c9e456a3bb4d5b5d1f323c10d21a9e18791696b9366",
     "design/multi_instance_sync.md": "645370f84a1207bf821ac6b97988d8534f3047046d14dc6ff56c4e1fde408da0",
     "design/23_database_migrations.md": "6f4cddcca3cebad3bc2a312b9b1ab2615f9282dda121000f0bdf9ed2d76d9bb9",
     "design/container_releases.md": "915238b9eea3eb7758c78d9c8c7870f6e932d6fbbd7895aa49bfe14644e20aaf",
@@ -1058,5 +1055,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "d154760f129cb5255a35baacde710f6a644609b79109081f5b34ea38a9e4eb84"
+  "contentSha256": "a38b7dd381da4ab1a56d53ac468727520883e2429506e0db5c2089f067c330b3"
 }

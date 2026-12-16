@@ -37,7 +37,7 @@ export const CheckpointDialog = ({
     <DialogTitle sx={{ fontFamily: '"Outfit", sans-serif', fontWeight: 600 }}>Save Version Checkpoint</DialogTitle>
     <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       <DialogContentText sx={{ color: "var(--text-secondary)", fontSize: "13px", mb: 1 }}>
-        Describe your changes to create a named checkpoint in the document version history. This keeps the live page visible. An approved content review is what share links and excerpts use.
+        Describe your changes to create a named checkpoint in the document version history. Readers see the version from the latest approved content review. Until then, share links show live content.
       </DialogContentText>
       <InputBase
         autoFocus
@@ -86,7 +86,7 @@ export const CheckpointDialog = ({
       </Button>
     </DialogContent>
     <DialogActions sx={{ px: 3, pb: 2, display: "flex", justifyContent: "space-between" }}>
-      <Button onClick={onSkip} sx={{ color: "var(--text-secondary)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 600, fontSize: "12px" }}>Skip Checkpoint</Button>
+      <Button disabled={saving} onClick={onSkip} sx={{ color: "var(--text-secondary)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 600, fontSize: "12px" }}>Skip Checkpoint</Button>
       <Box sx={{ display: "flex", gap: 1 }}>
         <Button onClick={onClose} sx={{ color: "var(--text-secondary)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 600, fontSize: "12px" }}>Cancel</Button>
         <Button onClick={onSave} variant="contained" disabled={generating || saving} sx={{ backgroundColor: "var(--primary-color)", color: "var(--primary-contrast)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 600, fontSize: "12px", px: 2 }}>

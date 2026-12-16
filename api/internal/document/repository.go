@@ -3,6 +3,7 @@ package document
 import (
 	"context"
 	"errors"
+	"maps"
 	"sort"
 	"strings"
 	"sync"
@@ -42,6 +43,23 @@ type InMemoryDocumentRepository struct {
 	publications  map[string]*domain.DocumentPublication
 	imports       map[string]*domain.ConfluenceImportRecord
 	notifications []*domain.DocumentNotification
+}
+
+// Stage writes under the lock. Updates mutate the document in place, while
+// versions and property lists are replaced, so only the target needs a deep copy.
+func (r *InMemoryDocumentRepository) WithDocumentWrite(ctx context.Context, id string, tasks domain.TaskRepository, write domain.DocumentWrite) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	staged := &InMemoryDocumentRepository{documents: maps.Clone(r.documents), versions: maps.Clone(r.versions), properties: maps.Clone(r.properties)}
+	if current := r.documents[id]; current != nil {
+		doc := *current
+		staged.documents[id] = &doc
+	}
+	if err := write(staged, tasks); err != nil {
+		return err
+	}
+	r.documents, r.versions, r.properties = staged.documents, staged.versions, staged.properties
+	return nil
 }
 
 func NewInMemoryDocumentRepository() *InMemoryDocumentRepository {
@@ -491,7 +509,7 @@ func (r *InMemoryDocumentRepository) GetLatestVersion(ctx context.Context, docID
 	return &vCopy, nil
 }
 
-func (r *InMemoryDocumentRepository) UpdateEmbedding(ctx context.Context, docID string, embedding []float32) error {
+func (r *InMemoryDocumentRepository) UpdateEmbedding(ctx context.Context, docID, content string, embedding []float32) error {
 	return nil
 }
 
@@ -705,6 +723,14 @@ func (r *InMemoryDocumentRepository) ListWatchers(ctx context.Context, documentI
 func (r *InMemoryDocumentRepository) CreateNotification(ctx context.Context, notification *domain.DocumentNotification) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if notification.EventType == "document_updated" {
+		for i, n := range r.notifications {
+			if !n.IsRead && n.EventType == notification.EventType && n.UserID == notification.UserID && n.ActorID == notification.ActorID && n.DocumentID == notification.DocumentID && n.CreatedAt.After(notification.CreatedAt.Add(-5*time.Minute)) {
+				r.notifications = append(r.notifications[:i], r.notifications[i+1:]...)
+				break
+			}
+		}
+	}
 	copy := *notification
 	r.notifications = append(r.notifications, &copy)
 	return nil
@@ -873,65 +899,46 @@ func (r *InMemoryDocumentRepository) GetRecent(ctx context.Context, userID strin
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	type docWithTime struct {
-		doc *domain.Document
-		t   time.Time
-	}
-	var docsWithTime []docWithTime
-
-	for _, doc := range r.documents {
-		var hasView bool
-		var lastView time.Time
-		for _, v := range r.views {
-			if v.DocumentID == doc.ID && v.UserID == userID {
-				hasView = true
-				if v.ViewedAt.After(lastView) {
-					lastView = v.ViewedAt
-				}
-			}
-		}
-
-		var hasEdit bool
-		var lastEdit time.Time
-		if doc.CreatedByID == userID || doc.UpdatedByID == userID {
-			hasEdit = true
-			lastEdit = doc.UpdatedAt
-		}
-
-		if filterType == "views" {
-			if hasView {
-				docsWithTime = append(docsWithTime, docWithTime{doc: doc, t: lastView})
-			}
-		} else if filterType == "edits" {
-			if hasEdit {
-				docsWithTime = append(docsWithTime, docWithTime{doc: doc, t: lastEdit})
-			}
-		} else {
-			// "both"
-			if hasView || hasEdit {
-				maxT := lastEdit
-				if lastView.After(maxT) {
-					maxT = lastView
-				}
-				docsWithTime = append(docsWithTime, docWithTime{doc: doc, t: maxT})
-			}
+	views := map[string]time.Time{}
+	for _, v := range r.views {
+		if v.UserID == userID && v.ViewedAt.After(views[v.DocumentID]) {
+			views[v.DocumentID] = v.ViewedAt
 		}
 	}
-
-	sort.Slice(docsWithTime, func(i, j int) bool {
-		return docsWithTime[i].t.After(docsWithTime[j].t)
+	list := []*domain.Document{}
+	for _, d := range r.documents {
+		if d.DeletedAt != nil {
+			continue
+		}
+		var at time.Time
+		kind := "edit"
+		if filterType != "views" {
+			if d.UpdatedByID == userID {
+				at = d.UpdatedAt
+			} else if d.CreatedByID == userID {
+				at = d.CreatedAt
+			}
+		}
+		if t := views[d.ID]; filterType != "edits" && t.After(at) {
+			at = t
+			kind = "view"
+		}
+		if at.IsZero() {
+			continue
+		}
+		doc := *d
+		doc.LastActivityAt = &at
+		doc.ActivityKind = kind
+		doc.Content = ""
+		list = append(list, &doc)
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].LastActivityAt.Equal(*list[j].LastActivityAt) {
+			return list[i].ID < list[j].ID
+		}
+		return list[i].LastActivityAt.After(*list[j].LastActivityAt)
 	})
-
-	var list []*domain.Document
-	for idx, item := range docsWithTime {
-		if idx >= 50 {
-			break
-		}
-		docCopy := *item.doc
-		list = append(list, &docCopy)
-	}
-
-	return list, nil
+	return list[:min(50, len(list))], nil
 }
 
 func (r *InMemoryDocumentRepository) GetDocumentsWithMention(ctx context.Context, username string) ([]*domain.Document, error) {

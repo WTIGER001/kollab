@@ -103,6 +103,10 @@ export async function setupMockAPI(page: Page) {
   await page.route(/\/api\/documents/, async (route) => {
     const url = route.request().url();
     if (url.endsWith('/capabilities')) { await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ write: true, comment: true, delete: true, grant: true }) }); return; }
+    if (url.endsWith('/views')) {
+      await route.fulfill({ status: 204 });
+      return;
+    }
     if (url.endsWith('/comments') || url.endsWith('/tags') || url.endsWith('/attachments')) {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
       return;
@@ -136,9 +140,10 @@ export async function setupMockAPI(page: Page) {
         contentType: 'application/json',
         body: JSON.stringify({
           id: 'doc-1',
+          checkpoint: payload.changeSummary ? { id: 'v1', changeSummary: payload.changeSummary } : undefined,
           title: payload.title || 'Welcome Document',
           content: payload.content || '',
-          projectId: 'proj-1',
+          projectId: 'proj-1', teamId: 'team-1',
           parentId: null,
           updatedAt: new Date().toISOString(),
         }),
@@ -195,7 +200,7 @@ export async function setupMockAPI(page: Page) {
           id: docId,
           title: docTitle,
           content: docContent,
-          projectId: 'proj-1',
+          projectId: 'proj-1', teamId: 'team-1',
           parentId: null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -220,7 +225,7 @@ export async function setupMockAPI(page: Page) {
               },
             ],
           }),
-          projectId: 'proj-1',
+          projectId: 'proj-1', teamId: 'team-1',
           parentId: null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),

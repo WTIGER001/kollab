@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from "react";
+import { useRemoteList } from "../hooks/useRemoteList";
+import { ListFailure } from "../components/ListFailure";
+import React from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Box,
+  Box, TextField, MenuItem, Button,
   Typography,
   CircularProgress,
   List,
@@ -12,6 +14,7 @@ import {
 } from "@mui/material";
 import { Search, FileText, Sparkles } from "lucide-react";
 import { searchDocuments } from "../services/api";
+import { useTeams, useAllProjects } from "../hooks/queries";
 import type { Document } from "../services/api";
 
 interface SearchPageProps {
@@ -34,7 +37,7 @@ const getPlainTextFromTiptap = (jsonStr: string): string => {
     };
     return extractText(obj).trim();
   } catch (e) {
-    return jsonStr.slice(0, 200);
+    return jsonStr;
   }
 };
 
@@ -42,40 +45,16 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onNavigate }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
   const projectId = searchParams.get("projectId") || null;
-  const initialMode = (searchParams.get("mode") as "ai" | "keyword") || "ai";
-
-  const [searchMode, setSearchMode] = useState<"ai" | "keyword">(initialMode);
-  const [results, setResults] = useState<Document[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const delayDebounce = setTimeout(() => {
-      searchDocuments(projectId || "", query, searchMode)
-        .then((data) => {
-          setResults(data || []);
-        })
-        .catch((err) => {
-          console.error("Search error:", err);
-          setResults([]);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    }, 250);
-
-    return () => clearTimeout(delayDebounce);
-  }, [query, projectId, searchMode]);
+  const searchMode = searchParams.get("mode") === "keyword" ? "keyword" : "ai";
+  const { data: projects = [] } = useAllProjects();
+  const { data: teams = [] } = useTeams();
+  const [draft, setDraft] = React.useState(query);
+  React.useEffect(() => setDraft(query), [query]);
+  const { items: results, loading, failure, retry } = useRemoteList(searchParams.toString(),
+    () => query.trim() ? searchDocuments(projectId || "", query, searchMode) : Promise.resolve([]), 200);
 
   const handleModeChange = (_: React.MouseEvent<HTMLElement>, newMode: "ai" | "keyword" | null) => {
     if (newMode) {
-      setSearchMode(newMode);
       setSearchParams(prev => {
         const newParams = new URLSearchParams(prev);
         newParams.set("mode", newMode);
@@ -95,11 +74,11 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onNavigate }) => {
       <Box sx={{ maxWidth: 800, mx: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
         <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 2 }}>
           <Box>
-            <Typography variant="h4" sx={{ fontFamily: '"Outfit", sans-serif', fontWeight: 700, mb: 1 }}>
+            <Typography variant="h4" sx={{ fontFamily: "inherit", fontWeight: 700, mb: 1 }}>
               Search Results
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {query ? `Showing results for "${query}"` : "Enter a search query in the top bar to begin."}
+              {query ? `Showing results for "${query}"` : "Search by title or page content."}
             </Typography>
           </Box>
           
@@ -134,22 +113,47 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onNavigate }) => {
           )}
         </Box>
 
+        <Box component="form" onSubmit={e => {
+          e.preventDefault();
+          const params = new URLSearchParams(searchParams);
+          params.set("q", draft.trim());
+          setSearchParams(params);
+        }} sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          <TextField autoFocus id="page-search" label="Search pages" size="small"
+            sx={{ flex: "1 1 240px", "& label.Mui-focused": { color: "var(--text-primary)" } }} value={draft} onChange={e => setDraft(e.target.value)} />
+          <TextField select label="Search in" value={projectId || ""} size="small"
+            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+            sx={{ minWidth: 150, maxWidth: "100%" }} onChange={e => {
+              const params = new URLSearchParams(searchParams);
+              if (e.target.value) params.set("projectId", e.target.value); else params.delete("projectId");
+              setSearchParams(params);
+            }}>
+            <MenuItem value="">All spaces</MenuItem>
+            {projects.map(p => <MenuItem key={p.id} value={p.id}>{teams.find(t => t.id === p.teamId)?.name} / {p.name}</MenuItem>)}
+          </TextField>
+          <Button type="submit" variant="contained">Search</Button>
+        </Box>
         <Divider sx={{ borderColor: "var(--border-color)" }} />
 
-        {loading ? (
+        {failure && <ListFailure name="search results" retry={retry} stale={results.length > 0} />}
+        {failure && !results.length ? null : loading && !results.length ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
             <CircularProgress />
           </Box>
         ) : !query.trim() ? (
           <Box sx={{ py: 8, textAlign: "center" }}>
             <Search size={48} style={{ color: "var(--border-color)", margin: "0 auto", opacity: 0.5 }} />
-            <Typography sx={{ color: "text.secondary", mt: 2 }}>Type your query above to search globally.</Typography>
+            <Typography sx={{ color: "text.secondary", mt: 2 }}>Enter a query and press Search.</Typography>
           </Box>
         ) : results.length > 0 ? (
           <List disablePadding>
             {results.map((doc) => {
               const plainText = getPlainTextFromTiptap(doc.content);
-              const previewText = plainText.length > 200 ? plainText.slice(0, 200) + "..." : plainText;
+              const start = Math.max(0, plainText.toLowerCase().indexOf(query.toLowerCase()) - 65);
+              const previewText = (start ? "…" : "") + plainText.slice(start, start + 200) + (plainText.length > start + 200 ? "…" : "");
+              const location = [teams.find(t => t.id === doc.teamId)?.name || "Personal Space",
+                projects.find(p => p.teamId === doc.teamId && p.id === doc.projectId)?.name,
+                doc.parentId && (doc.parentTitle || results.find(p => p.id === doc.parentId)?.title)].filter(Boolean).join(" / ");
 
               return (
                 <ListItemButton
@@ -163,7 +167,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onNavigate }) => {
                     flexDirection: "column",
                     alignItems: "flex-start",
                     gap: 1,
-                    backgroundColor: "rgba(0,0,0,0.1)",
+                    backgroundColor: "var(--panel-color)",
                     border: "1px solid var(--border-color)",
                     "&:hover": {
                       backgroundColor: "color-mix(in srgb, var(--primary-color) 5%, transparent)",
@@ -176,11 +180,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onNavigate }) => {
                       color: "var(--text-primary)",
                       fontSize: "16px",
                       fontWeight: 600,
-                      fontFamily: '"Outfit", sans-serif',
+                      fontFamily: "inherit",
                     }}
                   >
                     {doc.title}
                   </Typography>
+                  <Typography variant="caption">{location}</Typography>
                   <Typography
                     sx={{
                       color: "var(--text-secondary)",

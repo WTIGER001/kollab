@@ -25,10 +25,16 @@ import {
 } from "@mui/material";
 import { Link2, Plus, Trash2, Copy, Check, Eye, EyeOff, Lock, Calendar } from "lucide-react";
 import { 
-  fetchShareLinks, 
+  fetchShareLinks, fetchReviewedDocument, fetchDocument,
   createShareLink, 
   deleteShareLink 
 } from "../services/api";
+
+function previewText(content: string) {
+  type Node = { text?: string; content?: Node[] };
+  const read = (node: Node): string => node.text || node.content?.map(read).join(" ") || "";
+  try { return read(JSON.parse(content)); } catch { return content; }
+}
 
 interface SharingLinksDialogProps {
   open: boolean;
@@ -49,7 +55,7 @@ export const SharingLinksDialog: React.FC<SharingLinksDialogProps> = ({
   const [links, setLinks] = useState<any[]>([]);
 
   // Form states
-  const [scope, setScope] = useState<"anyone" | "organization">("anyone");
+  const [scope, setScope] = useState<"anyone" | "organization">("organization");
   const [roleId, setRoleId] = useState<string>("builtin.wiki.document.viewer");
   const [expiresInDays, setExpiresInDays] = useState<number>(7);
   const [password, setPassword] = useState<string>("");
@@ -58,6 +64,22 @@ export const SharingLinksDialog: React.FC<SharingLinksDialogProps> = ({
   // Newly generated link state
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+
+  const [reader, setReader] = useState<{ version: string; text: string } | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setReader(null);
+    setPreviewFailed(false);
+    setScope("organization");
+    setRoleId("builtin.wiki.document.viewer");
+    void fetchReviewedDocument(documentId).then(async published => {
+      const doc = published || await fetchDocument(documentId);
+      if (active) setReader({ version: published ? "Approved version " + (doc.publishedVersion || "") : "Live page", text: previewText(doc.content) });
+    }).catch(() => { if (active) setPreviewFailed(true); });
+    return () => { active = false; };
+  }, [open, documentId]);
 
   const loadLinks = async () => {
     setLoading(true);
@@ -267,7 +289,7 @@ export const SharingLinksDialog: React.FC<SharingLinksDialogProps> = ({
                     style: { fontSize: "13px" },
                     endAdornment: (
                       <InputAdornment position="end">
-                        <IconButton size="small" onClick={() => setShowPassword(!showPassword)} edge="end">
+                        <IconButton size="small" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)} edge="end">
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </IconButton>
                       </InputAdornment>
@@ -276,9 +298,16 @@ export const SharingLinksDialog: React.FC<SharingLinksDialogProps> = ({
                 />
               </Box>
 
+              <Box sx={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>
+                {scope === "organization" ? "Organization members" : "Anyone with the link"} · {roleId.split(".").pop()} · {expiresInDays ? expiresInDays + " days" : "No expiry"}
+                <p>Readers see the current title and {reader?.version || "the latest approved body when available"}. Editors see the live page. Commenting and editing require sign-in.</p>
+                {reader && <details><summary>Reader text preview</summary><strong>{documentTitle}</strong><p>{reader.text || "No page text"}</p></details>}
+                {previewFailed && <span role="alert">Preview unavailable. Reopen Share to retry.</span>}
+              </Box>
               <Button
                 variant="contained"
                 size="small"
+                disabled={!reader}
                 onClick={handleCreateLink}
                 sx={{ alignSelf: "flex-end", borderRadius: 1.5, textTransform: "none", fontSize: "12px", px: 3 }}
               >

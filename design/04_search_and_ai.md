@@ -161,7 +161,7 @@ LIMIT 20;
 The Multi-Provider LLM architecture defined above powers two distinct editor-level features: the transient "Ask AI" inline assistant and the persistent "AI Content Block" macro.
 
 ### 5.1 Ask AI (Inline Assistant)
-- **Behavior**: A transient, interactive tool triggered by highlighting existing text or hitting `Space` on an empty line.
+The sparkle control or ⌘K opens [a non-destructive suggestion preview](30_page_integrity.md). The request includes a separate selection field. Only Replace or Insert changes the editor.
 - **Purpose**: Used for one-time editing operations: summarizing, rewriting, expanding, brainstorming, or fixing the grammar of specific text chunks.
 - **Persistence**: Once the user accepts the AI's generated response, the output is injected into the document as standard `text` or `paragraph` nodes. The prompt and the "Ask AI" interface itself disappear entirely and are not saved to the database.
 

@@ -1,3 +1,4 @@
+import { resolveProject } from "../utils/projectScope";
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box } from '@mui/material';
@@ -19,8 +20,8 @@ export function TrashRoute() {
   const { data: projects = [] } = useAllProjects();
   const personal = location.pathname.startsWith('/personal');
   const team = teams.find(t => personal ? t.id === `personal_${user?.id}` : t.id === teamId || t.abbreviation === teamId);
-  const project = projects.find(p => p.teamId === team?.id && (p.id === projectId || p.abbreviation === projectId));
-  const refresh = () => { void queryClient.invalidateQueries({ queryKey: ['documents'] }); void queryClient.invalidateQueries({ queryKey: ['recentDocuments'] }); };
+  const project = resolveProject(projects, team?.id, projectId);
+  const refresh = () => { void queryClient.invalidateQueries({ queryKey: ['document'] }); void queryClient.invalidateQueries({ queryKey: ['documents'] }); void queryClient.invalidateQueries({ queryKey: ['recentDocuments'] }); };
   const mutate = async (id: string, permanent: boolean) => {
     try {
       if (permanent) await deleteDocument(id, true); else await restoreDocument(id);

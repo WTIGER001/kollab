@@ -1,10 +1,11 @@
+import { resolveProject } from "../utils/projectScope";
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box, CircularProgress } from '@mui/material';
 import { EditorCanvas } from '../components/EditorCanvas';
 import { CommentDrawer } from '../components/CommentDrawer';
-import { fetchDocument, fetchDocumentCapabilities, updateDocument, deleteDocument, moveDocument } from '../services/api';
+import { fetchDocument, fetchDocumentCapabilities, savePage, recordDocumentView, deleteDocument, moveDocument } from '../services/api';
 import { useAppStore } from '../store/useAppStore';
 import { useSession } from '../auth/SessionContext';
 import { useToastStore } from '../store/useToastStore';
@@ -25,37 +26,50 @@ export const DocumentPage: React.FC<{ isMockMode?: boolean }> = ({ isMockMode })
   const { showToast } = useToastStore();
   const userToken = isMockMode ? "mock-jwt-token" : token;
 
-  const { data: teams = [] } = useTeams();
-  const { data: allProjects = [] } = useAllProjects();
+  const { data: teams = [], isLoading: loadingTeams } = useTeams();
+  const { data: allProjects = [], isLoading: loadingProjects } = useAllProjects();
   
   // Resolve actual team ID
   let actualTeamId: string | null = teamId === 'personal' ? null : teamId || null;
   const isPersonalRoute = location.pathname.startsWith('/personal');
   if (isPersonalRoute) {
-    const personalTeam = teams.find(t => t.id.startsWith('personal_'));
+    const personalTeam = teams.find(t => t.id === 'personal_' + user?.id);
     if (personalTeam) actualTeamId = personalTeam.id;
   }
   
   const activeTeam = teams.find(t => t.id === actualTeamId || t.abbreviation === actualTeamId);
-  const activeProject = allProjects.find(p => (p.id === projectId || p.abbreviation === projectId) && p.teamId === activeTeam?.id);
+  const activeProject = resolveProject(allProjects, activeTeam?.id, projectId);
   actualTeamId = activeTeam?.id || actualTeamId;
-  const actualProjectId = activeProject?.id || projectId;
+  const actualProjectId = activeProject?.id || null;
+  const validScope = !!activeTeam && (!projectId || !!activeProject);
 
-  const { data: flatDocs } = useDocuments(actualProjectId, actualTeamId);
-  const filteredDocs = (flatDocs || []).filter(d => d.id !== actualTeamId && d.id !== projectId);
+  const { data: flatDocs } = useDocuments(actualProjectId, validScope ? actualTeamId : null);
+  const filteredDocs = (flatDocs || []).filter(d => d.id !== actualTeamId && d.id !== actualProjectId && d.teamId === actualTeamId && (d.projectId || null) === actualProjectId);
   const documents = useDocumentTree(filteredDocs);
 
+  const resolvedId = filteredDocs.find(d => d.id === docId || d.slug === docId)?.id ?? docId;
   const { data: activeDoc, isLoading, error } = useQuery({
-    queryKey: ['document', docId],
-    queryFn: () => fetchDocument(docId!),
-    enabled: !!docId,
+    queryKey: ['document', resolvedId],
+    queryFn: () => fetchDocument(resolvedId!),
+    enabled: !!resolvedId && validScope,
   });
 
   const { data: capabilities } = useQuery({ queryKey: ['documentCapabilities', activeDoc?.id, userToken], queryFn: () => fetchDocumentCapabilities(activeDoc!.id), enabled: !!activeDoc?.id });
 
+  const matches = !!activeDoc && activeDoc.teamId === activeTeam?.id && (activeDoc.projectId || null) === actualProjectId;
+  const viewed = React.useRef("");
+  useEffect(() => {
+    if (!matches || !activeDoc || activeDoc.deletedAt) return;
+    if (resolvedId !== activeDoc.id) queryClient.setQueryData(['document', activeDoc.id], activeDoc);
+    const key = location.key + ":" + activeDoc.id;
+    if (viewed.current === key) return;
+    viewed.current = key;
+    void recordDocumentView(activeDoc.id).catch(() => undefined);
+  }, [matches, activeDoc, resolvedId, location.key, queryClient]);
+
   // Automatically replace URL address bar if navigating via alias or old ID
   useEffect(() => {
-    if (activeDoc && docId) {
+    if (matches && activeDoc && docId) {
       let urlChanged = false;
       const preferredDocId = activeDoc.slug || activeDoc.id;
       const preferredTeamId = activeTeam?.abbreviation || activeTeam?.id;
@@ -88,19 +102,23 @@ export const DocumentPage: React.FC<{ isMockMode?: boolean }> = ({ isMockMode })
 
       if (urlChanged) {
         currentUrl.pathname = pathParts.join('/');
-        window.history.replaceState(null, "", currentUrl.toString());
+        window.history.replaceState(window.history.state, "", currentUrl.toString());
       }
     }
-  }, [activeDoc, docId, teamId, projectId, activeTeam, activeProject]);
+  }, [matches, activeDoc, docId, teamId, projectId, activeTeam, activeProject]);
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSaveDoc = async (id: string, title: string, content: string) => {
+  const handleSaveDoc = async (id: string, title: string, content: string, summary?: string) => {
     setIsSaving(true);
     try {
-      await updateDocument(id, title, content);
+      const saved = await savePage(id, title, content, summary);
+      await queryClient.cancelQueries({ queryKey: ['document', id] });
+      if (resolvedId !== id) await queryClient.cancelQueries({ queryKey: ['document', resolvedId] });
+      queryClient.setQueryData(['document', id], saved);
+      if (resolvedId !== id) queryClient.setQueryData(['document', resolvedId], saved);
       queryClient.invalidateQueries({ queryKey: ['documents'] });
-      queryClient.invalidateQueries({ queryKey: ['document', id] });
+
     } catch (err) {
       showToast("Could not save. Your changes have not been saved.", "error");
       throw err;
@@ -120,7 +138,9 @@ export const DocumentPage: React.FC<{ isMockMode?: boolean }> = ({ isMockMode })
     queryClient.invalidateQueries({ queryKey: ['documents'] });
   };
 
-  if (error) return <Box sx={{ p: 3, color: "var(--text-primary)" }}>This page could not be loaded. Check your access and try again.</Box>;
+  if (loadingTeams || (projectId && loadingProjects)) return <CircularProgress aria-label="Loading space" />;
+  if (!validScope || (activeDoc && !matches)) return <Box sx={{ p: 3 }}>Page unavailable in this space.</Box>;
+  if (error && !activeDoc) return <Box sx={{ p: 3, color: "var(--text-primary)" }}>This page could not be loaded. Check your access and try again.</Box>;
 
   if (isLoading || !activeDoc) {
     return (
@@ -138,10 +158,13 @@ export const DocumentPage: React.FC<{ isMockMode?: boolean }> = ({ isMockMode })
         authToken={isMockMode ? null : userToken}
         initialTitle={activeDoc.title}
         initialContent={activeDoc.content || ""}
-        initialEditMode={false}
-        canEdit={isMockMode || !!capabilities?.write}
+        taskText={location.state?.task}
+        initialEditMode={!!location.state?.edit}
+        canEdit={!activeDoc.deletedAt && (isMockMode || !!capabilities?.write)}
+        trashPath={location.pathname.replace(/\/docs\/[^/]+\/?$/, "/trash")}
+        canComment={!!capabilities?.comment}
         developerMode={developerMode}
-        onSave={(title, content) => handleSaveDoc(activeDoc.id, title, content)}
+        onSave={(title, content, summary) => handleSaveDoc(activeDoc.id, title, content, summary)}
         isSaving={isSaving}
         documents={documents}
         selectedTeamName={activeTeam?.name}

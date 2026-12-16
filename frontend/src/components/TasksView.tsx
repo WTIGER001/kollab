@@ -1,49 +1,32 @@
-import React, { useState, useEffect } from "react";
+import { useRemoteList } from "../hooks/useRemoteList";
+import { ListFailure } from "../components/ListFailure";
+import React from "react";
 import { 
   Box, 
   Typography, 
   Card, 
   CardContent, 
   CircularProgress, 
-  Tooltip, 
+  Button, Tooltip,
   Chip,
   Divider
 } from "@mui/material";
-import { CheckSquare, Square, Calendar, ExternalLink, ListTodo, AlertTriangle } from "lucide-react";
+import { Calendar, ExternalLink, ListTodo, AlertTriangle } from "lucide-react";
 import { fetchTasks } from "../services/api";
 import type { Task } from "../services/api";
 
 interface TasksViewProps {
   username: string;
-  onNavigate: (documentId: string, teamId: string, projectId: string | null) => void;
+  onNavigate: (documentId: string, teamId: string, projectId: string | null, task?: string) => void;
 }
 
 export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  const loadTasks = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchTasks(username);
-      setTasks(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to fetch tasks:", err);
-      setTasks([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (username) {
-      loadTasks();
-    }
-  }, [username]);
+  const { items: tasks, loading, failure, retry } = useRemoteList(username, () =>
+    username ? fetchTasks(username) : Promise.resolve([]));
 
   const handleTaskClick = (task: Task) => {
     const teamArg = task.teamId.startsWith("personal_") ? "personal" : task.teamId;
-    onNavigate(task.documentId, teamArg, task.projectId);
+    onNavigate(task.documentId, teamArg, task.projectId, task.content);
   };
 
   // Group tasks by document
@@ -128,7 +111,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
             color: "var(--primary-color)",
             fontWeight: 600,
             fontSize: "11.5px",
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "inherit",
             mx: 0.25
           }}
         >
@@ -165,10 +148,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
             <ListTodo size={24} style={{ color: "var(--primary-color)" }} />
           </Box>
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif', color: "var(--text-primary)" }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: "inherit", color: "var(--text-primary)" }}>
               My Tasks
             </Typography>
-            <Typography variant="body2" sx={{ color: "text.secondary", fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="body2" sx={{ color: "text.secondary", fontFamily: "inherit" }}>
               All tasks assigned to @{username} across documents
             </Typography>
           </Box>
@@ -178,7 +161,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
             label={`${pendingCount} Pending`}
             sx={{
               fontWeight: 600,
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "inherit",
               backgroundColor: pendingCount > 0 ? "color-mix(in srgb, var(--primary-color) 12%, transparent)" : "rgba(34, 197, 94, 0.12)",
               color: pendingCount > 0 ? "var(--primary-color)" : "#22c55e",
               border: pendingCount > 0 ? "1px solid color-mix(in srgb, var(--primary-color) 25%, transparent)" : "1px solid rgba(34, 197, 94, 0.25)",
@@ -188,7 +171,8 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
         )}
       </Box>
 
-      {loading ? (
+      {failure && <ListFailure name="tasks" retry={retry} stale={tasks.length > 0} />}
+      {failure && !tasks.length ? null : loading && !tasks.length ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
           <CircularProgress size={36} sx={{ color: "var(--primary-color)" }} />
         </Box>
@@ -208,10 +192,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
             <Box sx={{ display: "flex", justifyContent: "center", mb: 2, opacity: 0.4 }}>
               <ListTodo size={48} style={{ color: "var(--text-secondary)" }} />
             </Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, fontFamily: '"Outfit", sans-serif', mb: 1, color: "var(--text-primary)" }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, fontFamily: "inherit", mb: 1, color: "var(--text-primary)" }}>
               No Tasks Assigned
             </Typography>
-            <Typography variant="body2" sx={{ color: "text.disabled", fontFamily: '"Outfit", sans-serif', maxWidth: 400, mx: "auto" }}>
+            <Typography variant="body2" sx={{ color: "var(--text-secondary)", fontFamily: "inherit", maxWidth: 400, mx: "auto" }}>
               When team members assign tasks to you using @{username} in any document checklist, they will appear here.
             </Typography>
           </CardContent>
@@ -252,7 +236,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
                 onClick={() => handleTaskClick(docGroup.tasks[0])}
               >
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif', color: "var(--text-primary)" }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontFamily: "inherit", color: "var(--text-primary)" }}>
                     {docGroup.title}
                   </Typography>
                 </Box>
@@ -271,38 +255,28 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
                       {index > 0 && <Divider sx={{ borderColor: "var(--border-color)", opacity: 0.5 }} />}
                       <Box 
                         sx={{ 
-                          px: 3, 
+                          px: { xs: 1, sm: 3 }, flexWrap: "wrap",
                           py: 2, 
                           display: "flex", 
                           alignItems: "center", 
-                          gap: 2, 
-                          cursor: "pointer",
+                          gap: 2,
                           backgroundColor: task.completed ? "rgba(0, 0, 0, 0.08)" : "transparent",
                           transition: "background-color 0.15s ease",
                           "&:hover": {
                             backgroundColor: "color-mix(in srgb, var(--primary-color) 3%, transparent)"
                           }
                         }}
-                        onClick={() => handleTaskClick(task)}
                       >
-                        {/* Status Checkbox Icon */}
-                        <Tooltip title={task.completed ? "Completed" : "Pending (Go to document to complete)"} arrow>
-                          <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-                            {task.completed ? (
-                              <CheckSquare size={18} style={{ color: "#22c55e" }} />
-                            ) : (
-                              <Square size={18} style={{ color: "var(--text-secondary)", opacity: 0.6 }} />
-                            )}
-                          </Box>
-                        </Tooltip>
+                        <Chip size="small" label={task.completed ? "Completed" : "Pending"} />
+                        <Button size="small" sx={{ order: 1 }} onClick={() => handleTaskClick(task)}>Open in page</Button>
 
                         {/* Content text */}
                         <Typography 
                           variant="body2" 
                           sx={{ 
                             flex: 1, 
-                            fontFamily: '"Outfit", sans-serif', 
-                            color: task.completed ? "text.disabled" : "var(--text-primary)",
+                            fontFamily: "inherit",
+                            color: task.completed ? "var(--text-secondary)" : "var(--text-primary)",
                             textDecoration: task.completed ? "line-through" : "none",
                             fontSize: "13px",
                             fontWeight: 500
@@ -322,7 +296,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) =>
                             sx={{
                               fontSize: "10px",
                               fontWeight: 600,
-                              fontFamily: '"Outfit", sans-serif',
+                              fontFamily: "inherit",
                               height: 20,
                               borderRadius: "4px",
                               "& .MuiChip-icon": {

@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import { useRemoteList } from "../hooks/useRemoteList";
+import { ListFailure } from "../components/ListFailure";
+import React, { useState } from "react";
 import { 
   Box, 
   Typography, 
@@ -44,28 +46,11 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
   onOpenPersonalSpace,
   onOpenSharedSpace,
 }) => {
-  const [documents, setDocuments] = useState<Document[]>([]);
-  const [loading, setLoading] = useState(false);
   const [sortBy, setSortBy] = useState<SortType>("accessed");
   const [activityFilter, setActivityFilter] = useState<ActivityType>("both");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const loadRecent = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchRecentDocuments(activityFilter);
-      setDocuments(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to fetch recent documents:", err);
-      setDocuments([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadRecent();
-  }, [activityFilter]);
+  const { items: documents, loading, failure, retry } = useRemoteList(activityFilter, () => fetchRecentDocuments(activityFilter));
 
   const handleRowClick = (doc: Document) => {
     const teamArg = doc.teamId.startsWith("personal_") || doc.teamId === "personal" ? "personal" : doc.teamId;
@@ -118,8 +103,7 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
     // Sort documents
     switch (sortBy) {
       case "accessed":
-        // Sorting by updatedAt (last activity view/edit)
-        return filtered.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+        return filtered;
       case "created":
         return filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       case "az":
@@ -161,7 +145,7 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
           <Box sx={{ p: 0.75, borderRadius: 1.5, backgroundColor: "color-mix(in srgb, var(--primary-color) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--primary-color) 25%, transparent)", display: "flex" }}>
             <Clock size={16} className="text-primary" />
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: '"Outfit", sans-serif', color: "text.primary" }}>
+          <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: "inherit", color: "text.primary" }}>
             {isWelcomeState ? "Welcome to Kollab" : "Recent Pages"}
           </Typography>
         </Box>
@@ -175,14 +159,14 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             slotProps={{ input: {
-              startAdornment: <Search size={14} style={{ marginRight: 8, color: "var(--text-disabled)" }} />
+              startAdornment: <Search size={14} style={{ marginRight: 8, color: "var(--text-secondary)" }} />
             } }}
             sx={{
               width: 220,
               "& .MuiOutlinedInput-root": {
                 borderRadius: "6px",
                 fontSize: "12px",
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "inherit",
                 "& .MuiOutlinedInput-notchedOutline": {
                   borderColor: "var(--border-color)"
                 }
@@ -206,11 +190,11 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                 fontSize: "11px",
                 fontWeight: 600,
                 textTransform: "none",
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "inherit",
                 px: 1.5,
                 color: "text.secondary",
                 "&.Mui-selected": {
-                  color: "primary.main",
+                  color: "var(--text-primary)",
                   bgcolor: "color-mix(in srgb, var(--primary-color) 8%, transparent)",
                   "&:hover": {
                     bgcolor: "color-mix(in srgb, var(--primary-color) 12%, transparent)"
@@ -221,12 +205,12 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
           >
             <ToggleButton value="both">Both</ToggleButton>
             <ToggleButton value="views">Views</ToggleButton>
-            <ToggleButton value="edits">Edits</ToggleButton>
+            <ToggleButton value="edits" title="Pages you created or last edited">Edits</ToggleButton>
           </ToggleButtonGroup>
 
           {/* Sorting */}
           <FormControl size="small" sx={{ minWidth: 160 }}>
-            <InputLabel id="sort-recent-label" sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Sort By</InputLabel>
+            <InputLabel id="sort-recent-label" sx={{ fontSize: "12px", fontFamily: "inherit" }}>Sort By</InputLabel>
             <Select
               labelId="sort-recent-label"
               id="sort-recent"
@@ -235,7 +219,7 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
               onChange={(e) => setSortBy(e.target.value as SortType)}
               sx={{
                 fontSize: "12px",
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "inherit",
                 borderRadius: "6px",
                 height: 40,
                 "& .MuiOutlinedInput-notchedOutline": {
@@ -246,22 +230,22 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                 }
               }}
             >
-              <MenuItem value="accessed" sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>
+              <MenuItem value="accessed" sx={{ fontSize: "12px", fontFamily: "inherit" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <Calendar size={12} /> Last Activity
                 </Box>
               </MenuItem>
-              <MenuItem value="created" sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>
+              <MenuItem value="created" sx={{ fontSize: "12px", fontFamily: "inherit" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <Calendar size={12} /> Date Created
                 </Box>
               </MenuItem>
-              <MenuItem value="az" sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>
+              <MenuItem value="az" sx={{ fontSize: "12px", fontFamily: "inherit" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <ArrowUpDown size={12} /> A-Z Order
                 </Box>
               </MenuItem>
-              <MenuItem value="parent" sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>
+              <MenuItem value="parent" sx={{ fontSize: "12px", fontFamily: "inherit" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <ArrowUpDown size={12} /> Space / Parent
                 </Box>
@@ -279,7 +263,8 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
         minHeight: 300
       }}>
         <Box sx={{ flex: 1, display: "flex", flexDirection: "column", height: "100%" }}>
-          {loading ? (
+          {failure && <ListFailure name="recent pages" retry={retry} stale={documents.length > 0} />}
+          {failure && !documents.length ? null : loading && !documents.length ? (
             <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <CircularProgress size={32} />
             </Box>
@@ -301,7 +286,7 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                 }}>
                   <Rocket size={27} strokeWidth={1.7} />
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", fontFamily: '"Outfit", sans-serif', letterSpacing: "-0.02em", mb: 1.25 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", fontFamily: "inherit", letterSpacing: "-0.02em", mb: 1.25 }}>
                   How would you like to start?
                 </Typography>
                 <Typography variant="body1" sx={{ color: "text.secondary", maxWidth: 510, mx: "auto", lineHeight: 1.65, mb: 3 }}>
@@ -310,19 +295,19 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: personalSpaceExists ? "1fr 1fr" : "1fr" }, maxWidth: 610, mx: "auto", gap: 1.5, textAlign: "left", mb: 4 }}>
                   {personalSpaceExists && (
                     <Box sx={{ p: 2.25, border: "1px solid var(--border-color)", borderRadius: "var(--border-radius-card)", backgroundColor: "var(--glass-bg)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1.25 }}>
-                      <Typography sx={{ fontSize: "14px", fontWeight: 700, color: "text.primary", fontFamily: '"Outfit", sans-serif' }}>Personal space</Typography>
+                      <Typography sx={{ fontSize: "14px", fontWeight: 700, color: "text.primary", fontFamily: "inherit" }}>Personal space</Typography>
                       <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.55, flex: 1 }}>Keep private notes, drafts, and ideas to yourself.</Typography>
-                      <Button variant="outlined" onClick={onOpenPersonalSpace} sx={{ borderColor: "var(--border-color)", color: "text.primary", borderRadius: "var(--border-radius-button)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 700, "&:hover": { borderColor: "var(--primary-color)", backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)" } }}>Open Personal Space</Button>
+                      <Button variant="outlined" onClick={onOpenPersonalSpace} sx={{ borderColor: "var(--border-color)", color: "text.primary", borderRadius: "var(--border-radius-button)", textTransform: "none", fontFamily: "inherit", fontWeight: 700, "&:hover": { borderColor: "var(--primary-color)", backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)" } }}>Open Personal Space</Button>
                     </Box>
                   )}
                   <Box sx={{ p: 2.25, border: "1px solid color-mix(in srgb, var(--primary-color) 28%, var(--border-color))", borderRadius: "var(--border-radius-card)", backgroundColor: "color-mix(in srgb, var(--primary-color) 6%, var(--glass-bg))", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1.25 }}>
-                    <Typography sx={{ fontSize: "14px", fontWeight: 700, color: "text.primary", fontFamily: '"Outfit", sans-serif' }}>Shared workspace</Typography>
+                    <Typography sx={{ fontSize: "14px", fontWeight: 700, color: "text.primary", fontFamily: "inherit" }}>Shared workspace</Typography>
                     <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.55, flex: 1 }}>{hasSharedSpace ? "Continue in a team space you already belong to." : "Create a team space for projects, people, and shared knowledge."}</Typography>
-                    <Button variant="contained" onClick={hasSharedSpace ? onOpenSharedSpace : onCreateSpace} endIcon={<ArrowRight size={15} />} sx={{ borderRadius: "var(--border-radius-button)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 700, boxShadow: "var(--shadow-button)" }}>{hasSharedSpace ? "Open shared workspace" : "Create team space"}</Button>
+                    <Button variant="contained" onClick={hasSharedSpace ? onOpenSharedSpace : onCreateSpace} endIcon={<ArrowRight size={15} />} sx={{ borderRadius: "var(--border-radius-button)", textTransform: "none", fontFamily: "inherit", fontWeight: 700, boxShadow: "var(--shadow-button)" }}>{hasSharedSpace ? "Open shared workspace" : "Create team space"}</Button>
                   </Box>
                 </Box>
                 {hasSharedSpace && (
-                  <Button variant="text" onClick={onCreateSpace} sx={{ mb: 4, color: "var(--primary-color)", textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 700 }}>Create a new team space instead</Button>
+                  <Button variant="text" onClick={onCreateSpace} sx={{ mb: 4, color: "var(--primary-color)", textTransform: "none", fontFamily: "inherit", fontWeight: 700 }}>Create a new team space instead</Button>
                 )}
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: 1.5, textAlign: "left" }}>
                   {[
@@ -342,7 +327,7 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                     }}>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: step.complete ? "var(--primary-color)" : "var(--text-secondary)" }}>
                         {step.icon}
-                        <Typography sx={{ fontSize: "13px", fontWeight: 700, fontFamily: '"Outfit", sans-serif', color: "text.primary" }}>{step.title}</Typography>
+                        <Typography sx={{ fontSize: "13px", fontWeight: 700, fontFamily: "inherit", color: "text.primary" }}>{step.title}</Typography>
                       </Box>
                       <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.5 }}>{step.detail}</Typography>
                       {step.complete && <Typography variant="caption" sx={{ color: "var(--primary-color)", fontWeight: 700 }}>Ready</Typography>}
@@ -352,9 +337,9 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
               </Box>
             </Box>
           ) : displayList.length === 0 ? (
-            <Box sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", py: 8, color: "text.disabled", textAlign: "center" }}>
-              <Clock size={48} style={{ strokeWidth: 1.5, color: "var(--text-disabled)", marginBottom: 16 }} />
-              <Typography variant="h6" sx={{ fontWeight: 600, color: "text.primary", mb: 1, fontFamily: '"Outfit", sans-serif' }}>
+            <Box sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", py: 8, color: "var(--text-secondary)", textAlign: "center" }}>
+              <Clock size={48} style={{ strokeWidth: 1.5, color: "var(--text-secondary)", marginBottom: 16 }} />
+              <Typography variant="h6" sx={{ fontWeight: 600, color: "text.primary", mb: 1, fontFamily: "inherit" }}>
                 No matching pages
               </Typography>
               <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: 320, lineHeight: 1.6 }}>
@@ -363,13 +348,15 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
             </Box>
           ) : (
             <TableContainer component="div" sx={{ backgroundColor: "transparent", border: "1px solid var(--border-color)", borderRadius: 2, boxShadow: "none", overflowY: "auto", flex: 1 }} className="scrollbar-thin">
-              <Table stickyHeader size="medium">
+              <Table stickyHeader size="medium" sx={{ "@media (max-width: 699px)": {
+                "& thead, & td:not(:first-of-type)": { display: "none" }, "& td": { py: 1.5 }
+              } }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Page Title</TableCell>
-                    <TableCell sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Workspace</TableCell>
-                    <TableCell sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Last Activity</TableCell>
-                    <TableCell align="right" sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Actions</TableCell>
+                    <TableCell sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: "inherit" }}>Page Title</TableCell>
+                    <TableCell sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: "inherit" }}>Workspace</TableCell>
+                    <TableCell sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: "inherit" }}>Last Activity</TableCell>
+                    <TableCell align="right" sx={{ bgcolor: "background.default", color: "text.secondary", borderBottom: "1px solid var(--border-color)", fontWeight: 700, fontSize: "12px", fontFamily: "inherit" }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -387,20 +374,23 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                       >
                         {/* Title */}
                         <TableCell>
-                          <Typography sx={{ fontSize: "14px", fontWeight: 600, color: "text.primary", fontFamily: '"Outfit", sans-serif' }}>
-                            {doc.title}
+                          <Typography sx={{ fontSize: "14px", fontWeight: 600, color: "text.primary", fontFamily: "inherit" }}>
+                            <Box component="button" sx={{ border: 0, p: 0, bgcolor: "transparent", font: "inherit", color: "inherit", cursor: "pointer", textAlign: "left", overflowWrap: "anywhere" }}>{doc.title}</Box>
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: "var(--text-secondary)", "@media (min-width:700px)": { display: "none" } }}>
+                            {spaceInfo.name} · {formatDate(doc.lastActivityAt || doc.updatedAt)}
                           </Typography>
                         </TableCell>
                         {/* Workspace space context */}
                         <TableCell>
-                          <Typography sx={{ fontSize: "13px", color: "text.secondary", fontFamily: '"Outfit", sans-serif', textTransform: "capitalize" }}>
+                          <Typography sx={{ fontSize: "13px", color: "text.secondary", fontFamily: "inherit", textTransform: "capitalize" }}>
                             {spaceInfo.name} ({spaceInfo.type})
                           </Typography>
                         </TableCell>
                         {/* Last Activity Time */}
                         <TableCell>
-                          <Typography sx={{ fontSize: "13px", color: "text.secondary", fontFamily: '"Outfit", sans-serif' }}>
-                            {formatDate(doc.updatedAt)}
+                          <Typography sx={{ fontSize: "13px", color: "text.secondary", fontFamily: "inherit" }}>
+                            {formatDate(doc.lastActivityAt || doc.updatedAt)}
                           </Typography>
                         </TableCell>
                         {/* Actions */}
@@ -409,7 +399,7 @@ export const RecentPagesView: React.FC<RecentPagesViewProps> = ({
                             <IconButton
                               size="small"
                               onClick={() => handleRowClick(doc)}
-                              sx={{ color: "primary.main", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)" } }}
+                              sx={{ color: "var(--primary-text-color)", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)" } }}
                             >
                               <ExternalLink size={16} />
                             </IconButton>

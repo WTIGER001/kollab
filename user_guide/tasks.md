@@ -30,7 +30,8 @@ The dashboard automatically calculates deadline urgency and styles due dates wit
 - 🟠 **Orange (Due Today)**: The task is due by the end of today.
 - 🟢 **Green / Muted (Future)**: The task is due in the future.
 
-### 3. Click-to-Navigate Redirects
-Task IDs and checklist checkboxes are synced via document saves. To view or check off a task:
-- Click anywhere on the task row in the dashboard.
-- Kollab will instantly load the correct workspace space, open the target document, and scroll directly to the task list so you can view it in context and mark it complete.
+### 3. Open a task
+
+Choose **Open in page** beside the task. Kollab highlights the first checklist entry matching the task text. If the wording changed, check the current list. Select **Edit** on the page to mark the item complete. The dashboard shows its status.
+
+You can assign a task by typing a username such as `@alice` or choosing the person from the mention menu. Add a date in the same item for a deadline.

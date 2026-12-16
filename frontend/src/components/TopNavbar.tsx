@@ -30,10 +30,11 @@ import {
 } from "lucide-react";
 import type { Team } from "../services/api";
 import { UserAvatar } from "./UserAvatar";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 interface TopNavbarProps {
   teams: Team[];
+  selectedProjectId?: string | null;
   selectedTeamId: string | null;
   displayName: string;
   username: string;
@@ -59,7 +60,7 @@ interface TopNavbarProps {
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
   teams,
-  selectedTeamId,
+  selectedTeamId, selectedProjectId,
   displayName,
   username,
   onLogout,
@@ -82,19 +83,28 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   isAdminRoute = false,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.pathname === "/search" ? location.search : "");
+  if (selectedProjectId) searchParams.set("projectId", selectedProjectId);
+  const searchUrl = "/search?" + searchParams;
+  const focusSearch = React.useCallback(() => {
+    const field = document.getElementById("page-search");
+    if (field) field.focus();
+    else if (isMobile) navigate(searchUrl);
+    else document.getElementById("global-search-input")?.focus();
+  }, [isMobile, navigate, searchUrl]);
   const [profileMenuAnchor, setProfileMenuAnchor] = useState<null | HTMLElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'p') {
         e.preventDefault();
-        if (isMobile) navigate('/search');
-        else document.getElementById('global-search-input')?.focus();
+        focusSearch();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMobile, navigate]);
+  }, [focusSearch]);
 
   const activeTeam = teams.find(t => t.id === selectedTeamId);
 
@@ -144,7 +154,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <Box 
           component="button"
           type="button"
-          aria-label={isAdminRoute ? "Server settings" : "Workspace home"}
+          aria-label={isAdminRoute ? "Admin server settings" : "Kollab workspace home"}
           onClick={() => {
             navigate(isAdminRoute ? '/_admin/settings' : activeTeam ? `/teams/${activeTeam.abbreviation || activeTeam.id}` : '/my/recents');
           }}
@@ -201,7 +211,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         >
           <Search size={13} style={{ color: "var(--text-muted)" }} />
           <InputBase
-            placeholder="Search pages…"
+            key={location.search}
+            defaultValue={searchParams.get("q") || ""}
+            placeholder={selectedProjectId ? "Search this project…" : "Search pages…"}
             inputProps={{
               id: "global-search-input",
               "aria-label": "global search",
@@ -209,8 +221,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 if (e.key === "Enter") {
                   const query = (e.target as HTMLInputElement).value;
                   if (query.trim()) {
-                    // Navigate directly instead of firing onOpenSearch
-                    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+                    searchParams.set("q", query.trim());
+                    navigate("/search?" + searchParams.toString().replaceAll("+", "%20"));
                   }
                 }
               }
@@ -221,7 +233,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               fontSize: "13px",
               fontFamily: '"Outfit", sans-serif',
               "& .MuiInputBase-input::placeholder": {
-                color: "text.disabled",
+                color: "var(--text-secondary)",
                 opacity: 1,
               }
             }}
@@ -233,7 +245,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             backgroundColor: "var(--panel-color)", 
             border: "1px solid var(--border-color)",
             borderRadius: 0.5, 
-            color: "text.disabled",
+            color: "var(--text-secondary)",
             fontFamily: "monospace"
           }}>
             ⌘P
@@ -272,7 +284,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         {/* Search Icon Button - Visible only on mobile */}
         <IconButton 
           size="small" 
-          onClick={() => navigate('/search')}
+          onClick={focusSearch}
           aria-label="Search pages"
           sx={{ 
             color: "text.secondary", 
@@ -317,7 +329,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <Box 
           component="button"
           type="button"
-          aria-label="Account menu"
+          title="Account menu"
           aria-haspopup="menu"
           aria-expanded={Boolean(profileMenuAnchor)}
           onClick={handleOpenProfileMenu}
@@ -336,7 +348,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         >
           <UserAvatar 
             displayName={displayName}
-            sx={{ width: 24, height: 24, fontSize: "10px", fontWeight: 700, bgcolor: "primary.main" }}
+            sx={{ width: 24, height: 24, fontSize: "10px", fontWeight: 700, bgcolor: "var(--panel-color)", color: "var(--primary-text-color)", border: "1px solid var(--border-color)" }}
           />
           <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: "11.5px", fontWeight: 600, color: "var(--text-primary)", fontFamily: '"Outfit", sans-serif', maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {displayName}
@@ -362,7 +374,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           }}
         >
           <Box sx={{ px: 2, py: 1 }}>
-            <Typography variant="caption" sx={{ color: "text.disabled", display: "block", fontSize: "9px", fontWeight: 700, textTransform: "uppercase" }}>
+            <Typography variant="caption" sx={{ color: "var(--text-secondary)", display: "block", fontSize: "9px", fontWeight: 700, textTransform: "uppercase" }}>
               User Profile
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary", mt: 0.5, fontFamily: '"Outfit", sans-serif' }}>

@@ -4,6 +4,7 @@ import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import React, { useEffect, useState } from "react";
+import { useSession } from "../auth/SessionContext";
 import { useToastStore } from "../store/useToastStore";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -40,7 +41,6 @@ import {
   fetchVersions,
   restoreVersion,
   createMilestone,
-  fetchDocument,
   fetchDocumentAnalytics,
   autogenSummary,
   addFavorite,
@@ -72,7 +72,7 @@ import { EditorMacroDialog } from "./editor/EditorMacroDialog";
 import { EditorFloatingMenus } from "./editor/EditorFloatingMenus";
 import { InsertLinkDialog } from "./editor/InsertLinkDialog";
 import { ImageSelectionDialog } from "./editor/ImageSelectionDialog";
-import Collaboration from "@tiptap/extension-collaboration";
+import Collaboration, { isChangeOrigin } from "@tiptap/extension-collaboration";
 import * as Y from "yjs";
 import {
   Box,
@@ -182,6 +182,9 @@ interface EditorCanvasProps {
   createdBy?: string;
   updatedBy?: string;
   deletedAt?: string;
+  taskText?: string;
+  trashPath?: string;
+  canComment?: boolean;
   onRestore?: () => Promise<void>;
   onDeletePermanently?: () => Promise<void>;
   onSelectDoc?: (id: string) => void;
@@ -291,6 +294,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   createdBy,
   updatedBy,
   deletedAt,
+  taskText, trashPath,
+  canComment = false,
   onRestore,
   onDeletePermanently,
   onSelectDoc,
@@ -300,6 +305,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   teams = [],
   projects = [],
 }) => {
+  const { recoverDraft } = useSession();
   const [title, setTitle] = useState(initialTitle);
   const { showToast } = useToastStore();
   const lastNonEmptyTitle = React.useRef(initialTitle || "Untitled Document");
@@ -496,15 +502,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   );
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
-  // Trigger a page view record when activeDocId is retrieved/mounted
-  useEffect(() => {
-    if (activeDocId && !activeDocId.startsWith('template_')) {
-      fetchDocument(activeDocId).catch((err) => {
-        console.error("Failed to record page view:", err);
-      });
-    }
-  }, [activeDocId]);
-
   // Fetch favorites status on doc load
   useEffect(() => {
     if (!activeDocId) {
@@ -583,14 +580,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     setImageDialogOpen(false);
     setImageDialogTargetEditor(null);
   };
-
-  // Sync title when initialTitle changes
-  useEffect(() => {
-    setTitle(initialTitle);
-    if (initialTitle && initialTitle.trim() !== "") {
-      lastNonEmptyTitle.current = initialTitle;
-    }
-  }, [initialTitle]);
 
   const menuStateRef = React.useRef<{
     menuOpen: boolean;
@@ -769,8 +758,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     },
     onUpdate: ({ editor, transaction }) => {
       // Prevent duplicate save requests by only saving locally-initiated updates
-      const isRemote = transaction.getMeta("y-sync") !== undefined;
-      if (!isRemote && isEditing) {
+      const isRemote = isChangeOrigin(transaction);
+      if (!isRemote && transaction.docChanged && isEditing) {
         saveDocument();
       }
       checkSlashCommand(editor);
@@ -781,7 +770,85 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     },
   });
 
-  const handleForceCheckout = async (isTimeout: boolean) => {
+  const saveTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  type PendingSave = { title: string; content: string; summary?: string; save: typeof onSave };
+  const inFlight = React.useRef<{ revision: PendingSave; request: Promise<void> } | null>(null);
+  const pendingSaveRef = React.useRef<PendingSave | null>(null);
+  const saveQueueRef = React.useRef<Promise<void>>(Promise.resolve());
+  const [saveState, setSaveState] = useState<"pending" | "saving" | "saved" | "failed">("saved");
+  const [isSavingCheckpoint, setIsSavingCheckpoint] = useState(false);
+  const flushPendingSave = () => {
+    const pending = pendingSaveRef.current;
+    if (!pending) return saveQueueRef.current;
+    if (inFlight.current?.revision === pending) return inFlight.current.request;
+    setSaveState("saving");
+    const queued = saveQueueRef.current.catch(() => undefined).then(async () => {
+      try {
+        await pending.save(pending.title, pending.content, pending.summary);
+        if (pendingSaveRef.current === pending) {
+          inFlight.current = null;
+          pendingSaveRef.current = null;
+          setSaveState("saved");
+        }
+      } catch (error) {
+        if (inFlight.current?.revision === pending) inFlight.current = null;
+        if (pendingSaveRef.current === pending) setSaveState("failed");
+        throw error;
+      }
+    });
+    inFlight.current = { revision: pending, request: queued };
+    saveQueueRef.current = queued;
+    return queued;
+  };
+  const finishEditing = async () => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    try { await flushPendingSave(); } catch { return; }
+    if (!pendingSaveRef.current) {
+      setIsEditing(false);
+      setCommitModalOpen(false);
+    }
+  };
+  const queueSave = (customTitle?: string, customDescription?: string) => {
+    if (!editor || editor.isDestroyed) return;
+    const activeTitle = customTitle ?? title;
+    setSaveState("pending");
+    pendingSaveRef.current = { title: activeTitle.trim() || lastNonEmptyTitle.current, content: JSON.stringify(editor.getJSON()), summary: customDescription, save: onSave };
+  };
+  const saveDocument = (customTitle?: string, customDescription?: string) => {
+    queueSave(customTitle, customDescription);
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => { void flushPendingSave().catch(() => undefined); }, 1000);
+  };
+  const saveDocumentNow = async (customTitle?: string, customDescription?: string) => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    queueSave(customTitle, customDescription);
+    await flushPendingSave();
+  };
+  useEffect(() => {
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      if (pendingSaveRef.current) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', warnUnsaved);
+    return () => {
+      window.removeEventListener('beforeunload', warnUnsaved);
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      const latest = pendingSaveRef.current;
+      if (latest) void flushPendingSave().catch(() => {
+        recoverDraft?.({ title: latest.title, content: latest.content, summary: latest.summary });
+      });
+    };
+  }, [recoverDraft]);
+
+  // Sync title when initialTitle changes
+  useEffect(() => {
+    if (pendingSaveRef.current || editingRequested) return;
+    setTitle(initialTitle);
+    if (initialTitle && initialTitle.trim() !== "") {
+      lastNonEmptyTitle.current = initialTitle;
+    }
+  }, [initialTitle, editingRequested]);
+
+  const handleForceCheckout = React.useEffectEvent(async (isTimeout: boolean) => {
     if (!editor) return;
     let description = "Auto-saved snapshot";
     if (isTimeout) {
@@ -797,12 +864,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       }
     }
 
-    saveDocument(title, description);
+    try { await saveDocumentNow(title, description); } catch { return; }
+    if (pendingSaveRef.current) return;
     setIsEditing(false);
     if (isTimeout) {
       setIdleToastOpen(true);
     }
-  };
+  });
 
   // 10-Minute Idle Session Timeout
   useEffect(() => {
@@ -906,58 +974,17 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   // Synchronize isEditing state with the Tiptap editor instance
   useEffect(() => {
     if (editor && !editor.isDestroyed) {
-      editor.setEditable(isEditing);
+      editor.setEditable(isEditing, false);
     }
   }, [editor, isEditing]);
-
-  const saveTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingSaveRef = React.useRef<{ title: string; content: string; summary?: string; save: typeof onSave } | null>(null);
-  const saveQueueRef = React.useRef<Promise<void>>(Promise.resolve());
-  const [isSavingCheckpoint, setIsSavingCheckpoint] = useState(false);
-  const flushPendingSave = () => {
-    const pending = pendingSaveRef.current;
-    if (!pending) return saveQueueRef.current;
-    const queued = saveQueueRef.current.catch(() => undefined).then(async () => {
-      await pending.save(pending.title, pending.content, pending.summary);
-      if (pendingSaveRef.current === pending) pendingSaveRef.current = null;
-    });
-    saveQueueRef.current = queued;
-    return queued;
-  };
-  const queueSave = (customTitle?: string, customDescription?: string) => {
-    if (!editor || editor.isDestroyed) return;
-    const activeTitle = customTitle ?? title;
-    pendingSaveRef.current = { title: activeTitle.trim() || lastNonEmptyTitle.current, content: JSON.stringify(editor.getJSON()), summary: customDescription, save: onSave };
-  };
-  const saveDocument = (customTitle?: string, customDescription?: string) => {
-    queueSave(customTitle, customDescription);
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    saveTimeoutRef.current = setTimeout(() => { void flushPendingSave().catch(() => undefined); }, 1000);
-  };
-  const saveDocumentNow = async (customTitle?: string, customDescription?: string) => {
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    queueSave(customTitle, customDescription);
-    await flushPendingSave();
-  };
-  useEffect(() => {
-    const warnUnsaved = (event: BeforeUnloadEvent) => {
-      if (pendingSaveRef.current) { event.preventDefault(); event.returnValue = ''; }
-    };
-    window.addEventListener('beforeunload', warnUnsaved);
-    return () => {
-      window.removeEventListener('beforeunload', warnUnsaved);
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      void flushPendingSave().catch(() => undefined);
-    };
-  }, []);
 
   const saveCheckpoint = async () => {
     if (!activeDocId || !editor || editor.isDestroyed) return;
     setIsSavingCheckpoint(true);
     try {
-      await saveDocumentNow(title, commitDescription || "Named checkpoint");
+      await saveDocumentNow(title, commitDescription.trim() || "Named checkpoint");
       showToast("Saved checkpoint", "success");
-      setIsEditing(false);
+      if (!pendingSaveRef.current) setIsEditing(false);
       setCommitModalOpen(false);
     } catch (err) {
       console.error("Failed to save checkpoint:", err);
@@ -1086,8 +1113,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
   // Initialize standalone/template editors without seeding live CRDT documents.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if ((!authToken || activeDocId?.startsWith("template_")) && !isInitializedRef.current && editor && !editor.isDestroyed) {
+    if ((!authToken || activeDocId?.startsWith("template_")) && !isInitializedRef.current && editor && !editor.isDestroyed) {
         isInitializedRef.current = true;
         editor.commands.setContent(
           (() => {
@@ -1096,14 +1122,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             } catch {
               return initialContent;
             }
-          })(),
+          })(), { emitUpdate: false },
         );
       }
-    }, 5000);
-    return () => clearTimeout(timer);
+
   }, [editor, initialContent, authToken, activeDocId]);
 
-  const { activeUsers } = usePresence(
+  const { activeUsers, syncStatus, retrySync } = usePresence(
     activeDocId,
     authToken,
     editor,
@@ -1120,13 +1145,39 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             } catch {
               return initialContent;
             }
-          })(),
+          })(), { emitUpdate: false },
         );
       }
     },
     canEdit,
     setReplicaReady,
   );
+
+  useEffect(() => {
+    if (!editor || !syncReady || !taskText) return;
+    const frame = requestAnimationFrame(() => {
+      if (editor.isDestroyed) return;
+      let found = false;
+      editor.state.doc.descendants((node, pos) => {
+        if (found || node.type.name !== "taskItem") return;
+        let text = "";
+        node.descendants(child => {
+          if (child.type.name === "taskItem") return false;
+          if (child.isText) text += child.text;
+          if (child.type.name === "mention") text += "@" + child.attrs.username;
+        });
+        if (text.trim() !== taskText) return;
+        const el = editor.view.nodeDOM(pos);
+        if (el instanceof HTMLElement) {
+          found = true;
+          el.scrollIntoView({ block: "center" });
+          el.animate([{ backgroundColor: "var(--accent-color)" }, { backgroundColor: "transparent" }], 2200);
+        }
+      });
+      if (!found) showToast("Task changed. Check this page for its current location.", "warning");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editor, syncReady, taskText, showToast]);
 
   const uniqueActiveUsers = activeUsers.filter(
     (user, index, self) =>
@@ -2290,6 +2341,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     if (!activeDocId || !milestoneSummary.trim()) return;
     setIsSavingMilestone(true);
     try {
+      await flushPendingSave();
       await createMilestone(activeDocId, milestoneSummary);
       setMilestoneSummary("");
       loadVersions();
@@ -2433,7 +2485,11 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
           editor={editor}
           activeDocId={activeDocId}
           developerMode={developerMode}
-          isSaving={isSaving}
+          isSaving={isSaving || saveState === "saving"}
+          onDone={finishEditing}
+          pending={saveState === "pending"}
+          failed={saveState === "failed"}
+          canComment={canComment}
           previewVersion={previewVersion}
           isFavorite={isFavorite}
           setIsFavorite={setIsFavorite}
@@ -2480,7 +2536,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             sx={{
               display: "flex",
               alignItems: "center",
-              flexWrap: { xs: "nowrap", md: "wrap" },
+              flexWrap: "nowrap",
               overflowX: "auto",
               minWidth: 0, maxWidth: "100%",
               overscrollBehaviorX: "contain",
@@ -2505,6 +2561,29 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               transition: "all 0.15s ease",
             }}
           >
+            {/* Always-visible Plus Button to choose macros */}
+            <Tooltip title="Add macro or block..." arrow>
+              <IconButton
+                size="small" aria-label="Insert macro or block"
+                onClick={() => {
+                  setMacroSearchQuery("");
+                  setMacroSelectorOpen(true);
+                }}
+                sx={{
+                  color: "var(--primary-text-color)",
+                  backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, var(--panel-color))",
+                  border: "1px dashed color-mix(in srgb, var(--primary-color) 30%, transparent)",
+                  flexShrink: 0,
+                  position: "sticky", left: 0, zIndex: 2, ml: 0.5,
+                  "&:hover": {
+                    backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)",
+                    borderColor: "var(--primary-color)",
+                  },
+                }}
+              >
+                <Plus size={15} />
+              </IconButton>
+            </Tooltip>
             <Select
               value={getHeadingValue()}
               onChange={handleHeadingChange}
@@ -2570,6 +2649,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               <MenuItem value="h4">Heading 4</MenuItem>
               <MenuItem value="h5">Heading 5</MenuItem>
               <MenuItem value="h6">Heading 6</MenuItem>
+              <MenuItem value="h7">Heading 7</MenuItem>
+              <MenuItem value="h8">Heading 8</MenuItem>
             </Select>
 
             <Divider
@@ -3137,33 +3218,16 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               })}
             </Box>
 
-            {/* Always-visible Plus Button to choose macros */}
-            <Tooltip title="Add macro or block..." arrow>
-              <IconButton
-                size="small"
-                onClick={() => {
-                  setMacroSearchQuery("");
-                  setMacroSelectorOpen(true);
-                }}
-                sx={{
-                  color: "var(--primary-text-color)",
-                  backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)",
-                  border: "1px dashed color-mix(in srgb, var(--primary-color) 30%, transparent)",
-                  flexShrink: 0,
-                  ml: 0.5,
-                  "&:hover": {
-                    backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)",
-                    borderColor: "var(--primary-color)",
-                  },
-                }}
-              >
-                <Plus size={15} />
-              </IconButton>
-            </Tooltip>
           </Box>
         )}
         </Box>
 
+        {saveState === "failed" && <Box role="alert" sx={{ px: 2, bgcolor: "var(--panel-color)" }}>
+          Unsaved changes <Button onClick={() => void flushPendingSave().catch(() => undefined)}>Retry</Button>
+        </Box>}
+        {syncStatus && <Box role="status" sx={{ px: 2, color: "var(--text-secondary)" }}>
+          {syncStatus === "failed" ? <>Collaboration sync failed. Keep this page open. <Button onClick={retrySync}>Retry sync</Button></> : "Syncing with collaborators…"}
+        </Box>}
         {(!syncReady || !replicaReady) && <Box role="status" sx={{ p: 2, color: "var(--text-secondary)" }}>Connecting to the collaboration service. Editing will be available when synchronization completes.</Box>}
         {/* Editor Main Content */}
         <Box
@@ -3229,7 +3293,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   justifyContent: { xs: "flex-end", sm: "flex-start" },
                 }}
               >
-                <Button
+                {trashPath && <Button href={trashPath}>Open Trash Bin</Button>}
+                {onRestore && <Button
                   variant="outlined"
                   size="small"
                   onClick={onRestore}
@@ -3246,8 +3311,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   }}
                 >
                   Restore Page
-                </Button>
-                <Button
+                </Button>}
+                {onDeletePermanently && <Button
                   variant="contained"
                   size="small"
                   color="error"
@@ -3261,7 +3326,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   }}
                 >
                   Delete Permanently
-                </Button>
+                </Button>}
               </Box>
             </Paper>
           )}
@@ -3715,7 +3780,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         generating={isGeneratingSummary}
         onDescription={setCommitDescription}
         onClose={() => setCommitModalOpen(false)}
-        onSkip={() => { saveDocument(); setIsEditing(false); setCommitModalOpen(false); }}
+        onSkip={finishEditing}
         onSave={saveCheckpoint}
         onGenerate={async () => {
           if (!editor) return;

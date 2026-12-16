@@ -57,7 +57,7 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 	// CORS Setup
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"http://localhost:8090", "http://127.0.0.1:8090", "http://localhost:3000"},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Share-Token", "X-Share-Password"},
 		ExposedHeaders:   []string{"Link"},
 		AllowCredentials: true,
@@ -179,6 +179,7 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 
 		r.Get("/system/settings", systemH.GetSettings)
 		r.Put("/system/settings", systemH.UpdateSettings)
+		r.Patch("/system/settings", systemH.UpdateSettings)
 
 		r.Get("/templates", templateH.ListTemplates)
 		r.Post("/templates", templateH.CreateTemplate)
@@ -228,6 +229,7 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 				r.Group(func(r chi.Router) {
 					r.Use(readCheck)
 					r.Get("/", docH.GetByID)
+					r.Post("/views", docH.RecordView)
 					r.Get("/capabilities", docH.Capabilities)
 					r.Get("/export", docH.Export)
 					r.Get("/analytics", docH.GetAnalytics)

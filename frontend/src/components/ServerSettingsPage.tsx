@@ -24,7 +24,7 @@ interface ServerSettingsPageProps {
   currentTheme: WorkspaceTheme | null;
   onSave: (name: string, logoUrl: string, lightMode: ColorScheme, darkMode: ColorScheme) => void | Promise<void>;
   systemSettings: SystemSettings | null;
-  onSaveSettings: (settings: SystemSettings) => Promise<void>;
+  onSaveSettings: (settings: Partial<SystemSettings>) => Promise<void>;
   onBack: () => void;
   showToast: (message: string, severity: "success" | "error" | "info" | "warning") => void;
   section?: "general" | "appearance" | "retention" | "previews" | "backups" | "authentication" | "integrations";
@@ -117,6 +117,8 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
       if (currentTheme.lightMode) setLightColors(currentTheme.lightMode);
       if (currentTheme.darkMode) setDarkColors(currentTheme.darkMode);
     }
+  }, [currentTheme]);
+  useEffect(() => {
     if (systemSettings) {
       setPolicy(systemSettings.auditRetentionPolicy);
       setCustomDays(systemSettings.auditRetentionCustomDays);
@@ -141,40 +143,53 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
       setClassificationBannerBgColor(themeVariableOr(systemSettings.classificationBannerBgColor, "var(--primary-color)"));
       setClassificationBannerTextColor(themeVariableOr(systemSettings.classificationBannerTextColor, "var(--bg-color)"));
     }
-  }, [currentTheme, systemSettings]);
+  }, [systemSettings]);
 
+  const sectionFields: Partial<SystemSettings> = section === "retention" ? {
+    auditRetentionPolicy: policy, auditRetentionCustomDays: customDays, auditLogDestination: destination,
+    trashRetentionPolicy: trashPolicy, trashRetentionCustomDays: trashCustomDays,
+  } : section === "authentication" ? {
+    welcomeTitle, welcomeText, authLogoUrl, authLogoSize, authLegalDisclaimer, authLoginButtonText,
+  } : section === "previews" ? { asposeEnabled, asposeLicense } : section === "general" ? {
+    aiRateLimit, openaiApiKey: openaiApiKey || undefined, openaiBaseUrl, openaiModel,
+    classificationBannerEnabled, classificationBannerText,
+    classificationBannerBgColor: effectiveBannerBgColor, classificationBannerTextColor: effectiveBannerTextColor,
+  } : {};
+  const defaults: Partial<SystemSettings> = {
+    ...systemSettings,
+    openaiBaseUrl: systemSettings?.openaiBaseUrl || "",
+    openaiModel: systemSettings?.openaiModel || "gpt-5.6-sol",
+    classificationBannerEnabled: !!systemSettings?.classificationBannerEnabled,
+    classificationBannerText: systemSettings?.classificationBannerText || "UNCLASSIFIED",
+    classificationBannerBgColor: themeVariableOr(systemSettings?.classificationBannerBgColor, "var(--primary-color)"),
+    classificationBannerTextColor: themeVariableOr(systemSettings?.classificationBannerTextColor, "var(--bg-color)"),
+  };
+  const patch = Object.fromEntries(Object.entries(sectionFields).filter(([key, value]) =>
+    value !== undefined && value !== defaults[key as keyof SystemSettings]));
+  const brandingDirty = section === "general" && (name !== (currentTheme?.name || "") || logoUrl !== (currentTheme?.logoUrl || ""));
+  const paletteDirty = section === "appearance" && !!currentTheme &&
+    (JSON.stringify(lightColors) !== JSON.stringify(currentTheme.lightMode) || JSON.stringify(darkColors) !== JSON.stringify(currentTheme.darkMode));
+  const hasChanges = brandingDirty || paletteDirty || Object.keys(patch).length > 0;
   const handleSave = async () => {
-    if (isSaving) return;
+    if (isSaving || !hasChanges || !systemSettings) return;
     setIsSaving(true);
+    let brandingSaved = false;
     try {
-      await onSave(name, logoUrl, lightColors, darkColors);
-      await onSaveSettings({
-        auditRetentionPolicy: policy,
-        auditRetentionCustomDays: customDays,
-        auditLogDestination: destination,
-        trashRetentionPolicy: trashPolicy,
-        trashRetentionCustomDays: trashCustomDays,
-        welcomeTitle: welcomeTitle,
-        welcomeText: welcomeText,
-        authLogoUrl: authLogoUrl,
-        authLogoSize: authLogoSize,
-        authLegalDisclaimer: authLegalDisclaimer,
-        authLoginButtonText: authLoginButtonText,
-        aiRateLimit: aiRateLimit,
-        openaiApiKey: openaiApiKey || undefined,
-        openaiBaseUrl: openaiBaseUrl,
-        openaiModel: openaiModel,
-        asposeEnabled: asposeEnabled,
-        asposeLicense: asposeLicense,
-        classificationBannerEnabled: classificationBannerEnabled,
-        classificationBannerText: classificationBannerText,
-        classificationBannerBgColor: effectiveBannerBgColor,
-        classificationBannerTextColor: effectiveBannerTextColor
-      });
+      if (brandingDirty || paletteDirty) {
+        await onSave(name, logoUrl, lightColors, darkColors);
+        brandingSaved = true;
+      }
+      if (Object.keys(patch).length) {
+        await onSaveSettings(patch);
+        if (patch.openaiApiKey) {
+          setOpenaiApiKey("");
+          setOpenaiApiKeyConfigured(true);
+        }
+      }
       showToast("Server settings saved successfully", "success");
-    } catch (err: any) {
-      console.error(err);
-      showToast(err.message || "Failed to save server settings", "error");
+    } catch (error) {
+      showToast(brandingSaved ? "Branding saved. Other changes failed. Retry to save them." :
+        error instanceof Error ? error.message : "Failed to save server settings", "error");
     } finally {
       setIsSaving(false);
     }
@@ -256,10 +271,10 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
           >
             Cancel
           </Button>
-          <Button
+          {section !== "backups" && section !== "integrations" && <Button
             variant="contained"
             onClick={handleSave}
-            disabled={isSaving}
+            disabled={isSaving || !hasChanges || !systemSettings}
             sx={{
               minHeight: 44, flex: { xs: 1, sm: "none" }, whiteSpace: "nowrap", color: "var(--primary-contrast)",
               py: 1,
@@ -274,7 +289,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
             }}
           >
             {isSaving ? "Saving…" : "Save Changes"}
-          </Button>
+          </Button>}
         </Box>
       </Box>
 
@@ -502,10 +517,10 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
             {/* Theme Engine Section */}
             <Box>
               <Typography variant="h6" sx={{ mb: 1, fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
-                Dynamic Theme Engine
+                On this device
               </Typography>
               <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
-                Choose an appearance preset for this browser. The selected style applies throughout the application.
+                Your preset applies immediately in this browser. Save Changes applies the server palette below.
               </Typography>
               <ThemeSelector 
                 activeThemeId={activeThemeId}

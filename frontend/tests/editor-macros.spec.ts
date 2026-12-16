@@ -136,7 +136,7 @@ test.describe('Phase 1 Editor Macros', () => {
 
     // 2. Click "Done" to go to read-only, check local DOM toggle
     await page.getByRole('button', { name: 'Done', exact: true }).click();
-    await page.getByRole('button', { name: 'Skip Checkpoint' }).click();
+    await expect(editor).toHaveAttribute('contenteditable', 'false');
     await expect(editor).toHaveAttribute('contenteditable', 'false');
     
     // Click summary to toggle closed in read-only
@@ -184,7 +184,7 @@ test.describe('Phase 1 Editor Macros', () => {
     });
     
     // Insert from the macro picker because it is not pinned to the toolbar by default.
-    await page.getByRole('button', { name: 'Add macro or block...' }).click();
+    await page.getByRole('button', { name: 'Insert macro or block' }).click();
     await page.getByRole('button', { name: 'Insert No Format Panel' }).click();
     
     // Verify pre block created

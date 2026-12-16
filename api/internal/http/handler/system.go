@@ -98,14 +98,17 @@ func (h *SystemHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var settings domain.SystemSettings
-	if err := json.NewDecoder(r.Body).Decode(&settings); err != nil {
-		http.Error(w, "Invalid request payload", http.StatusBadRequest)
-		return
-	}
 	existing, err := h.systemService.GetSettings(r.Context())
 	if err != nil {
 		http.Error(w, "Failed to load existing settings", http.StatusInternalServerError)
+		return
+	}
+	var settings domain.SystemSettings
+	if r.Method == http.MethodPatch {
+		settings = *existing
+	}
+	if err := json.NewDecoder(r.Body).Decode(&settings); err != nil {
+		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
 	if settings.OpenAIAPIKey != "" {
@@ -171,11 +174,13 @@ func (h *SystemHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	settings.OpenAIAPIKeyCiphertext = ""
 
 	// Update Aspose settings on the media-preview container
-	if config, err := h.attachmentService.UpdateAsposeConfig(r.Context(), settings.AsposeEnabled, settings.AsposeLicense); err != nil {
-		log.Printf("[WARN] Failed to sync Aspose settings to media-preview: %v", err)
-	} else if config != nil {
-		settings.AsposeEnabled = config.AsposeEnabled
-		settings.AsposeLicense = config.AsposeLicense
+	if r.Method != http.MethodPatch || settings.AsposeEnabled != existing.AsposeEnabled || settings.AsposeLicense != existing.AsposeLicense {
+		if config, err := h.attachmentService.UpdateAsposeConfig(r.Context(), settings.AsposeEnabled, settings.AsposeLicense); err != nil {
+			log.Printf("[WARN] Failed to sync Aspose settings to media-preview: %v", err)
+		} else if config != nil {
+			settings.AsposeEnabled = config.AsposeEnabled
+			settings.AsposeLicense = config.AsposeLicense
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")

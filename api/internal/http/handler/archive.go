@@ -171,7 +171,7 @@ func (h *SystemHandler) restoreArchive(w http.ResponseWriter, r *http.Request, s
 			http.Error(w, "Configure SYNC_SIGNING_KEY (at least 32 bytes) before importing sync packages", http.StatusServiceUnavailable)
 			return
 		}
-		expected, err := archiveSignature(archive.Reader, key, jsonName)
+		expected, err := archiveSignature(&archive.Reader, key, jsonName)
 		supplied, decodeErr := hex.DecodeString(strings.TrimSpace(string(signature)))
 		if err != nil || decodeErr != nil || !hmac.Equal(expected, supplied) {
 			http.Error(w, "Sync package signature is invalid", 400)
@@ -372,7 +372,7 @@ func (h *SystemHandler) restoreArchive(w http.ResponseWriter, r *http.Request, s
 
 // archiveSignature signs the exact ordered payload and attachment bytes, with
 // length-delimited entry names, so replacing files invalidates the signature.
-func archiveSignature(archive zip.Reader, key, jsonName string) ([]byte, error) {
+func archiveSignature(archive *zip.Reader, key, jsonName string) ([]byte, error) {
 	mac := hmac.New(sha256.New, []byte(key))
 	for _, entry := range archive.File {
 		if entry.Name == "signature.txt" || entry.FileInfo().IsDir() {
