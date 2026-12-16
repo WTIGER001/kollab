@@ -12,6 +12,8 @@ For a manual deployment, prepare a clean checkout of a release whose images have
 
 The document converter is built from the exact revision in [`media-preview.ref`](../media-preview.ref); the droplet does not need its source checkout. A build or image-download failure leaves the previous containers running. After replacement, the script checks every API replica's `/health` endpoint, including replicas that have exited. If startup or health checks fail, inspect the failed service before declaring the release successful. Image tags allow selecting a previous published release, but reverting images does not revert database migrations or workspace data; assess schema compatibility before attempting rollback.
 
+If Docker Hub limits downloads, GitHub Actions can fetch public test and build images through Google’s Docker Hub mirror. If both sources fail, open the failed run under **Actions** and choose **Re-run failed jobs** once downloads recover. The running release stays in service during these checks.
+
 ## Build images on your computer
 
 With Docker running and Buildx installed, execute `./build.sh` from the repository root. Docker Desktop includes Buildx; with Homebrew/Colima, install it using `brew install docker-buildx`. The script accepts either Docker's plugin or the standalone Homebrew executable without changing your Docker settings. It builds the same three images and loads them into your local Docker image store with the tag `local`. It does not publish, deploy, or start containers. The default target is `linux/amd64`, matching DigitalOcean; an Apple Silicon Mac may use emulation and take longer.

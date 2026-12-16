@@ -23,6 +23,12 @@ sequenceDiagram
     Host->>Host: Check every API replica
 ```
 
+## Docker Hub availability on CI runners
+
+The backend job pulls `pgvector/pgvector:pg16` and `testcontainers/ryuk:0.13.0` before running Go tests. On pull failure it tries Google's `mirror.gcr.io` and retags the same image name and version locally so Testcontainers can reuse it. Keep the Ryuk tag aligned with `ReaperDefaultImage` when updating testcontainers-go. A failed fallback stops verification.
+
+The image jobs select the mirrored BuildKit image if the normal pull fails. BuildKit tries the same mirror for Docker Hub base images with Docker Hub as the upstream. This affects only public build dependencies. GHCR release tags, production Compose pulls and the coverage gate are unchanged.
+
 ## Authentication boundary
 
 The image jobs have `contents: read` and `packages: write`. The deployment job has `contents: read` and `packages: read`. Jobs use the built-in `GITHUB_TOKEN`; no registry PAT is saved in the repository or server environment. The SSH deployment forwards its masked token, logs in using standard input, and stores Docker authentication in a mode-restricted temporary `DOCKER_CONFIG` directory removed by an exit trap. Neither images nor build contexts contain `.env` or uploads. Manual private-package downloads require a separate operator login with package read access.

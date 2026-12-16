@@ -23,6 +23,15 @@ jobs:
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
+      - name: Fetch integration test images with a Docker Hub mirror fallback
+        run: |
+          # Keep Ryuk aligned with testcontainers-go's ReaperDefaultImage.
+          for image in pgvector/pgvector:pg16 testcontainers/ryuk:0.13.0; do
+            if ! docker pull "$image"; then
+              docker pull "mirror.gcr.io/$image"
+              docker tag "mirror.gcr.io/$image" "$image"
+            fi
+          done
       - name: Test and enforce coverage
         working-directory: api
         run: |
