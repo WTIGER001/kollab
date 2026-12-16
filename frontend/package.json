@@ -40,10 +40,13 @@
     "@tiptap/extension-underline": "^3.26.1",
     "@tiptap/react": "^3.26.1",
     "@tiptap/starter-kit": "^3.26.1",
+    "@tiptap/y-tiptap": "^3.0.5",
     "autoprefixer": "^10.5.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "docx-preview": "^0.3.7",
+    "dompurify": "3.4.11",
+    "exceljs": "^4.4.0",
     "jszip": "^3.10.1",
     "lucide-react": "^1.17.0",
     "marked": "^18.0.5",
@@ -59,9 +62,7 @@
     "tailwind-merge": "^3.6.0",
     "three": "^0.185.0",
     "yjs": "^13.6.31",
-    "zustand": "^5.0.14",
-    "dompurify": "3.4.11",
-    "@tiptap/y-tiptap": "^3.0.5"
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

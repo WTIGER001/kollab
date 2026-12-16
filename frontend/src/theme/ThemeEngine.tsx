@@ -1,25 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchOIDCConfig } from "../services/api";
-import React, { useEffect, useMemo } from 'react';
+import React, { useLayoutEffect, useMemo } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { useAppStore } from '../store/useAppStore';
 import { readableForeground, readableOn } from './contrast';
-import { presets } from './presets';
-import type { ThemePreset } from './types';
+import { presets, ThemePresetsContext } from './presets';
 
 export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { activeThemeId, themeMode } = useAppStore();
 
   const { data: workspaceConfig } = useQuery({ queryKey: ["oidcConfig"], queryFn: fetchOIDCConfig });
-  const activePreset: ThemePreset = useMemo(() => {
-    const preset = presets.find(p => p.id === activeThemeId) || presets[0];
+  const availablePresets = useMemo(() => {
     const saved = workspaceConfig?.theme;
-    if (preset.id !== "default" || !saved) return preset;
-    return { ...preset, colors: { light: { ...preset.colors.light, ...saved.lightMode }, dark: { ...preset.colors.dark, ...saved.darkMode } } };
-  }, [activeThemeId, workspaceConfig?.theme]);
+    if (!saved) return presets;
+    return presets.map(preset => preset.id === "default" ? {
+      ...preset,
+      colors: {
+        light: { ...preset.colors.light, ...saved.lightMode },
+        dark: { ...preset.colors.dark, ...saved.darkMode },
+      },
+    } : preset);
+  }, [workspaceConfig?.theme]);
+  const activePreset = availablePresets.find(p => p.id === activeThemeId) ?? availablePresets[0];
 
   // Apply CSS Variables to the root element
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const activeColors = activePreset.colors[themeMode];
     
@@ -50,8 +55,10 @@ export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children 
     // shade is needed on dark surfaces, while the light-mode shade retains
     // readable contrast on white cards.
     root.style.setProperty("--accent-blue", readableOn(accentBlue, activeColors.textPrimary, surfaces));
-    root.style.setProperty("--glass-bg", activeColors.glassBg);
-    root.style.setProperty("--glass-border", activeColors.glassBorder);
+    root.style.setProperty("--glass-bg", activeColors.paper);
+    root.style.setProperty("--glass-border", activeColors.border);
+    root.dataset.themePreset = activePreset.id;
+    root.style.setProperty("--secondary-contrast", readableForeground(activeColors.secondary));
     root.style.colorScheme = themeMode;
 
     // Apply specific CSS variables from preset
@@ -80,7 +87,7 @@ export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children 
           dark: activeColors.primary, 
           contrastText: readableForeground(activeColors.primary)
         },
-        secondary: { main: activeColors.secondary },
+        secondary: { main: activeColors.secondary, contrastText: readableForeground(activeColors.secondary) },
         background: { default: activeColors.background, paper: activeColors.paper },
         text: { primary: activeColors.textPrimary, secondary: activeColors.textSecondary },
         divider: activeColors.border,
@@ -90,7 +97,7 @@ export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children 
 
   return (
     <ThemeProvider theme={muiTheme}>
-      {children}
+      <ThemePresetsContext.Provider value={availablePresets}>{children}</ThemePresetsContext.Provider>
     </ThemeProvider>
   );
 };

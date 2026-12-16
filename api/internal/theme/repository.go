@@ -11,7 +11,7 @@ import (
 type InMemoryThemeRepository struct {
 	mu          sync.RWMutex
 	theme       *domain.WorkspaceTheme
-	preferences map[string]*domain.UserPreference
+	preferences map[string]domain.UserPreference
 }
 
 func NewInMemoryThemeRepository() *InMemoryThemeRepository {
@@ -20,31 +20,31 @@ func NewInMemoryThemeRepository() *InMemoryThemeRepository {
 		Name:    "Default Arkloud Theme",
 		LogoURL: "",
 		LightMode: domain.ColorScheme{
-			Primary:       "#8b5cf6",
-			Secondary:     "#6366f1",
-			Background:    "#f8fafc",
+			Primary:       "#345b89",
+			Secondary:     "#49667d",
+			Background:    "#f5f7fa",
 			Paper:         "#ffffff",
-			TextPrimary:   "#0f172a",
-			TextSecondary: "#475569",
-			Border:        "#e2e8f0",
-			Accent:        "#3b82f6",
+			TextPrimary:   "#182637",
+			TextSecondary: "#526176",
+			Border:        "#d6dee7",
+			Accent:        "#216d72",
 		},
 		DarkMode: domain.ColorScheme{
-			Primary:       "#5b5bd6",
-			Secondary:     "#6366f1",
-			Background:    "#15171c",
-			Paper:         "#20232b",
-			TextPrimary:   "#ffffff",
-			TextSecondary: "#cbd5e1",
-			Border:        "#334155",
-			Accent:        "#3b82f6",
+			Primary:       "#94bcea",
+			Secondary:     "#a1b4c8",
+			Background:    "#151b24",
+			Paper:         "#202936",
+			TextPrimary:   "#e9eff7",
+			TextSecondary: "#afbed0",
+			Border:        "#374558",
+			Accent:        "#79ccc3",
 		},
 		IsDefault: true,
 	}
 
 	return &InMemoryThemeRepository{
 		theme:       defaultTheme,
-		preferences: make(map[string]*domain.UserPreference),
+		preferences: make(map[string]domain.UserPreference),
 	}
 }
 
@@ -66,18 +66,28 @@ func (r *InMemoryThemeRepository) GetUserPreference(ctx context.Context, userID 
 	defer r.mu.RUnlock()
 	pref, exists := r.preferences[userID]
 	if !exists {
-		return &domain.UserPreference{
-			UserID:    userID,
-			ThemeMode: "dark",
-			UpdatedAt: time.Now(),
-		}, nil
+		pref = domain.DefaultUserPreference(userID)
 	}
-	return pref, nil
+	return &pref, nil
 }
 
-func (r *InMemoryThemeRepository) SaveUserPreference(ctx context.Context, pref *domain.UserPreference) error {
+func (r *InMemoryThemeRepository) SaveUserPreference(ctx context.Context, userID string, update domain.UserPreferenceUpdate) (*domain.UserPreference, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.preferences[pref.UserID] = pref
-	return nil
+	pref, exists := r.preferences[userID]
+	if !exists {
+		pref = domain.DefaultUserPreference(userID)
+	}
+	if update.ThemeMode != nil {
+		pref.ThemeMode = *update.ThemeMode
+	}
+	if update.ThemePreset != nil {
+		pref.ThemePreset = *update.ThemePreset
+	}
+	if update.CompactPages != nil {
+		pref.CompactPages = *update.CompactPages
+	}
+	pref.UpdatedAt = time.Now().UTC()
+	r.preferences[userID] = pref
+	return &pref, nil
 }

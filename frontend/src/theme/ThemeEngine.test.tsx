@@ -37,14 +37,14 @@ describe("ThemeEngine", () => {
     renderThemeEngine();
 
     await waitFor(() => {
-      expect(document.documentElement.style.getPropertyValue("--bg-color")).toBe("#15171c");
+      expect(document.documentElement.style.getPropertyValue("--bg-color")).toBe("#151b24");
     });
-    expect(document.documentElement.style.getPropertyValue("--panel-color")).toBe("#20232b");
-    expect(document.documentElement.style.getPropertyValue("--text-secondary")).toBe("#cbd5e1");
+    expect(document.documentElement.style.getPropertyValue("--panel-color")).toBe("#202936");
+    expect(document.documentElement.style.getPropertyValue("--text-secondary")).toBe("#afbed0");
     expect(document.documentElement.style.getPropertyValue("--accent-blue")).toBe("#7dd3fc");
     expect(document.documentElement.style.getPropertyValue("--primary-text-color")).toMatch(/^#[0-9a-f]{6}$/);
     expect(document.documentElement.style.getPropertyValue("--toolbar-text-color")).toMatch(/^#[0-9a-f]{6}$/);
-    expect(screen.getByText("#5b5bd6|#ffffff")).toBeInTheDocument();
+    expect(screen.getByText("#94bcea|#111111")).toBeInTheDocument();
   });
 
   it("uses a readable blue on light surfaces", async () => {
@@ -73,7 +73,10 @@ describe("ThemeEngine", () => {
       const toolbarText = document.documentElement.style.getPropertyValue("--toolbar-text-color");
       const accent = document.documentElement.style.getPropertyValue("--accent-blue");
       expect(document.documentElement.style.getPropertyValue("--primary-contrast")).toBe(readableForeground(colors.primary));
-      for (const color of [primaryText, toolbarText, accent]) {
+      for (const fill of [colors.primary, colors.secondary]) {
+        expect(contrastRatio(readableForeground(fill), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const color of [primaryText, toolbarText, accent, colors.textPrimary, colors.textSecondary, colors.primary, colors.secondary, colors.accent]) {
         expect(contrastRatio(color, colors.background)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(color, colors.paper)).toBeGreaterThanOrEqual(4.5);
       }

@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -37,6 +36,12 @@ type MacroSummary struct {
 }
 
 type PreflightPage struct {
+	Fingerprint   string `json:"fingerprint,omitempty"`
+	DestinationID string `json:"destinationId,omitempty"`
+	SourceID      string `json:"sourceId,omitempty"`
+	Version       string `json:"version,omitempty"`
+	SHA256        string `json:"sha256"`
+
 	SourcePath       string   `json:"sourcePath"`
 	ParentSourcePath string   `json:"parentSourcePath,omitempty"`
 	Title            string   `json:"title"`
@@ -48,6 +53,10 @@ type PreflightPage struct {
 // reports invented counts: callers should only offer an import after this report
 // has no errors and at least one page was found.
 type PreflightReport struct {
+	Files         map[string]string `json:"files,omitempty"`
+	ArchiveSHA256 string            `json:"archiveSha256"`
+	Instances     []*Instance       `json:"instances"`
+
 	SpaceKey         string           `json:"spaceKey"`
 	SpaceName        string           `json:"spaceName"`
 	TotalPages       int              `json:"totalPages"`
@@ -70,6 +79,13 @@ type ConfluenceImportPageNode struct {
 }
 
 type MigrationSummary struct {
+	Files         map[string]string `json:"files,omitempty"`
+	Pages         []PreflightPage   `json:"pages"`
+	BatchID       string            `json:"batchId,omitempty"`
+	ArchiveSHA256 string            `json:"archiveSha256"`
+	Instances     []*Instance       `json:"instances"`
+	SourceSaved   bool              `json:"sourceSaved"`
+
 	SpaceKey         string           `json:"spaceKey"`
 	SpaceName        string           `json:"spaceName"`
 	TotalPages       int              `json:"totalPages"`
@@ -107,19 +123,13 @@ type confluenceEntityProperty struct {
 func NewConfluenceImporter() *ConfluenceImporter { return &ConfluenceImporter{} }
 
 var (
-	macroNamePattern = regexp.MustCompile(`(?i)<ac:structured-macro\b[^>]*\bac:name\s*=\s*["']([^"']+)["']`)
-	titlePattern     = regexp.MustCompile(`(?is)<title[^>]*>\s*(.*?)\s*</title>`)
-	h1Pattern        = regexp.MustCompile(`(?is)<h1[^>]*>\s*(.*?)\s*</h1>`)
-	htmlTagPattern   = regexp.MustCompile(`(?is)<[^>]+>`)
-	hrefPattern      = regexp.MustCompile(`(?i)\bhref\s*=\s*["']([^"'#?]+)[^"']*["']`)
-	contentTitle     = regexp.MustCompile(`(?i)<ri:page\b[^>]*\bri:content-title\s*=\s*["']([^"']+)["']`)
-	attachmentName   = regexp.MustCompile(`(?i)<ri:attachment\b[^>]*\bri:filename\s*=\s*["']([^"']+)["']`)
+	titlePattern   = regexp.MustCompile(`(?is)<title[^>]*>\s*(.*?)\s*</title>`)
+	h1Pattern      = regexp.MustCompile(`(?is)<h1[^>]*>\s*(.*?)\s*</h1>`)
+	htmlTagPattern = regexp.MustCompile(`(?is)<[^>]+>`)
+	hrefPattern    = regexp.MustCompile(`(?i)\bhref\s*=\s*["']([^"'#?]+)[^"']*["']`)
+	contentTitle   = regexp.MustCompile(`(?i)<ri:page\b[^>]*\bri:content-title\s*=\s*["']([^"']+)["']`)
+	attachmentName = regexp.MustCompile(`(?i)<ri:attachment\b[^>]*\bri:filename\s*=\s*["']([^"']+)["']`)
 )
-
-var supportedMacros = map[string]bool{
-	"info": true, "note": true, "warning": true, "tip": true,
-	"expand": true, "status": true, "code": true,
-}
 
 func isPageEntry(name string) bool {
 	ext := strings.ToLower(path.Ext(name))
@@ -246,6 +256,30 @@ func (c *ConfluenceImporter) Preflight(ctx context.Context, zipBytes []byte) (*P
 	}
 
 	pageNames := make(map[string]struct{})
+	report.ArchiveSHA256 = digest(zipBytes)
+	report.Instances = []*Instance{}
+	report.Files = map[string]string{}
+	files := map[string][]*zip.File{}
+	var total uint64
+	seen := map[string]bool{}
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		if f.UncompressedSize64 > 128<<20-total {
+			return nil, fmt.Errorf("archive exceeds 128 MiB expanded limit")
+		}
+		total += f.UncompressedSize64
+		if seen[f.Name] {
+			return nil, fmt.Errorf("duplicate entry %q", f.Name)
+		}
+		seen[f.Name] = true
+		if ValidArchivePath(f.Name) && strings.HasPrefix(strings.ToLower(f.Name), "attachments/") {
+			key := strings.ToLower(path.Base(f.Name))
+			files[key] = append(files[key], f)
+		}
+	}
+	budget := 16 << 20
 	macroCounts := make(map[string]int)
 	pageContents := make(map[string][]byte)
 	var entitiesData []byte
@@ -262,6 +296,12 @@ func (c *ConfluenceImporter) Preflight(ctx context.Context, zipBytes []byte) (*P
 		}
 		if strings.HasPrefix(strings.ToLower(file.Name), "attachments/") {
 			report.TotalAttachments++
+			if data, err := archiveEntryBytes(file); err == nil {
+				report.Files[file.Name] = digest(data)
+			} else {
+				report.Issues = append(report.Issues, MigrationIssue{Level: "warning", Entry: file.Name, Code: "attachment-unchecked", Message: "Could not verify attachment " + file.Name + ". Retain the original."})
+			}
+			continue
 		}
 		if !isPageEntry(file.Name) {
 			if strings.EqualFold(path.Base(file.Name), "entities.xml") {
@@ -297,10 +337,14 @@ func (c *ConfluenceImporter) Preflight(ctx context.Context, zipBytes []byte) (*P
 			seenAttachmentNames[key] = struct{}{}
 			attachmentNames = append(attachmentNames, name)
 		}
-		report.Pages = append(report.Pages, PreflightPage{SourcePath: file.Name, Title: title, Content: c.ConvertXHTMLToTiptapAST(string(content), title), AttachmentNames: attachmentNames})
-		for _, match := range macroNamePattern.FindAllStringSubmatch(string(content), -1) {
-			macroCounts[strings.ToLower(strings.TrimSpace(match[1]))]++
+		cv := converter{file: file.Name, files: files, budget: budget}
+		converted, err := cv.convert(string(content), title)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file.Name, err)
 		}
+		budget = cv.budget
+		report.Instances = append(report.Instances, cv.instances...)
+		report.Pages = append(report.Pages, PreflightPage{SourcePath: file.Name, Title: title, Content: converted, SHA256: digest(content), AttachmentNames: attachmentNames})
 	}
 
 	for index := range report.Pages {
@@ -320,6 +364,30 @@ func (c *ConfluenceImporter) Preflight(ctx context.Context, zipBytes []byte) (*P
 		}
 	}
 
+	if len(entitiesData) > 0 && len(report.Pages) == 0 {
+		pages, err := entityPages(entitiesData)
+		if err != nil {
+			return nil, err
+		}
+		for _, page := range pages {
+			if seen[page.SourcePath] {
+				return nil, fmt.Errorf("duplicate entity page")
+			}
+			seen[page.SourcePath] = true
+			cv := converter{sourceID: page.SourceID, file: page.SourcePath, files: files, budget: budget}
+			page.SHA256 = digest([]byte(page.Content))
+			for _, m := range attachmentName.FindAllStringSubmatch(page.Content, -1) {
+				page.AttachmentNames = append(page.AttachmentNames, m[1])
+			}
+			page.Content, err = cv.convert(page.Content, page.Title)
+			if err != nil {
+				return nil, err
+			}
+			budget = cv.budget
+			report.Instances = append(report.Instances, cv.instances...)
+			report.Pages = append(report.Pages, page)
+		}
+	}
 	if len(entitiesData) > 0 {
 		parents, parseErr := entitiesPageParents(entitiesData)
 		if parseErr != nil {
@@ -342,12 +410,6 @@ func (c *ConfluenceImporter) Preflight(ctx context.Context, zipBytes []byte) (*P
 		}
 	}
 
-	for macro, count := range macroCounts {
-		report.DetectedMacros = append(report.DetectedMacros, MacroSummary{Macro: macro, Count: count, Supported: supportedMacros[macro]})
-		if !supportedMacros[macro] {
-			report.Issues = append(report.Issues, MigrationIssue{Level: "warning", Code: "unsupported-macro", Message: fmt.Sprintf("The %q macro appears %d time(s) and will be preserved as readable source text.", macro, count)})
-		}
-	}
 	sort.Slice(report.Pages, func(i, j int) bool {
 		leftDepth := strings.Count(report.Pages[i].SourcePath, "/")
 		rightDepth := strings.Count(report.Pages[j].SourcePath, "/")
@@ -363,55 +425,27 @@ func (c *ConfluenceImporter) Preflight(ctx context.Context, zipBytes []byte) (*P
 		}
 		return report.Pages[i].SourcePath < report.Pages[j].SourcePath
 	})
+	orderSources(report)
+	fingerprintPages(report, files)
+	failed := map[string]int{}
+	for _, m := range report.Instances {
+		macroCounts[m.Name]++
+		if m.Outcome != "editable" {
+			failed[m.Name]++
+		}
+	}
+	for macro, count := range macroCounts {
+		report.DetectedMacros = append(report.DetectedMacros, MacroSummary{Macro: macro, Count: count, Supported: failed[macro] == 0})
+		if n := failed[macro]; n > 0 {
+			report.Issues = append(report.Issues, MigrationIssue{Level: "warning", Code: "unsupported-macro", Message: fmt.Sprintf("%d of %d %q blocks need review. Retain the source archive.", n, count, macro)})
+		}
+	}
 	sort.Slice(report.DetectedMacros, func(i, j int) bool { return report.DetectedMacros[i].Macro < report.DetectedMacros[j].Macro })
 	report.TotalPages = len(report.Pages)
 	if report.TotalPages == 0 {
 		report.Issues = append(report.Issues, MigrationIssue{Level: "error", Code: "no-pages-found", Message: "No XHTML or HTML pages were found in this archive."})
 	}
 	return report, nil
-}
-
-func (c *ConfluenceImporter) ConvertXHTMLToTiptapAST(xhtml string, title string) string {
-	cleaned := xhtml
-	infoRegex := regexp.MustCompile(`(?s)<ac:structured-macro ac:name="(info|note|warning|tip)".*?<ac:rich-text-body>(.*?)</ac:rich-text-body>.*?</ac:structured-macro>`)
-	cleaned = infoRegex.ReplaceAllStringFunc(cleaned, func(match string) string {
-		submatches := infoRegex.FindStringSubmatch(match)
-		if len(submatches) >= 3 {
-			return fmt.Sprintf(`<blockquote class="kollab-callout-%s">%s</blockquote>`, submatches[1], strings.TrimSpace(submatches[2]))
-		}
-		return match
-	})
-	expandRegex := regexp.MustCompile(`(?s)<ac:structured-macro ac:name="expand".*?<ac:rich-text-body>(.*?)</ac:rich-text-body>.*?</ac:structured-macro>`)
-	cleaned = expandRegex.ReplaceAllStringFunc(cleaned, func(match string) string {
-		submatches := expandRegex.FindStringSubmatch(match)
-		if len(submatches) >= 2 {
-			return fmt.Sprintf(`<details class="kollab-expand"><summary>Details</summary><div>%s</div></details>`, strings.TrimSpace(submatches[1]))
-		}
-		return match
-	})
-	statusRegex := regexp.MustCompile(`(?s)<ac:structured-macro ac:name="status".*?<ac:parameter ac:name="title">(.*?)</ac:parameter>.*?</ac:structured-macro>`)
-	cleaned = statusRegex.ReplaceAllStringFunc(cleaned, func(match string) string {
-		submatches := statusRegex.FindStringSubmatch(match)
-		if len(submatches) >= 2 {
-			return fmt.Sprintf(`<span class="kollab-status-badge">%s</span>`, submatches[1])
-		}
-		return match
-	})
-	codeRegex := regexp.MustCompile(`(?s)<ac:structured-macro ac:name="code".*?<ac:plain-text-body><!\[CDATA\[(.*?)\]\]></ac:plain-text-body>.*?</ac:structured-macro>`)
-	cleaned = codeRegex.ReplaceAllStringFunc(cleaned, func(match string) string {
-		submatches := codeRegex.FindStringSubmatch(match)
-		if len(submatches) >= 2 {
-			return fmt.Sprintf(`<pre><code>%s</code></pre>`, submatches[1])
-		}
-		return match
-	})
-	cleaned = regexp.MustCompile(`</?ac:[^>]+>`).ReplaceAllString(cleaned, "")
-	cleaned = regexp.MustCompile(`</?ri:[^>]+>`).ReplaceAllString(cleaned, "")
-	if strings.TrimSpace(cleaned) == "" {
-		cleaned = fmt.Sprintf("<p>Imported Confluence document content for %s.</p>", title)
-	}
-	astBytes, _ := json.Marshal(map[string]interface{}{"type": "doc", "content": []map[string]interface{}{{"type": "heading", "attrs": map[string]interface{}{"level": 1}, "content": []map[string]interface{}{{"type": "text", "text": title}}}, {"type": "paragraph", "content": []map[string]interface{}{{"type": "text", "text": "Confluence Import HTML Body: " + cleaned}}}}})
-	return string(astBytes)
 }
 
 // ProcessSpaceExport runs the same validation used by preflight. Persistence is
@@ -423,7 +457,7 @@ func (c *ConfluenceImporter) ProcessSpaceExport(ctx context.Context, zipBytes []
 	if err != nil {
 		return nil, err
 	}
-	summary := &MigrationSummary{SpaceKey: report.SpaceKey, SpaceName: report.SpaceName, TotalPages: report.TotalPages, TotalAttachments: report.TotalAttachments, Warnings: issueWarnings(report.Issues), Issues: report.Issues, StartedAt: startedAt}
+	summary := &MigrationSummary{ArchiveSHA256: report.ArchiveSHA256, Instances: report.Instances, SpaceKey: report.SpaceKey, SpaceName: report.SpaceName, TotalPages: report.TotalPages, TotalAttachments: report.TotalAttachments, Warnings: issueWarnings(report.Issues), Issues: report.Issues, StartedAt: startedAt}
 	for _, issue := range report.Issues {
 		if issue.Level == "error" {
 			summary.SkippedCount++

@@ -1,3 +1,12 @@
+import { Collection } from "./workspace/Collection";
+import { richExcerpt } from "./workspace/richExcerpt";
+import { Presentation } from "./workspace/Presentation";
+import { download as downloadDrawing } from "./workspace/download";
+import { DiagramFiles, Preview } from "./workspace/Diagram";
+import { TableReport } from "./workspace/TableReport";
+import { Workbook } from "./workspace/Workbook";
+import { Assets } from "./workspace/Assets";
+import "./workspace/workspace.css";
 import { authenticatedMediaUrl } from "../services/api";
 import { useSession } from "../auth/SessionContext";
 import { sanitizeMarkup } from "../utils/markup";
@@ -66,21 +75,8 @@ import mermaid from "mermaid";
 import { Excalidraw, exportToSvg } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, Cell } from "recharts";
-import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
-import { format, parse, startOfWeek, getDay } from 'date-fns';
-import { enUS } from 'date-fns/locale';
-import 'react-big-calendar/lib/css/react-big-calendar.css';
-
-const locales = {
-  'en-US': enUS,
-};
-const localizer = dateFnsLocalizer({
-  format,
-  parse,
-  startOfWeek,
-  getDay,
-  locales,
-});
+import { Calendar } from 'react-big-calendar';
+import { localizer } from './workspace/calendar';
 
 // Helper to extract explicit excerpt container text if present in Tiptap JSON content string
 const extractExplicitExcerpt = (contentStr: string, excerptId?: string): string | null => {
@@ -88,9 +84,10 @@ const extractExplicitExcerpt = (contentStr: string, excerptId?: string): string 
   try {
     const parsed = JSON.parse(contentStr);
     let excerptText = "";
-    let found = false;
+    let found = 0;
 
     const findExcerptNode = (node: any) => {
+      if(found&&!excerptId)return;
       if (node.type === "excerpt" && (!excerptId || node.attrs?.excerptId === excerptId)) {
         const gatherText = (n: any) => {
           if (n.type === "text" && n.text) {
@@ -101,10 +98,10 @@ const extractExplicitExcerpt = (contentStr: string, excerptId?: string): string 
           }
         };
         gatherText(node);
-        found = true;
+        found++;
         return;
       }
-      if (node.content && Array.isArray(node.content) && !found) {
+      if (node.content && Array.isArray(node.content) && (!found||excerptId)) {
         node.content.forEach(findExcerptNode);
       }
     };
@@ -115,7 +112,7 @@ const extractExplicitExcerpt = (contentStr: string, excerptId?: string): string 
       findExcerptNode(parsed);
     }
 
-    return found ? excerptText.replace(/\s+/g, " ").trim() : null;
+    return found===1 ? excerptText.replace(/\s+/g, " ").trim() : null;
   } catch (e) {
     return null;
   }
@@ -128,7 +125,7 @@ const listExplicitExcerpts = (contentStr: string): Array<{ id: string; text: str
     const excerpts: Array<{ id: string; text: string }> = [];
     const visit = (node: any) => {
       if (node.type === "excerpt" && typeof node.attrs?.excerptId === "string") {
-        const text = extractExplicitExcerpt(JSON.stringify(node), node.attrs.excerptId) || "Untitled excerpt";
+        const text = node.attrs.name || extractExplicitExcerpt(JSON.stringify(node), node.attrs.excerptId) || "Untitled excerpt";
         excerpts.push({ id: node.attrs.excerptId, text });
       }
       node.content?.forEach(visit);
@@ -251,15 +248,36 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 			setExcerptIncludeError("A page cannot include an excerpt from itself.");
 			return;
 		}
-		let cancelled = false;
-		setIncludedDocument(null);
-		setExcerptIncludeError(null);
-		fetchReviewedDocument(sourcePageID)
-			.then((reviewed) => reviewed ?? fetchDocument(sourcePageID))
-			.then((document) => { if (!cancelled) setIncludedDocument(document); })
-			.catch(() => { if (!cancelled) setExcerptIncludeError("The source page is unavailable or you no longer have access to it."); });
-		return () => { cancelled = true; };
-	}, [type, config.pageId, context?.activeDocId]);
+    let generation = 0;
+    const refresh = () => {
+      const requestId = ++generation;
+      fetchReviewedDocument(sourcePageID)
+        .then(async (reviewed) => reviewed ?? {...await fetchDocument(sourcePageID),publishedVersion:undefined})
+        .then((source) => {
+          if (requestId !== generation) return;
+          if (source.id !== sourcePageID || !source.teamId || source.teamId !== context?.selectedTeamId ||
+              (source.projectId || "") !== (context?.selectedProjectId || "")) {
+            setIncludedDocument(null);
+            setExcerptIncludeError("The source page is unavailable in this space.");
+            return;
+          }
+          setIncludedDocument(source);
+          setExcerptIncludeError(null);
+        })
+        .catch(() => {
+          if (requestId === generation) {
+            setIncludedDocument(null);
+            setExcerptIncludeError("The source page is unavailable or you no longer have access to it.");
+          }
+        });
+    };
+    setIncludedDocument(null);
+    setExcerptIncludeError(null);
+    refresh();
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => { generation++; window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [type, config.pageId, context?.activeDocId, context?.selectedProjectId, context?.selectedTeamId]);
 
   useEffect(() => {
     if (type !== "page-properties-report" || (!context?.selectedProjectId && !context?.selectedTeamId)) return;
@@ -291,7 +309,20 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
   };
 
   // Draw.io States & Effects
+  const drawioOrigin = "https://embed.diagrams.net";
+  const drawingDoc = type === "drawio" && context?.activeDocId ? findDocNode(context.documents, context.activeDocId) : null;
+  const scope = drawingDoc?.projectId ? "project:" + drawingDoc.projectId : drawingDoc?.teamId ? "team:" + drawingDoc.teamId : "";
+  const hosted = Boolean(scope && String(import.meta.env.VITE_DRAWIO_SCOPES || "").split(",").map(v => v.trim()).includes(scope));
+  const [diagramError, setDiagramError] = useState("");
   const [isDrawioEditing, setIsDrawioEditing] = useState(false);
+  const drawingSession = React.useRef({base:"",pending:"",ready:false});
+  const [conflictXML, setConflictXML] = useState("");
+  const editDrawing = () => {
+    if (!hosted || !isEditable) return;
+    drawingSession.current = {base: config.xml || "",pending:"",ready:false};
+    setDiagramError("");
+    setIsDrawioEditing(true);
+  };
   const [isDrawioFullscreen, setIsDrawioFullscreen] = useState(false);
 
   // Excalidraw States
@@ -398,16 +429,20 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 
   // Draw.io iframe communication handler
   useEffect(() => {
-    if (type !== "drawio" || !isDrawioEditing) return;
+    if (type !== "drawio" || !isDrawioEditing || !hosted || !isEditable) return;
 
-    let latestXml = config.xml || "";
+    const session = drawingSession.current;
+    const timeout = session.ready ? undefined : window.setTimeout(() => {
+      setDiagramError("The hosted editor did not respond. Your saved diagram is unchanged.");
+      setIsDrawioEditing(false);
+    }, 20000);
     const drawioTheme = config.theme || "auto";
     const isDrawioDark = drawioTheme === "auto" 
       ? (theme.palette.mode === "dark") 
       : (drawioTheme === "dark");
 
     const handleMessage = (event: MessageEvent) => {
-      if (!event.data || typeof event.data !== "string") return;
+      if (event.origin !== drawioOrigin || !event.data || typeof event.data !== "string") return;
 
       try {
         const data = JSON.parse(event.data);
@@ -415,17 +450,19 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
         if (!iframe || event.source !== iframe.contentWindow) return;
 
         if (data.event === "init") {
+          session.ready = true;
+          window.clearTimeout(timeout);
+          setDiagramError("");
           iframe.contentWindow?.postMessage(
             JSON.stringify({
               action: "load",
-              xml: config.xml || ""
+              xml: session.base
             }),
-            "*"
+            drawioOrigin
           );
         } else if (data.event === "save") {
-          if (data.xml) {
-            latestXml = data.xml;
-          }
+          if (!session.ready || typeof data.xml !== "string" || !data.xml) return;
+          session.pending = data.xml;
           // Request vector SVG export matching the chosen theme scheme
           iframe.contentWindow?.postMessage(
             JSON.stringify({
@@ -433,9 +470,16 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
               format: "xmlsvg",
               theme: isDrawioDark ? "dark" : "light"
             }),
-            "*"
+            drawioOrigin
           );
         } else if (data.event === "export") {
+          if (!session.pending) return;
+          if (session.base !== (config.xml || "")) {
+            setConflictXML(session.pending);
+            setDiagramError("The drawing changed while you were editing. Download your copy and compare both before importing a revision.");
+            setIsDrawioEditing(false);
+            return;
+          }
           let decodedSvg = "";
           if (data.data && data.data.includes("base64,")) {
             try {
@@ -451,7 +495,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
           updateAttributes({
             config: {
               ...config,
-              xml: latestXml || data.xml || "",
+              xml: session.pending,
               svg: decodedSvg || data.data || ""
             }
           });
@@ -466,9 +510,10 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 
     window.addEventListener("message", handleMessage);
     return () => {
+      window.clearTimeout(timeout);
       window.removeEventListener("message", handleMessage);
     };
-  }, [isDrawioEditing, config.xml, type, uniqueId, config.theme, theme.palette.mode]);
+  }, [hosted, isEditable, isDrawioEditing, config.xml, type, uniqueId, config.theme, theme.palette.mode]);
 
   const [mentionDocs, setMentionDocs] = useState<DocumentItem[]>([]);
   const [mentionDocsLoading, setMentionDocsLoading] = useState(false);
@@ -758,6 +803,15 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 
     return (
       <>
+          {["form", "poll", "survey"].includes(type) && (context?.activeDocId && config.blockId ?
+            <Collection key={context.activeDocId + config.blockId} kind={type} workshopExample={config.workshopExample===true} editing={isEditable} blockId={config.blockId} documentId={context.activeDocId} /> :
+            <p>Open the original page to access the collection.</p>)}
+          {type === "table-report" && <TableReport editor={editor} config={config} editing={isEditable} save={patch => updateAttributes({config: {...config,...patch}})} />}
+          {type === "workbook" && <Workbook sheets={config.sheets ?? []} editing={isEditable} save={value => updateConfig("sheets", value)} />}
+          {type === "assets" && context?.activeDocId && <Assets documentId={context.activeDocId} editing={isEditable} name={config.view || ""} save={value => updateConfig("view",value)} />}
+          {["aura-action","progress","countdown"].includes(type) && <Presentation type={type} config={config} editing={isEditable} update={updateConfig} />}
+          {["drawio","gliffy"].includes(type) && <DiagramFiles editing={isEditable} source={config.source} xml={config.xml} gliffy={type==="gliffy"} conversionIssues={config.conversionIssues}
+            save={(xml, source, issues) => updateAttributes({type:"drawio", config:{...config,conversionIssues:issues??config.conversionIssues,source:source || config.source,xml,svg:""}})} />}
           {type === "hero" && (
             <Box
               sx={{
@@ -897,7 +951,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                         fontSize: "12px",
                         fontFamily: '"Outfit", sans-serif',
                         backgroundColor: "var(--primary-color)",
-                        color: "#ffffff",
+                        color: "var(--primary-contrast)",
                         "&:hover": { backgroundColor: "var(--primary-dark)" }
                       }}
                     >
@@ -1223,32 +1277,38 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
               return <MacroEmpty message="This roadmap has no saved rows. It is not connected to tasks or a release plan." />;
             }
 
-            const totalDuration = Math.max(...epics.map(e => e.start + e.duration), 6);
+            if (epics.some(e => typeof e?.title!=="string" || !Number.isInteger(e.start) || e.start<0 || !Number.isInteger(e.duration) || e.duration<1)) {
+              return <MacroEmpty message="Each phase needs a title, a starting month from zero and a positive duration in months." />;
+            }
+            const totalDuration = epics.reduce((max,e)=>Math.max(max,e.start+e.duration),6);
+            const columns = Math.min(totalDuration, 24);
+            const stride = Math.ceil(totalDuration/columns);
+            const ticks = Array.from({length:Math.ceil(totalDuration/stride)},(_,i)=>i*stride);
 
             return (
-              <Box sx={{ width: "100%", my: 2, p: 2, bgcolor: "background.paper", borderRadius: 2, border: "1px solid var(--border-color)", overflowX: "auto" }}>
-                <Typography variant="subtitle2" sx={{ mb: 2, fontFamily: '"Outfit", sans-serif', color: "text.primary", fontWeight: 600 }}>
+              <Box sx={{ width: "100%", my: 2, p: 2, bgcolor: "var(--panel-color)", borderRadius: "var(--border-radius-card)", border: "var(--border-width) var(--border-style) var(--border-color)", overflowX: "auto" }}>
+                <Typography variant="subtitle2" sx={{ mb: 2, fontFamily: '"Outfit", sans-serif', color: "var(--text-primary)", fontWeight: 600 }}>
                   {config.title || "Project Roadmap"}
                 </Typography>
                 <Box sx={{ minWidth: 600, display: "flex", flexDirection: "column", gap: 1 }}>
                   {/* Timeline Header */}
                   <Box sx={{ display: "flex", borderBottom: "var(--border-color)", pb: 1, mb: 1 }}>
                     <Box sx={{ width: 150, flexShrink: 0 }} />
-                    {Array.from({ length: totalDuration }).map((_, i) => (
-                      <Box key={i} sx={{ flex: 1, textAlign: "center", color: "text.secondary", fontSize: "11px", borderLeft: i > 0 ? "1px solid rgba(255,255,255,0.05)" : "none" }}>
-                        Month {i + 1}
+                    {ticks.map((month, i) => (
+                      <Box key={i} sx={{ flex: Math.min(stride,totalDuration-month), textAlign: "center", color: "var(--text-secondary)", fontSize: "11px", borderLeft: i > 0 ? "var(--border-width) var(--border-style) var(--border-color)" : "none" }}>
+                        Month {month + 1}
                       </Box>
                     ))}
                   </Box>
                   {/* Timeline Rows */}
                   {epics.map((epic, idx) => (
                     <Box key={epic.id || idx} sx={{ display: "flex", alignItems: "center", position: "relative", height: 32 }}>
-                      <Box sx={{ width: 150, flexShrink: 0, pr: 2, typography: "body2", fontSize: "13px", color: "text.primary", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <Box sx={{ width: 150, flexShrink: 0, pr: 2, typography: "body2", fontSize: "13px", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {epic.title}
                       </Box>
                       <Box sx={{ flex: 1, display: "flex", position: "relative", height: "100%" }}>
-                        {Array.from({ length: totalDuration }).map((_, i) => (
-                          <Box key={i} sx={{ flex: 1, borderLeft: i > 0 ? "1px solid rgba(255,255,255,0.02)" : "none" }} />
+                        {ticks.map((month, i) => (
+                          <Box key={i} sx={{ flex: Math.min(stride,totalDuration-month), borderLeft: i > 0 ? "var(--border-width) var(--border-style) var(--border-color)" : "none" }} />
                         ))}
                         <Box
                           sx={{
@@ -1257,9 +1317,9 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                             bottom: 4,
                             left: `${(epic.start / totalDuration) * 100}%`,
                             width: `${(epic.duration / totalDuration) * 100}%`,
-                            bgcolor: epic.color || "primary.main",
-                            borderRadius: 1,
-                            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+                            bgcolor: epic.color || "var(--primary-color)",
+                            borderRadius: "var(--border-radius-button)",
+                            boxShadow: "var(--shadow-elevation)",
                             transition: "all 0.2s"
                           }}
                         />
@@ -1281,6 +1341,9 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
             if (!Array.isArray(events) || events.length === 0) {
               return <MacroEmpty message="This calendar has no saved events. It does not read a team calendar." />;
             } else {
+              if(events.some(e=>typeof e?.title!=="string"||!Number.isFinite(Date.parse(e.start))||!Number.isFinite(Date.parse(e.end))||Date.parse(e.start)>Date.parse(e.end))) {
+                return <MacroEmpty message="Check the title, start and end of each event." />;
+              }
               events = events.map(e => ({
                 ...e,
                 start: new Date(e.start),
@@ -1289,11 +1352,11 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
             }
 
             return (
-              <Box sx={{ width: "100%", my: 2, p: 2, bgcolor: "background.paper", borderRadius: 2, border: "1px solid var(--border-color)" }}>
-                <Typography variant="subtitle2" sx={{ mb: 2, fontFamily: '"Outfit", sans-serif', color: "text.primary", fontWeight: 600 }}>
+              <Box sx={{ width: "100%", my: 2, p: 2, bgcolor: "var(--panel-color)", borderRadius: "var(--border-radius-card)", border: "var(--border-width) var(--border-style) var(--border-color)" }}>
+                <Typography variant="subtitle2" sx={{ mb: 2, fontFamily: '"Outfit", sans-serif', color: "var(--text-primary)", fontWeight: 600 }}>
                   {config.title || "Team Calendar"}
                 </Typography>
-                <Box sx={{ height: 500, ".rbc-toolbar": { mb: 2 }, ".rbc-event": { bgcolor: "var(--accent-blue)" }, ".rbc-today": { bgcolor: "action.hover" }, ".rbc-header": { color: "text.secondary", py: 1, fontWeight: 600 } }}>
+                <Box className="saved-calendar" sx={{ height: 500, color: "var(--text-primary)" }}>
                   <Calendar
                     localizer={localizer}
                     events={events}
@@ -1333,9 +1396,12 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 					</Typography>
 				);
 			}
-			if (!includedDocument) return <Box sx={{ py: 1 }}><CircularProgress size={16} /></Box>;
+			if (!includedDocument||includedDocument.id!==targetPageId) return <Box sx={{ py: 1 }}><CircularProgress size={16} /></Box>;
 
-			const explicitExcerpt = extractExplicitExcerpt(includedDocument.content || "", config.excerptId);
+			if(config.requiredPublication!==undefined&&config.requiredPublication!==includedDocument.publishedVersion){
+              return <p role="status">The approved source version changed. Review the source and update this include.</p>
+            }
+            const explicitExcerpt = extractExplicitExcerpt(includedDocument.content || "", config.excerptId);
             
             return (
               <Box 
@@ -1361,9 +1427,10 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 					Excerpt from {includedDocument.title}
                   </Typography>
                 </Box>
-                <Typography variant="body2" sx={{ color: "text.primary", fontSize: "13.5px", fontStyle: explicitExcerpt ? "normal" : "italic" }}>
-					{explicitExcerpt ? explicitExcerpt : config.excerptId ? "The selected excerpt no longer exists on the source page." : `[No excerpt defined - displaying title] ${includedDocument.title}`}
-                </Typography>
+                {config.inline ? <span>{explicitExcerpt || "Excerpt unavailable"}</span> :
+                  richExcerpt(includedDocument.content || "", config.excerptId, {range:config.range,saveRange:isEditable?value=>updateConfig("range",value):undefined,selection: config.selection, save: isEditable ? value=>updateConfig("selection",value) : undefined}) ??
+                  <span>{config.excerptId ? "The selected excerpt no longer exists on the source page." : "No excerpt defined"}</span>}
+
               </Box>
             );
           })()}
@@ -1983,20 +2050,20 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
           })()}
 
           {type === "drawio" && (
-            <Box onDoubleClick={() => isEditable && setIsDrawioEditing(true)} sx={{ position: "relative", width: "100%" }}>
-              {isEditable && (
+            <Box onDoubleClick={editDrawing} sx={{ position: "relative", width: "100%" }}>
+              {isEditable && hosted && (
                 <Box sx={{ position: "absolute", top: 8, right: 8, zIndex: 10, display: "flex", gap: 1 }}>
                   <Button
                     variant="contained"
                     size="small"
-                    onClick={() => setIsDrawioEditing(true)}
+                    onClick={editDrawing}
                     startIcon={<Palette size={14} />}
                     sx={{
                       textTransform: "none",
                       fontSize: "11px",
                       fontWeight: 600,
                       bgcolor: "var(--primary-color)",
-                      color: "#fff",
+                      color: "var(--primary-contrast)",
                       "&:hover": { bgcolor: "var(--primary-dark)" }
                     }}
                   >
@@ -2005,6 +2072,9 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                 </Box>
               )}
 
+              {diagramError && <p role="alert">{diagramError}</p>}
+              {conflictXML && <div className="workspace-block"><button onClick={()=>downloadDrawing(new Blob([conflictXML]),"conflicting-copy.drawio")}>Download my copy</button></div>}
+              {isEditable && !hosted && <p>Hosted editing is disabled for this space. Edit the downloaded file locally and import the updated XML.</p>}
               {config.svg ? (() => {
                 let processedSvg = config.svg;
                 if (isDrawioDark) {
@@ -2037,9 +2107,9 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                     }}
                   />
                 );
-              })() : (
+              })() : config.xml ? <Preview xml={config.xml}/> : (
                 <Box 
-                  onClick={() => isEditable && setIsDrawioEditing(true)}
+                  onClick={editDrawing}
                   sx={{
                     p: 4,
                     border: "2px dashed var(--border-color)",
@@ -2061,7 +2131,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                   <Typography variant="body2" sx={{ fontWeight: 600, color: isDrawioDark ? "#ffffff" : "text.primary" }}>
                     Empty Draw.io Diagram
                   </Typography>
-                  {isEditable && (
+                  {isEditable && hosted && (
                     <Typography variant="caption" sx={{ color: "text.disabled", mt: 0.5 }}>
                       Double-click or click to start drawing
                     </Typography>
@@ -2071,7 +2141,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 
               <Dialog
                 fullScreen
-                open={isDrawioEditing}
+                open={isDrawioEditing && hosted && isEditable}
                 onClose={() => setIsDrawioEditing(false)}
                 slotProps={{
                   backdrop: {
@@ -2098,7 +2168,9 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                   </Box>
                   <iframe
                     id={`drawio-iframe-${uniqueId}`}
-                    src={`https://embed.diagrams.net/?embed=1&ui=atlas&spin=1&proto=json&dark=${isDrawioDark ? 1 : 0}`}
+                    title="Hosted diagram editor"
+                    referrerPolicy="no-referrer"
+                    src={`${drawioOrigin}/?embed=1&ui=atlas&spin=1&proto=json&dark=${isDrawioDark ? 1 : 0}`}
                     style={{ width: "100%", height: "100%", border: "none", flex: 1 }}
                   />
                 </Box>
@@ -2141,7 +2213,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                       sx={{ 
                         textTransform: "none", 
                         bgcolor: "var(--primary-color)", 
-                        color: "#fff",
+                        color: "var(--primary-contrast)",
                         "&:hover": { bgcolor: "var(--primary-dark)" }
                       }}
                     >
@@ -2196,7 +2268,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                       fontSize: "11px",
                       fontWeight: 600,
                       bgcolor: "var(--primary-color)",
-                      color: "#fff",
+                      color: "var(--primary-contrast)",
                       "&:hover": { bgcolor: "var(--primary-dark)" }
                     }}
                   >
@@ -2315,7 +2387,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                           textTransform: "none", 
                           fontSize: "12px",
                           bgcolor: "var(--primary-color)", 
-                          color: "#fff",
+                          color: "var(--primary-contrast)",
                           "&:hover": { bgcolor: "var(--primary-dark)" }
                         }}
                       >
@@ -2387,7 +2459,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                       sx={{ 
                         textTransform: "none", 
                         bgcolor: "var(--primary-color)", 
-                        color: "#fff",
+                        color: "var(--primary-contrast)",
                         "&:hover": { bgcolor: "var(--primary-dark)" }
                       }}
                     >
@@ -2513,7 +2585,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                           fontSize: "11px",
                           fontWeight: 600,
                           bgcolor: "var(--primary-color)",
-                          color: "#fff",
+                          color: "var(--primary-contrast)",
                           "&:hover": { bgcolor: "var(--primary-dark)" }
                         }}
                       >
@@ -2620,7 +2692,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                         alert("Failed to load issue. Check URL or try again.");
                       }
                     }}
-                    sx={{ textTransform: "none", bgcolor: "var(--primary-color)", color: "#fff", "&:hover": { bgcolor: "var(--primary-dark)" } }}
+                    sx={{ textTransform: "none", bgcolor: "var(--primary-color)", color: "var(--primary-contrast)", "&:hover": { bgcolor: "var(--primary-dark)" } }}
                   >
                   Fetch Issue Details
                   </Button>
@@ -2714,7 +2786,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                           alert("Issue description imported into editor canvas!");
                         }
                       }}
-                      sx={{ textTransform: "none", fontSize: "11px", bgcolor: "var(--primary-color)", color: "#fff", "&:hover": { bgcolor: "var(--primary-dark)" } }}
+                      sx={{ textTransform: "none", fontSize: "11px", bgcolor: "var(--primary-color)", color: "var(--primary-contrast)", "&:hover": { bgcolor: "var(--primary-dark)" } }}
                     >
                       Import to Page
                     </Button>
@@ -2815,7 +2887,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                         alert("Failed to load issues.");
                       }
                     }}
-                    sx={{ textTransform: "none", bgcolor: "var(--primary-color)", color: "#fff", "&:hover": { bgcolor: "var(--primary-dark)" } }}
+                    sx={{ textTransform: "none", bgcolor: "var(--primary-color)", color: "var(--primary-contrast)", "&:hover": { bgcolor: "var(--primary-dark)" } }}
                   >
                   Fetch Issues
                   </Button>
@@ -2940,7 +3012,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
             </Typography>
           </Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            {type !== "ai-content" && (
+            {!["ai-content","form","survey","poll","table-report","workbook","gliffy","progress","countdown","assets","aura-action"].includes(type) && (
               <IconButton 
                 size="small" 
                 aria-label={`Configure ${type.replace("-", " ")} macro`}
@@ -3191,11 +3263,12 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 				const availableExcerpts = includedDocument ? listExplicitExcerpts(includedDocument.content || "") : [];
               return (
 				<Stack spacing={1.5}>
+                <FormControlLabel control={<Switch checked={Boolean(config.inline)} onChange={e => updateConfig("inline", e.target.checked)} />} label="Text only" />
 				<FormControl fullWidth variant="outlined" size="small">
                   <FormLabel sx={{ fontSize: "11px", fontWeight: 700, color: "text.secondary", mb: 0.75, textTransform: "uppercase" }}>Select Source Page</FormLabel>
                   <Select
                     value={config.pageId || ""}
-                    onChange={(e) => updateConfig("pageId", e.target.value)}
+                    onChange={(e) => updateAttributes({config:{...config,pageId:e.target.value,excerptId:"",requiredPublication:undefined,selection:undefined,range:undefined}})}
                     sx={{ fontSize: "13px", height: 36 }}
                     displayEmpty
                   >
@@ -3209,12 +3282,17 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
 				</FormControl>
 				<FormControl fullWidth variant="outlined" size="small" disabled={!config.pageId || availableExcerpts.length === 0}>
 					<FormLabel sx={{ fontSize: "11px", fontWeight: 700, color: "text.secondary", mb: 0.75, textTransform: "uppercase" }}>Source excerpt</FormLabel>
-					<Select value={config.excerptId || ""} onChange={(e) => updateConfig("excerptId", e.target.value)} sx={{ fontSize: "13px", height: 36 }}>
+					<Select value={config.excerptId || ""} onChange={(e) => updateAttributes({config:{...config,excerptId:e.target.value,selection:undefined,range:undefined}})} sx={{ fontSize: "13px", height: 36 }}>
 						<MenuItem value="" sx={{ fontSize: "13px" }}>First excerpt on the page</MenuItem>
 						{availableExcerpts.map((excerpt) => <MenuItem key={excerpt.id} value={excerpt.id} sx={{ fontSize: "13px" }}>{excerpt.text.slice(0, 80)}</MenuItem>)}
 					</Select>
 				</FormControl>
-				</Stack>
+				{includedDocument?.id===config.pageId && !!includedDocument?.publishedVersion && (
+          <button style={{color:"var(--text-primary)",background:"var(--panel-color)",border:"var(--border-width) var(--border-style) var(--border-color)",borderRadius:"var(--border-radius-button)",padding:"0.5rem"}} onClick={()=>updateConfig("requiredPublication",config.requiredPublication===includedDocument.publishedVersion?undefined:includedDocument.publishedVersion)}>
+            {config.requiredPublication===includedDocument.publishedVersion?"Follow future approvals":"Show only while version "+includedDocument.publishedVersion+" is approved"}
+          </button>
+        )}
+        </Stack>
               );
             })()}
 
@@ -3353,7 +3431,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                   size="small"
                   value={config.epics || ""}
                   onChange={(e) => updateConfig("epics", e.target.value)}
-                  placeholder='[{"title": "Phase 1", "start": 0, "duration": 2, "color": "#818cf8"}]'
+                  placeholder='[{"title": "Phase 1", "start": 0, "duration": 2, "color": "var(--primary-color)"}]'
                   sx={{ 
                     "& .MuiInputBase-input": { 
                       fontFamily: "monospace", 
@@ -3495,7 +3573,7 @@ export const MacroBlockView: React.FC<NodeViewProps> = ({ node, deleteNode, upda
                 </FormControl>
 
                 <Typography variant="body2" sx={{ fontSize: "12px", color: "text.secondary", fontStyle: "italic", mt: 1 }}>
-                  Double-click the diagram or click "Edit Diagram" on the block itself to launch the editor.
+                  Hosted editing requires an approved space. You can also download and import XML locally.
                 </Typography>
               </>
             )}

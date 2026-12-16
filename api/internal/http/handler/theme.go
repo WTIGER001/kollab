@@ -63,12 +63,9 @@ func (h *ThemeHandler) GetUserPreference(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(pref)
-}
-
-type updateUserPreferenceRequest struct {
-	ThemeMode string `json:"themeMode"`
 }
 
 func (h *ThemeHandler) UpdateUserPreference(w http.ResponseWriter, r *http.Request) {
@@ -78,18 +75,21 @@ func (h *ThemeHandler) UpdateUserPreference(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	var req updateUserPreferenceRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	var req domain.UserPreferenceUpdate
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
 
-	pref, err := h.themeService.UpdateUserPreference(r.Context(), userID, req.ThemeMode)
+	pref, err := h.themeService.UpdateUserPreference(r.Context(), userID, req)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(pref)
 }

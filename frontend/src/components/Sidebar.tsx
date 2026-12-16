@@ -28,6 +28,7 @@ import {
   ChevronDown, 
   ChevronRight, 
   Plus, 
+  History, Star, ListChecks, Bell,
   Trash2,
   Briefcase,
   MoreHorizontal,
@@ -172,7 +173,7 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontFamily: '"Outfit", sans-serif', fontWeight: 700 }}>
+      <DialogTitle sx={{ fontFamily: "var(--font-sans)", fontWeight: 700 }}>
         Move "{documentTitle}"
       </DialogTitle>
       <DialogContent>
@@ -181,7 +182,7 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
         </Typography>
 
         <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-          <InputLabel id="move-space-select-label" sx={{ fontFamily: '"Outfit", sans-serif' }}>
+          <InputLabel id="move-space-select-label" sx={{ fontFamily: "var(--font-sans)" }}>
             Destination Space
           </InputLabel>
           <Select
@@ -192,15 +193,15 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
               setSelectedSpace(e.target.value as string);
               setSelectedParentId("");
             }}
-            sx={{ fontFamily: '"Outfit", sans-serif', fontSize: "13px" }}
+            sx={{ fontFamily: "var(--font-sans)", fontSize: "13px" }}
           >
             {teams.map(t => (
-              <MenuItem key={`team:${t.id}`} value={`team:${t.id}`} sx={{ fontFamily: '"Outfit", sans-serif', fontSize: "13px" }}>
+              <MenuItem key={`team:${t.id}`} value={`team:${t.id}`} sx={{ fontFamily: "var(--font-sans)", fontSize: "13px" }}>
                 {t.id.startsWith("personal_") ? "👤 Personal Space" : `🏢 Team: ${t.name}`}
               </MenuItem>
             ))}
             {projects.map(p => (
-              <MenuItem key={`project:${p.id}`} value={`project:${p.id}`} sx={{ fontFamily: '"Outfit", sans-serif', fontSize: "13px" }}>
+              <MenuItem key={`project:${p.id}`} value={`project:${p.id}`} sx={{ fontFamily: "var(--font-sans)", fontSize: "13px" }}>
                 🎯 Project: {p.name}
               </MenuItem>
             ))}
@@ -208,7 +209,7 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
         </FormControl>
 
         <FormControl fullWidth size="small">
-          <InputLabel id="move-parent-select-label" sx={{ fontFamily: '"Outfit", sans-serif' }}>
+          <InputLabel id="move-parent-select-label" sx={{ fontFamily: "var(--font-sans)" }}>
             New Parent Page
           </InputLabel>
           <Select
@@ -216,9 +217,9 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
             value={selectedParentId}
             label="New Parent Page"
             onChange={(e) => setSelectedParentId(e.target.value as string)}
-            sx={{ fontFamily: '"Outfit", sans-serif', fontSize: "13px" }}
+            sx={{ fontFamily: "var(--font-sans)", fontSize: "13px" }}
           >
-            <MenuItem value="" sx={{ fontFamily: '"Outfit", sans-serif', fontSize: "13px", fontWeight: 600 }}>
+            <MenuItem value="" sx={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 600 }}>
               📁 Top Level (Root)
             </MenuItem>
             {candidates.map((c) => (
@@ -226,7 +227,7 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
                 key={c.id}
                 value={c.id}
                 sx={{
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   fontSize: "13px",
                   pl: c.depth * 2 + 2,
                 }}
@@ -238,7 +239,7 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
         </FormControl>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} size="small" sx={{ fontFamily: '"Outfit", sans-serif', textTransform: "none" }}>
+        <Button onClick={onClose} size="small" sx={{ fontFamily: "var(--font-sans)", textTransform: "none" }}>
           Cancel
         </Button>
         <Button
@@ -247,10 +248,10 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
           size="small"
           disabled={isSubmitting}
           sx={{
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "var(--font-sans)",
             textTransform: "none",
             backgroundColor: "var(--primary-color)",
-            "&:hover": { backgroundColor: "var(--primary-dark)" },
+            "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 94%, var(--primary-contrast))" },
           }}
         >
           {isSubmitting ? "Moving..." : "Move"}
@@ -479,7 +480,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   sx={{ 
                     fontSize: "13px", 
                     fontWeight: isActive ? 600 : 500,
-                    fontFamily: '"Outfit", sans-serif'
+                    fontFamily: "var(--font-sans)"
                   }}
                 >
                   {doc.title}
@@ -533,20 +534,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
         left: 0,
         top: 0,
         borderRight: isMobile ? "none" : "1px solid var(--border-color)",
-        backgroundColor: "var(--panel-color)",
-        backdropFilter: isMobile ? "blur(20px)" : "none",
+        backgroundColor: "var(--sidebar-color)",
         boxShadow: "none",
         "@media (max-width:899.95px)": { "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 }, "& .MuiListItemButton-root": { minHeight: 44 } },
       }}
     >
-      <Box component="nav" aria-label="My work" sx={{ p: 1, display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-        {["Recents", "Favorites", "Tasks", "Notifications"].map(label =>
+      <Box component="nav" aria-label="My work" sx={{
+        p: 1, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(112px, 100%), 1fr))", gap: 0.5,
+      }}>
+        {[
+          {label:"Recents", icon:History}, {label:"Favorites", icon:Star},
+          {label:"Tasks", icon:ListChecks}, {label:"Notifications", icon:Bell},
+        ].map(({label, icon: Icon}) =>
           <Button size="small" key={label} href={"/my/" + label.toLowerCase()}
             onClick={e => {
               if (!onOpenQueue || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
               onOpenQueue("/my/" + label.toLowerCase());
-            }} sx={{ textTransform: "none", color: "var(--text-primary)" }}>{label}</Button>)}
+            }} sx={{
+              justifyContent: "flex-start", gap: 1, px: 1, fontWeight: 500,
+              color: "var(--text-primary)", fontSize: "12.5px", minHeight: isMobile ? 44 : 32,
+            }}>
+            <Icon size={15} color="var(--text-secondary)" aria-hidden="true" />{label}
+          </Button>)}
       </Box>
       {/* Active Project Switcher Header */}
       {selectedProjectId === null && activeTeam ? (
@@ -575,6 +585,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               sx={{ 
                 width: 24, 
                 height: 24, 
+                color: activeTeam.id.startsWith("personal_") ? "var(--secondary-contrast)" : "var(--primary-contrast)",
                 bgcolor: activeTeam.logoUrl ? "transparent" : (activeTeam.id.startsWith("personal_") ? "secondary.main" : "primary.main"), 
                 fontSize: "10px", 
                 fontWeight: 700,
@@ -591,7 +602,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: "13px", 
                   fontWeight: 700, 
                   color: "text.primary", 
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   lineHeight: 1.2
                 }}
               >
@@ -604,7 +615,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: "9.5px", 
                   color: "var(--text-secondary)",
                   display: "block",
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   lineHeight: 1.1
                 }}
               >
@@ -658,6 +669,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               sx={{ 
                 width: 24, 
                 height: 24, 
+                color: "var(--secondary-contrast)",
                 bgcolor: activeProject.logoUrl ? "transparent" : "secondary.main", 
                 fontSize: "11px", 
                 fontWeight: 700,
@@ -674,7 +686,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: "13px", 
                   fontWeight: 700, 
                   color: "text.primary", 
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   lineHeight: 1.2
                 }}
               >
@@ -687,7 +699,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: "9.5px", 
                   color: "var(--text-secondary)",
                   display: "block",
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   lineHeight: 1.1
                 }}
               >
@@ -741,6 +753,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               sx={{ 
                 width: 24, 
                 height: 24, 
+                color: activeTeam.id.startsWith("personal_") ? "var(--secondary-contrast)" : "var(--primary-contrast)",
                 bgcolor: activeTeam.logoUrl ? "transparent" : (activeTeam.id.startsWith("personal_") ? "secondary.main" : "primary.main"), 
                 fontSize: "10px", 
                 fontWeight: 700,
@@ -757,7 +770,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: "13px", 
                   fontWeight: 700, 
                   color: "text.primary", 
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   lineHeight: 1.2
                 }}
               >
@@ -770,7 +783,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   fontSize: "9.5px", 
                   color: "var(--text-secondary)",
                   display: "block",
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   lineHeight: 1.1
                 }}
               >
@@ -800,7 +813,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </Box>
       ) : (
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", mb: 2 }}>
-          <Typography sx={{ fontSize: "13px", fontWeight: 600, color: "text.secondary", fontFamily: '"Outfit", sans-serif' }}>
+          <Typography sx={{ fontSize: "13px", fontWeight: 600, color: "text.secondary", fontFamily: "var(--font-sans)" }}>
             Choose a space
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -835,7 +848,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* -- RECENT -- */}
         {recentSpaces.length > 0 && (
           <>
-            <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
+            <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: "var(--font-sans)", textTransform: "uppercase" }}>
               RECENT
             </Typography>
             {recentSpaces.map((space) => {
@@ -864,7 +877,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     px: 2,
                     fontSize: "12px",
                     fontWeight: isSelected ? 600 : 500,
-                    fontFamily: '"Outfit", sans-serif',
+                    fontFamily: "var(--font-sans)",
                     color: isSelected ? "var(--primary-text-color)" : "text.primary",
                     display: "flex",
                     alignItems: "center",
@@ -879,7 +892,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     ) : (
                       <Briefcase size={12} style={{ color: isSelected ? "var(--primary-text-color)" : "inherit" }} />
                     )}
-                    <Typography sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif', fontWeight: isSelected ? 600 : 500 }} noWrap>
+                    <Typography sx={{ fontSize: "12px", fontFamily: "var(--font-sans)", fontWeight: isSelected ? 600 : 500 }} noWrap>
                       {space.name}
                     </Typography>
                   </Box>
@@ -892,7 +905,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* -- Teams -- */}
-        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
+        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: "var(--font-sans)", textTransform: "uppercase" }}>
           Teams
         </Typography>
         {teams.filter(t => !t.id.startsWith("personal_")).map((t) => {
@@ -914,7 +927,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   px: 2,
                   fontSize: "12.5px",
                   fontWeight: isTeamSelected ? 600 : 500,
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   color: isTeamSelected ? "var(--primary-text-color)" : "text.primary",
                   display: "flex",
                   alignItems: "center",
@@ -923,7 +936,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <Users size={12} style={{ color: isTeamSelected ? "var(--primary-text-color)" : "inherit" }} />
-                  <Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif', fontWeight: isTeamSelected ? 700 : 600 }} noWrap>
+                  <Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)", fontWeight: isTeamSelected ? 700 : 600 }} noWrap>
                     {t.name}
                   </Typography>
                 </Box>
@@ -947,7 +960,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       pr: 2,
                       fontSize: "12px",
                       fontWeight: isProjectSelected ? 600 : 500,
-                      fontFamily: '"Outfit", sans-serif',
+                      fontFamily: "var(--font-sans)",
                       color: isProjectSelected ? "var(--primary-text-color)" : "text.secondary",
                       display: "flex",
                       alignItems: "center",
@@ -956,7 +969,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                       <Briefcase size={10} style={{ color: isProjectSelected ? "var(--primary-text-color)" : "inherit" }} />
-                      <Typography sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif', fontWeight: isProjectSelected ? 600 : 500 }} noWrap>
+                      <Typography sx={{ fontSize: "12px", fontFamily: "var(--font-sans)", fontWeight: isProjectSelected ? 600 : 500 }} noWrap>
                         {p.name}
                       </Typography>
                     </Box>
@@ -970,7 +983,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <Divider sx={{ my: 0.5 }} />
 
         {/* -- Personal -- */}
-        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: '"Outfit", sans-serif', textTransform: "uppercase" }}>
+        <Typography variant="caption" sx={{ px: 2, py: 0.75, display: "block", color: "var(--text-secondary)", fontWeight: 700, fontSize: "9px", fontFamily: "var(--font-sans)", textTransform: "uppercase" }}>
           Personal
         </Typography>
         {(() => {
@@ -987,7 +1000,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 px: 2,
                 fontSize: "12.5px",
                 fontWeight: isPersonalSelected ? 600 : 500,
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "var(--font-sans)",
                 color: isPersonalSelected ? "var(--primary-text-color)" : "text.primary",
                 display: "flex",
                 alignItems: "center",
@@ -996,7 +1009,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <User size={12} style={{ color: isPersonalSelected ? "var(--primary-text-color)" : "inherit" }} />
-                <Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif', fontWeight: isPersonalSelected ? 700 : 600 }} noWrap>
+                <Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)", fontWeight: isPersonalSelected ? 700 : 600 }} noWrap>
                   Personal Space
                 </Typography>
               </Box>
@@ -1016,14 +1029,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             py: 0.75,
             px: 2,
             fontSize: "12.5px",
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "var(--font-sans)",
             color: "text.primary",
           }}
         >
           <ListItemIcon sx={{ minWidth: 24 }}>
             <Plus size={12} />
           </ListItemIcon>
-          <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif' }}>Create Team or Project</Typography>} />
+          <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)" }}>Create Team or Project</Typography>} />
         </MenuItem>
 
         {/* Settings options contextually */}
@@ -1040,13 +1053,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               py: 0.75,
               px: 2,
               fontSize: "12.5px",
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
             }}
           >
             <ListItemIcon sx={{ minWidth: 24 }}>
               <Settings size={12} />
             </ListItemIcon>
-            <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif' }}>Team Settings</Typography>} />
+            <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)" }}>Team Settings</Typography>} />
           </MenuItem>
         )}
 
@@ -1064,13 +1077,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               py: 0.75,
               px: 2,
               fontSize: "12.5px",
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
             }}
           >
             <ListItemIcon sx={{ minWidth: 24 }}>
               <Settings size={12} />
             </ListItemIcon>
-            <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif' }}>Project Settings</Typography>} />
+            <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)" }}>Project Settings</Typography>} />
           </MenuItem>
         )}
 
@@ -1084,13 +1097,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               py: 0.75,
               px: 2,
               fontSize: "12.5px",
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
             }}
           >
             <ListItemIcon sx={{ minWidth: 24 }}>
               <Settings size={12} />
             </ListItemIcon>
-            <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif' }}>Personal Settings</Typography>} />
+            <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)" }}>Personal Settings</Typography>} />
           </MenuItem>
         )}
         <MenuItem
@@ -1115,13 +1128,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             py: 0.75,
             px: 2,
             fontSize: "12.5px",
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "var(--font-sans)",
           }}
         >
           <ListItemIcon sx={{ minWidth: 24 }}>
             <Image size={12} />
           </ListItemIcon>
-          <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif' }}>Image Library</Typography>} />
+          <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)" }}>Image Library</Typography>} />
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -1145,13 +1158,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             py: 0.75,
             px: 2,
             fontSize: "12.5px",
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "var(--font-sans)",
           }}
         >
           <ListItemIcon sx={{ minWidth: 24 }}>
             <Grid size={12} />
           </ListItemIcon>
-          <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: '"Outfit", sans-serif' }}>Template Library</Typography>} />
+          <ListItemText primary={<Typography sx={{ fontSize: "12.5px", fontFamily: "var(--font-sans)" }}>Template Library</Typography>} />
         </MenuItem>
       </Menu>
 
@@ -1176,7 +1189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             textTransform: "none", 
             fontWeight: 600,
             fontSize: "13px",
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "var(--font-sans)",
             color: "var(--primary-text-color)",
             p: 0,
             minWidth: "auto",
@@ -1234,10 +1247,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             handleCloseTemplates();
             setImportDialogOpen(true);
           }}
-          sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}
+          sx={{ fontSize: "12px", fontFamily: "var(--font-sans)" }}
         >
           <ListItemIcon sx={{ minWidth: 24 }}><FileUp size={12} /></ListItemIcon>
-          <ListItemText primary={<Typography sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Import Hierarchy</Typography>} />
+          <ListItemText primary={<Typography sx={{ fontSize: "12px", fontFamily: "var(--font-sans)" }}>Import Hierarchy</Typography>} />
         </MenuItem>
 
         <MenuItem
@@ -1272,18 +1285,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             };
             input.click();
           }}
-          sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}
+          sx={{ fontSize: "12px", fontFamily: "var(--font-sans)" }}
         >
           <ListItemIcon sx={{ minWidth: 24 }}><FileText size={12} /></ListItemIcon>
-          <ListItemText primary={<Typography sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Import Markdown File</Typography>} />
+          <ListItemText primary={<Typography sx={{ fontSize: "12px", fontFamily: "var(--font-sans)" }}>Import Markdown File</Typography>} />
         </MenuItem>
 
         <MenuItem onClick={() => {
           handleCloseTemplates();
           onAddDoc(undefined, false);
-        }} sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>
+        }} sx={{ fontSize: "12px", fontFamily: "var(--font-sans)" }}>
           <ListItemIcon sx={{ minWidth: 24 }}><Grid size={12} /></ListItemIcon>
-          <ListItemText primary={<Typography sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif' }}>Open Template Gallery</Typography>} />
+          <ListItemText primary={<Typography sx={{ fontSize: "12px", fontFamily: "var(--font-sans)" }}>Open Template Gallery</Typography>} />
         </MenuItem>
       </Menu>
 
@@ -1318,13 +1331,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <List component="div" disablePadding sx={{ display: "flex", flexDirection: "column", gap: 0 }}>
           {retryTree && <Box role="alert" sx={{ px: 2 }}>Could not refresh pages. <Button onClick={retryTree}>Retry</Button></Box>}
           {loadingTree ? "Loading pages…" : retryTree && !documents.length ? null : !selectedTeamId ? (
-            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: "var(--font-sans)" }}>
               Select a space to load pages.
             </Typography>
           ) : documents.length > 0 ? (
             renderDocTree(documents)
           ) : (
-            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: "var(--font-sans)" }}>
               No documents. Click 'Create' to start.
             </Typography>
           )}
@@ -1361,7 +1374,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </ListItemIcon>
             <ListItemText
               primary={
-                <Typography sx={{ fontSize: "13px", fontWeight: 600, fontFamily: '"Outfit", sans-serif' }}>
+                <Typography sx={{ fontSize: "13px", fontWeight: 600, fontFamily: "var(--font-sans)" }}>
                   Trash Bin
                 </Typography>
               }
@@ -1390,7 +1403,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </ListItemIcon>
           <ListItemText
             primary={
-              <Typography sx={{ fontSize: "13px", fontWeight: 600, fontFamily: '"Outfit", sans-serif' }}>
+              <Typography sx={{ fontSize: "13px", fontWeight: 600, fontFamily: "var(--font-sans)" }}>
                 My Mentions
               </Typography>
             }

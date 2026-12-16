@@ -25,7 +25,7 @@
 - features: **Project Portal** (`ref-user_guide-project_portal`)
 - features: **Find a page** (`ref-user_guide-search`)
 - features: **Using Kollab on a phone** (`ref-user_guide-mobile`)
-- features: **Aesthetic Themes** (`ref-user_guide-theming`)
+- features: **Settings and themes** (`ref-user_guide-theming`)
 - features: **Page Settings & Custom URLs** (`ref-user_guide-page_settings`)
 - features: **User Guide: Trash Bin & Page Hierarchy Indexes** (`ref-user_guide-trash_and_indexing`)
 - features: **Writing and rich content** (`guides-authoring`)
@@ -50,7 +50,7 @@
 - features: **Backups and restores** (`ref-user_guide-backups_and_restores`)
 - features: **Exchange changes between installations** (`ref-user_guide-synchronization`)
 - features: **GitLab, Confluence, and Jira** (`ref-user_guide-jira_confluence_integrations`)
-- features: **User Guide: Confluence Space Migration Wizard** (`ref-user_guide-confluence_import_guide`)
+- features: **Import a Confluence space** (`ref-user_guide-confluence_import_guide`)
 - technical: **Application architecture** (`design-core`)
 - technical: **Technical Design: Editor Canvas, Collaboration, & Presence** (`ref-design-02_editor_core`)
 - technical: **Technical Design: Macros, Plugins, and Integrations** (`ref-design-03_macros_and_plugins`)
@@ -71,60 +71,120 @@
 - technical: **Responsive authoring** (`ref-design-responsive_authoring`)
 - technical: **Administration Settings Navigation and Local Users** (`ref-design-28_admin_settings_navigation`)
 - technical: **Production readiness hardening** (`ref-design-production_readiness`)
+- features: **Macro Showcase** (`macro-showcase`)
+- features: **Callout Panel** (`macro-calloutPanel`)
+- features: **Status Badge** (`macro-inlineStatus`)
+- features: **Status Indicator** (`macro-status-badge`)
+- features: **Date Pill** (`macro-inlineDate`)
+- features: **Task List** (`macro-taskList`)
+- features: **Expandable Box** (`macro-details`)
+- features: **No Format Panel** (`macro-noFormatPanel`)
+- features: **Code Block** (`macro-codeBlock`)
+- features: **Markdown Import** (`macro-markdown-paste`)
+- features: **Hero / Banner** (`macro-hero`)
+- features: **Cards Grid** (`macro-cardsGrid`)
+- features: **Tabs** (`macro-tabsContainer`)
+- features: **Columns** (`macro-layoutSection`)
+- features: **Button link** (`macro-aura-action`)
+- features: **Insert Image** (`macro-customImage`)
+- features: **Table of Contents** (`macro-tableOfContents`)
+- features: **Children Display** (`macro-children-display`)
+- features: **Page Index** (`macro-page-index`)
+- features: **Tag summary** (`macro-popular-labels`)
+- features: **Excerpt Area** (`macro-excerpt`)
+- features: **Excerpt Include** (`macro-excerpt-include`)
+- features: **Page Properties** (`macro-page-properties`)
+- features: **Properties Report** (`macro-page-properties-report`)
+- features: **Attachments List** (`macro-attachments-list`)
+- features: **File Preview** (`macro-single-attachment`)
+- features: **Table** (`macro-table`)
+- features: **Live Table Report** (`macro-table-report`)
+- features: **Spreadsheet** (`macro-workbook`)
+- features: **Chart** (`macro-chart-analytics`)
+- features: **Roadmap Planner** (`macro-roadmap-planner`)
+- features: **Team Calendar** (`macro-team-calendars`)
+- features: **Progress** (`macro-progress`)
+- features: **Countdown** (`macro-countdown`)
+- features: **Poll** (`macro-poll`)
+- features: **Survey** (`macro-survey`)
+- features: **Form and approvals** (`macro-form`)
+- features: **Content Review** (`macro-content-review`)
+- features: **Mention** (`macro-mention`)
+- features: **Mentions List** (`macro-mentions-list`)
+- features: **Mermaid Diagram** (`macro-mermaid`)
+- features: **Draw.io Diagram** (`macro-drawio`)
+- features: **Gliffy diagram** (`macro-gliffy`)
+- features: **Excalidraw Diagram** (`macro-excalidraw`)
+- features: **Jira / GitLab Issue** (`macro-jira-gitlab-issue`)
+- features: **GitLab Issue List** (`macro-gitlab-issue-list`)
+- features: **Jira Assets** (`macro-assets`)
+- features: **AI Content** (`macro-ai-content`)
 
 ## Editor coverage
 
 | Node or macro | Instances |
 | --- | ---: |
-| bulletList | 134 |
-| calloutPanel | 63 |
-| cardItem | 3 |
-| cardsGrid | 1 |
-| codeBlock | 35 |
-| customImage | 1 |
-| details | 5 |
-| detailsContent | 5 |
-| detailsSummary | 5 |
-| doc | 71 |
-| excerpt | 2 |
-| heading | 425 |
-| horizontalRule | 88 |
-| inlineDate | 2 |
-| inlineStatus | 1 |
-| layoutColumn | 2 |
-| layoutSection | 1 |
-| listItem | 777 |
-| macro:ai-content | 1 |
-| macro:attachments-list | 1 |
-| macro:chart-analytics | 1 |
-| macro:children-display | 10 |
-| macro:content-review | 1 |
-| macro:drawio | 1 |
-| macro:excalidraw | 1 |
-| macro:excerpt-include | 2 |
-| macro:gitlab-issue-list | 1 |
-| macro:hero | 1 |
-| macro:markdown-paste | 1 |
-| macro:mentions-list | 1 |
-| macro:mermaid | 21 |
-| macro:page-index | 1 |
-| macro:page-properties | 71 |
-| macro:page-properties-report | 1 |
-| macro:popular-labels | 1 |
-| macro:roadmap-planner | 1 |
-| macro:single-attachment | 1 |
-| macro:team-calendars | 1 |
-| mention | 1 |
-| noFormatPanel | 1 |
-| orderedList | 96 |
-| paragraph | 1731 |
-| tabItem | 3 |
-| table | 13 |
-| tableCell | 228 |
-| tableHeader | 36 |
-| tableOfContents | 1 |
-| tableRow | 94 |
-| tabsContainer | 1 |
-| taskItem | 29 |
-| taskList | 7 |
-| text | 5107 |
+| bulletList | 141 |
+| calloutPanel | 68 |
+| cardItem | 6 |
+| cardsGrid | 2 |
+| codeBlock | 36 |
+| customImage | 2 |
+| details | 10 |
+| detailsContent | 10 |
+| detailsSummary | 10 |
+| doc | 119 |
+| excerpt | 4 |
+| heading | 641 |
+| horizontalRule | 86 |
+| inlineDate | 3 |
+| inlineStatus | 3 |
+| layoutColumn | 11 |
+| layoutSection | 5 |
+| listItem | 812 |
+| macro:ai-content | 2 |
+| macro:assets | 1 |
+| macro:attachments-list | 2 |
+| macro:aura-action | 49 |
+| macro:chart-analytics | 3 |
+| macro:children-display | 12 |
+| macro:content-review | 2 |
+| macro:countdown | 1 |
+| macro:drawio | 2 |
+| macro:excalidraw | 2 |
+| macro:excerpt-include | 3 |
+| macro:form | 1 |
+| macro:gitlab-issue-list | 2 |
+| macro:gliffy | 2 |
+| macro:hero | 2 |
+| macro:jira-gitlab-issue | 1 |
+| macro:markdown-paste | 2 |
+| macro:mentions-list | 2 |
+| macro:mermaid | 22 |
+| macro:page-index | 2 |
+| macro:page-properties | 72 |
+| macro:page-properties-report | 2 |
+| macro:poll | 1 |
+| macro:popular-labels | 2 |
+| macro:progress | 1 |
+| macro:roadmap-planner | 2 |
+| macro:single-attachment | 2 |
+| macro:status-badge | 1 |
+| macro:survey | 1 |
+| macro:table-report | 1 |
+| macro:team-calendars | 2 |
+| macro:workbook | 1 |
+| mention | 2 |
+| noFormatPanel | 2 |
+| orderedList | 93 |
+| paragraph | 2130 |
+| tabItem | 8 |
+| table | 17 |
+| tableCell | 278 |
+| tableHeader | 46 |
+| tableOfContents | 2 |
+| tableRow | 119 |
+| tabsContainer | 3 |
+| taskItem | 32 |
+| taskList | 8 |
+| text | 6412 |

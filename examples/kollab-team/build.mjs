@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Deterministic content generation; no server, account, or network access.
+import { showcase } from './showcase.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -56,9 +57,19 @@ for(const group of catalog.referenceGroups) {
   add(group.key,group.project,`${group.project}-home`,`# ${group.title}\n\nThis chapter collects the maintained repository references for ${group.title.toLowerCase()}. Open a child page for focused instructions and design details.\n\n\`\`\`kollab\n${JSON.stringify(macro('children-display',{depth:'all',displayType:'titles',sortBy:'title'}))}\n\`\`\``,null,[group.project,'reference']);
   for(const source of group.files) {
     const key=`ref-${source.replace(/\.md$/,'').replaceAll('/','-')}`;
-    add(key,group.project,group.key,read(source),source,[group.project,'reference',group.key.split('-').at(-1)]);
+    const content = source === 'user_guide/editor_macros.md'
+      ? read(source) + '\n\n' + read('user_guide/workspace_blocks.md').replace(/^# /, '## ')
+      : read(source);
+    add(key,group.project,group.key,content,source,[group.project,'reference',group.key.split('-').at(-1)]);
   }
 }
+const showcaseSource = 'examples/kollab-team/showcase.mjs';
+read(showcaseSource);
+read('frontend/src/components/workspace/workshop.json');
+for (const {key,parent,markdown} of showcase(id)) {
+  add(key,'features',parent,markdown,showcaseSource,['handbook','features','macro-showcase']);
+}
+sourceMap.set('user_guide/workspace_blocks.md', sourceMap.get('user_guide/editor_macros.md'));
 const byKey=new Map(pages.map(x=>[x.key,x]));
 function url(key) {
   const page=byKey.get(key); if(!page)throw Error(`Unknown page: ${key}`);
@@ -66,6 +77,9 @@ function url(key) {
   return `${base}${page.project?`/p/${id(`project:${page.project}`)}`:''}/docs/${id(`page:${key}`)}`;
 }
 const assetDefs=[
+ {key:'preview-cover',source:'assets/course-cover.png',name:'Workshop cover.png',mime:'image/png',page:'macro-single-attachment'},
+ {key:'list-cover',source:'assets/course-cover.png',name:'Course cover.png',mime:'image/png',page:'macro-attachments-list'},
+ {key:'list-guide',source:'generated/instructor-guide.md',name:'Instructor guide.md',mime:'text/markdown',page:'macro-attachments-list'},
  {key:'cover',source:'assets/course-cover.png',name:'Course cover.png',mime:'image/png',page:'training-materials'},
  {key:'pptx',source:'assets/Kollab Capabilities.pptx',name:'Kollab Capabilities.pptx',mime:'application/vnd.openxmlformats-officedocument.presentationml.presentation',page:'training-materials'},
  {key:'instructor',source:'generated/instructor-guide.md',name:'Instructor guide.md',mime:'text/markdown',page:'training-materials'},
@@ -154,10 +168,12 @@ for(const page of pages){
   if(nodes[0]?.type==='heading')nodes.shift(); // The editor header already displays the title.
   const area=page.project==='technical'?'Engineering':page.project==='training'?'Training':'Product';
   const props=[{key:'Area',value:area,type:'text'},{key:'Audience',value:page.project==='technical'?'Developers and operators':'Authors and reviewers',type:'text'},{key:'Availability',value:page.tags.includes('reference')?'Reference; see section status':'Demonstration',type:'text'}];
-  const prefix=[macro('page-properties',{properties:props})];
+  // Keep each showcase page focused on its own block. Index only visible properties.
+  const isShowcase=page.source===showcaseSource;
+  const prefix=isShowcase ? [] : [macro('page-properties',{properties:props})];
   if(page.source?.startsWith('design/'))prefix.push(callout('Design reference', 'This page follows the repository design document. Some sections retain proposed or historical behavior. Check the curated Architecture walkthrough and current source code before treating a planned capability as available.'));
-  if(page.source==='user_guide/editor_macros.md')prefix.push(callout('Current availability clarification','Draw.io loads its external diagrams.net editor. A design description of an offline canvas does not make that editor launch network-independent. Excalidraw is bundled; Mermaid diagrams are source-driven.','info'));
-  const doc={type:'doc',content:[...prefix,...nodes,p(`Source: ${page.source??'examples/kollab-team/catalog.json'}`)]};
+  if(page.source==='user_guide/editor_macros.md')prefix.push(callout('Current availability clarification','Draw.io supports local file review. Opening its optional hosted editor sends the drawing to diagrams.net. Excalidraw is bundled and Mermaid diagrams are source-driven.','info'));
+  const doc={type:'doc',content:isShowcase ? nodes : [...prefix,...nodes,p(`Source: ${page.source??'examples/kollab-team/catalog.json'}`)]};
   walk(doc,n=>{
     const kind=n.type==='macroBlock'?`macro:${n.attrs.type}`:n.type;
     counts[kind]=(counts[kind]??0)+1;(macroPages[kind]??=new Set()).add(page.key);
@@ -167,7 +183,7 @@ for(const page of pages){
   const docID=id(`page:${page.key}`);
   tables.documents.push({id:docID,title:page.title,content:JSON.stringify(doc),team_id:id('team:kollab'),project_id:page.project?id(`project:${page.project}`):null,parent_id:page.parent?id(`page:${page.parent}`):null,created_at:stamp,updated_at:stamp,created_by:userID,updated_by:userID,slug:`kollab-handbook-${page.key}`,classification:'internal',inheritance_broken:false});
   tables.document_versions.push({id:id(`version:${page.key}`),document_id:docID,content:JSON.stringify(doc),version_number:1,created_by:userID,change_summary:'Training baseline',created_at:stamp});
-  for(const prop of props)tables.document_properties.push({document_id:docID,property_key:prop.key,property_value:prop.value,value_type:prop.type,updated_at:stamp});
+  for(const prop of doc.content.flatMap(n=>n.type==='macroBlock' && n.attrs.type==='page-properties' ? n.attrs.config.properties : []))tables.document_properties.push({document_id:docID,property_key:prop.key,property_value:prop.value,value_type:prop.type,updated_at:stamp});
   tables.document_reviews.push({document_id:docID,review_status:page.key==='collaboration-demo'?'in_review':'draft',next_review_at:null,updated_by:userID,updated_at:stamp});
   for(const tag of page.tags){const tagID=id(`tag:${tag}`);if(!tables.tags.some(x=>x.id===tagID))tables.tags.push({id:tagID,name:tag,description:'Kollab handbook category',color:'var(--primary-color)',created_at:stamp});tables.document_tags.push({document_id:docID,tag_id:tagID});}
 }

@@ -121,7 +121,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   fontFamily: '"Outfit", sans-serif',
                   fontWeight: 600,
                   backgroundColor: "var(--primary-color, #8b5cf6)",
-                  color: "#fff",
+                  color: "var(--primary-contrast, white)",
                   px: 3,
                   py: 1,
                   borderRadius: "8px",

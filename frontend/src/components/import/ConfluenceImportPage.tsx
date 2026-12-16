@@ -1,3 +1,5 @@
+import { CompareImport } from "./CompareImport";
+import { ConversionResults } from "./ConversionResults";
 import React, { useEffect, useState } from 'react';
 import {
   fetchProjects,
@@ -20,6 +22,7 @@ export const ConfluenceImportPage: React.FC = () => {
   const [targetTeamId, setTargetTeamId] = useState('');
   const [targetProjectId, setTargetProjectId] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [prior,setPrior]=useState<string|undefined>();
   const [progress, setProgress] = useState(0);
   const [preflight, setPreflight] = useState<ConfluencePreflightReport | null>(null);
   const [importReport, setImportReport] = useState<ConfluenceMigrationSummary | null>(null);
@@ -45,6 +48,7 @@ export const ConfluenceImportPage: React.FC = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
+      setPrior(undefined);
       setSelectedFile(e.target.files[0]);
       setPreflight(null);
       setImportReport(null);
@@ -76,7 +80,7 @@ export const ConfluenceImportPage: React.FC = () => {
     setProgress(20);
     setError(null);
     try {
-      const report = await importConfluenceArchive(selectedFile, targetTeamId, targetProjectId);
+      const report = await importConfluenceArchive(selectedFile, targetTeamId, targetProjectId,prior);
       setImportReport(report);
       setProgress(100);
       setStep(4);
@@ -102,7 +106,7 @@ export const ConfluenceImportPage: React.FC = () => {
       <div style={{ marginBottom: '32px', textAlign: 'center' }}>
         <h1 style={{ margin: 0, fontSize: '32px', fontWeight: 700 }}>Confluence Space Migration Wizard</h1>
         <p style={{ margin: '8px 0 0 0', color: 'var(--text-secondary)' }}>
-          Seamlessly import Confluence space backup archives (.zip) into Kollab with complete page tree hierarchies, macros, attachments, and AI search vector indexing.
+          Preview a space archive before importing. Use a restricted destination and retain the original export. Source permissions are not copied.
         </p>
       </div>
 
@@ -153,12 +157,12 @@ export const ConfluenceImportPage: React.FC = () => {
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>📦</div>
           <h2 style={{ fontSize: '22px', margin: '0 0 8px 0' }}>Upload Confluence Space Export Archive (.zip)</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '14px' }}>
-            Supports exports from both Confluence Cloud (XHTML storage format) and Confluence Data Center / Server (entities.xml).
+            Choose a ZIP up to 50 MiB with HTML, XHTML or entities.xml and matching page bodies. Verify the inventory before importing.
           </p>
 
           <label style={{
-            backgroundColor: 'var(--primary-color)',
-            color: '#ffffff',
+            backgroundColor: 'color-mix(in srgb, var(--primary-color) 18%, var(--panel-color))',
+            color: 'var(--text-primary)',
             padding: '12px 24px',
             borderRadius: 'var(--border-radius-button, 6px)',
             cursor: 'pointer',
@@ -205,7 +209,7 @@ export const ConfluenceImportPage: React.FC = () => {
             <select
               value={targetTeamId}
               onChange={(e) => setTargetTeamId(e.target.value)}
-              style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', color: 'var(--text-primary)' }}
+              style={{ width: '100%', padding: '10px', borderRadius: 'var(--border-radius-button)', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', color: 'var(--text-primary)' }}
             >
               {teams.map((team) => <option key={team.id} value={team.id}>{team.name}{team.abbreviation ? ` (${team.abbreviation})` : ''}</option>)}
             </select>
@@ -216,17 +220,17 @@ export const ConfluenceImportPage: React.FC = () => {
             <select
               value={targetProjectId}
               onChange={(e) => setTargetProjectId(e.target.value)}
-              style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', color: 'var(--text-primary)' }}
+              style={{ width: '100%', padding: '10px', borderRadius: 'var(--border-radius-button)', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', color: 'var(--text-primary)' }}
             >
               {projects.map((project) => <option key={project.id} value={project.id}>{project.name}{project.abbreviation ? ` (${project.abbreviation})` : ''}</option>)}
             </select>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <button onClick={() => setStep(1)} style={{ padding: '10px 18px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'transparent', color: 'var(--text-primary)', cursor: 'pointer' }}>
+            <button onClick={() => setStep(1)} style={{ padding: '10px 18px', borderRadius: 'var(--border-radius-button)', border: '1px solid var(--border-color)', backgroundColor: 'transparent', color: 'var(--text-primary)', cursor: 'pointer' }}>
               ← Back
             </button>
-            <button disabled={!targetTeamId || !targetProjectId || hasPreflightErrors} onClick={() => setStep(3)} style={{ backgroundColor: 'var(--secondary-color)', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', padding: '10px 24px', fontWeight: 600, cursor: 'pointer' }}>
+            <button disabled={!targetTeamId || !targetProjectId || hasPreflightErrors} onClick={() => setStep(3)} style={{ backgroundColor: 'var(--secondary-color)', color: 'var(--text-primary)', border: 'none', borderRadius: 'var(--border-radius-button)', padding: '10px 24px', fontWeight: 600, cursor: 'pointer' }}>
               Next: Macro Conversion Options →
             </button>
           </div>
@@ -242,36 +246,19 @@ export const ConfluenceImportPage: React.FC = () => {
           padding: '32px',
           boxShadow: 'var(--shadow-elevation, 0 4px 12px rgba(0,0,0,0.05))',
         }}>
-          <h2 style={{ fontSize: '20px', margin: '0 0 16px 0' }}>Macro & Attachment Conversion Settings</h2>
+          <h2 style={{ fontSize: '20px', margin: '0 0 16px 0' }}>Review conversion and attachments</h2>
 
           {preflight && (
             <div style={{ marginBottom: '24px', padding: '16px', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius-card)', backgroundColor: 'var(--bg-color)' }}>
               <strong>{preflight.totalPages} page(s)</strong> and <strong>{preflight.totalAttachments} attachment file(s)</strong> found in the archive.
-              {preflight.detectedMacros.length > 0 && <div style={{ marginTop: '8px', color: 'var(--text-secondary)', fontSize: '14px' }}>Macros: {preflight.detectedMacros.map((macro) => `${macro.macro} (${macro.count})${macro.supported ? '' : ' — source preserved'}`).join(', ')}</div>}
+              {preflight.detectedMacros.length > 0 && <div style={{ marginTop: '8px', color: 'var(--text-secondary)', fontSize: '14px' }}>Macros: {preflight.detectedMacros.map((macro) => `${macro.macro} (${macro.count})${macro.supported ? '' : ' — review required'}`).join(', ')}</div>}
               {preflight.issues.length > 0 && <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '14px' }}>{preflight.issues.map((issue, index) => <li key={`${issue.code}-${index}`}>{issue.message}</li>)}</ul>}
             </div>
           )}
 
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" defaultChecked />
-              Automatically convert Confluence info/note/warning/tip panels to Kollab Callout blocks
-            </label>
-          </div>
-
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" defaultChecked />
-              Generate HNSW AI search vector embeddings for all imported documents via Ollama
-            </label>
-          </div>
-
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" defaultChecked />
-              Transfer all attached files, images, and embedded media into Kollab attachment storage
-            </label>
-          </div>
+          {preflight && <ConversionResults report={preflight} />}
+          {preflight && <CompareImport pages={preflight.pages} onSelect={setPrior} disabled={isProcessing}/>}
+          <p>Only uniquely matched referenced attachments transfer. Unmapped blocks remain placeholders. PostgreSQL imports retain a restricted copy of the original ZIP.</p>
 
           {isProcessing && (
             <div style={{ marginBottom: '24px' }}>
@@ -279,23 +266,23 @@ export const ConfluenceImportPage: React.FC = () => {
                 Importing space... {progress}%
               </div>
               <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--border-color)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ width: `${progress}%`, height: '100%', backgroundColor: 'var(--primary-color)', transition: 'width 0.3s' }} />
+                <div style={{ width: `${progress}%`, height: '100%', backgroundColor: 'color-mix(in srgb, var(--primary-color) 18%, var(--panel-color))', transition: 'width 0.3s' }} />
               </div>
             </div>
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <button onClick={() => setStep(2)} disabled={isProcessing} style={{ padding: '10px 18px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'transparent', color: 'var(--text-primary)', cursor: 'pointer' }}>
+            <button onClick={() => {setPrior(undefined);setStep(2)}} disabled={isProcessing} style={{ padding: '10px 18px', borderRadius: 'var(--border-radius-button)', border: '1px solid var(--border-color)', backgroundColor: 'transparent', color: 'var(--text-primary)', cursor: 'pointer' }}>
               ← Back
             </button>
             <button
               onClick={handleRunMigration}
-              disabled={isProcessing || hasPreflightErrors || !targetTeamId || !targetProjectId}
+              disabled={prior==="" || isProcessing || hasPreflightErrors || !targetTeamId || !targetProjectId}
               style={{
-                backgroundColor: 'var(--primary-color)',
-                color: '#ffffff',
+                backgroundColor: 'color-mix(in srgb, var(--primary-color) 18%, var(--panel-color))',
+                color: 'var(--text-primary)',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: 'var(--border-radius-button)',
                 padding: '10px 24px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -317,7 +304,7 @@ export const ConfluenceImportPage: React.FC = () => {
           boxShadow: 'var(--shadow-elevation, 0 4px 12px rgba(0,0,0,0.05))',
         }}>
           <h2 style={{ fontSize: '24px', margin: '0 0 8px 0', color: 'var(--accent-color)' }}>
-            Confluence Migration Completed
+            Migration results
           </h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
             {importReport.successCount} of {importReport.totalPages} detected page(s) were created. Review the audit log below before treating this migration as complete.
@@ -325,7 +312,7 @@ export const ConfluenceImportPage: React.FC = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '24px' }}>
             <div style={{ padding: '16px', borderRadius: '8px', backgroundColor: 'var(--bg-color)', textAlign: 'center' }}>
-              <div style={{ fontSize: '28px', fontWeight: 700 }}>{importReport.totalPages}</div>
+              <div style={{ fontSize: '28px', fontWeight: 700 }}>{importReport.successCount}</div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Pages Created</div>
             </div>
             <div style={{ padding: '16px', borderRadius: '8px', backgroundColor: 'var(--bg-color)', textAlign: 'center' }}>
@@ -338,6 +325,7 @@ export const ConfluenceImportPage: React.FC = () => {
             </div>
           </div>
 
+          <ConversionResults report={importReport} teamId={targetTeamId} projectId={targetProjectId} />
           {(importReport.warnings.length > 0 || importReport.skippedCount > 0) && (
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ fontSize: '16px', marginBottom: '8px' }}>Migration Audit & Warnings Log</h3>
@@ -353,10 +341,10 @@ export const ConfluenceImportPage: React.FC = () => {
             <button
               onClick={() => { setStep(1); setSelectedFile(null); setPreflight(null); setImportReport(null); setError(null); setProgress(0); }}
               style={{
-                backgroundColor: 'var(--primary-color)',
-                color: '#ffffff',
+                backgroundColor: 'color-mix(in srgb, var(--primary-color) 18%, var(--panel-color))',
+                color: 'var(--text-primary)',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: 'var(--border-radius-button)',
                 padding: '10px 24px',
                 fontWeight: 600,
                 cursor: 'pointer',

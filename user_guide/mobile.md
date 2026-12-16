@@ -18,4 +18,4 @@ Comments open over the page on phones instead of squeezing the editor into a nar
 
 ## Appearance
 
-Light and dark modes work with Default, Workbench, Editorial, and Neobrutalism presets. Form fields stack where needed, and theme choices use compact preview cards. Large data tables can scroll within their own region while navigation and page actions stay within the screen.
+All ten [themes](theming.md) support Light and Dark modes. Form fields stack where needed, and theme choices use compact preview cards. Large data tables can scroll within their own region while navigation and page actions stay within the screen.

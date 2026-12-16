@@ -20,6 +20,7 @@ import (
 
 	"kollab/api/internal/ai"
 	attrepo "kollab/api/internal/attachment"
+	"kollab/api/internal/blocks"
 	commentrepo "kollab/api/internal/comment"
 	docrepo "kollab/api/internal/document"
 	apihttp "kollab/api/internal/http"
@@ -266,6 +267,7 @@ func main() {
 
 	// Start daily system cleanup worker
 	systemService.StartCleanupWorker(ctx, 24*time.Hour)
+	go blocks.NewStore(db).RunSchedules(ctx)
 
 	// Load OIDC config. No hosted-provider defaults are used so a deployment
 	// cannot accidentally authenticate against the wrong tenant.

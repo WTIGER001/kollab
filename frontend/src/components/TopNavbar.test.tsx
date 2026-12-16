@@ -110,6 +110,14 @@ describe('TopNavbar', () => {
     expect(mockOnOpenFavorites).toHaveBeenCalled();
   });
 
+  it('opens personal Settings without admin controls', () => {
+    render(<MemoryRouter><TopNavbar {...defaultProps} onOpenSettings={undefined} /><CurrentRoute /></MemoryRouter>);
+    fireEvent.click(screen.getAllByText('John Doe')[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    expect(screen.getByTestId('current-route')).toHaveTextContent('/personal/_settings');
+    expect(mockOnOpenSettings).not.toHaveBeenCalled();
+  });
+
   it('triggers logout from profile menu', () => {
     renderNavbar();
     

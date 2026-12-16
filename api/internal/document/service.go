@@ -1090,6 +1090,13 @@ func (s *DocumentService) AudienceProperties(ctx context.Context, documentID str
 	return extracted, true, nil
 }
 
+type sourceAccessKey struct{}
+
+// WithExcerptAccess requires source-level access, independent of any destination link.
+func WithExcerptAccess(ctx context.Context, allowed func(string) bool) context.Context {
+	return context.WithValue(ctx, sourceAccessKey{}, allowed)
+}
+
 // InlineReviewedExcerpts replaces excerpt-include macros with the text of the
 // approved source, falling back to the live page when it has never been approved.
 func (s *DocumentService) InlineReviewedExcerpts(ctx context.Context, content string) (string, error) {
@@ -1112,7 +1119,7 @@ func (s *DocumentService) rewriteExcerptIncludes(ctx context.Context, node map[s
 				config, _ := attrs["config"].(map[string]interface{})
 				pageID, _ := config["pageId"].(string)
 				excerptID, _ := config["excerptId"].(string)
-				text := s.reviewedExcerptText(ctx, pageID, excerptID)
+				text := s.reviewedExcerptText(ctx, pageID, excerptID, config["requiredPublication"])
 				if text == "" {
 					text = "The included excerpt is not available."
 				}
@@ -1135,12 +1142,19 @@ func (s *DocumentService) rewriteExcerptIncludes(ctx context.Context, node map[s
 	return node
 }
 
-func (s *DocumentService) reviewedExcerptText(ctx context.Context, pageID string, excerptID string) string {
+func (s *DocumentService) reviewedExcerptText(ctx context.Context, pageID string, excerptID string, required any) string {
 	if pageID == "" {
+		return ""
+	}
+	allowed, restricted := ctx.Value(sourceAccessKey{}).(func(string) bool)
+	if restricted && !allowed(pageID) || !restricted && s.evaluator != nil {
 		return ""
 	}
 	snapshot, ok, err := s.AudienceDocument(ctx, pageID)
 	if err != nil {
+		return ""
+	}
+	if required != nil && (!ok || snapshot.PublishedVersion < 1 || required != float64(snapshot.PublishedVersion)) {
 		return ""
 	}
 	if !ok {
@@ -1155,15 +1169,17 @@ func (s *DocumentService) reviewedExcerptText(ctx context.Context, pageID string
 		return ""
 	}
 	var text string
+	matches := 0
 	var visit func(map[string]interface{})
 	visit = func(node map[string]interface{}) {
-		if text != "" {
+		if matches > 1 || matches == 1 && excerptID == "" {
 			return
 		}
 		if nodeType, _ := node["type"].(string); nodeType == "excerpt" {
 			attrs, _ := node["attrs"].(map[string]interface{})
 			id, _ := attrs["excerptId"].(string)
 			if excerptID == "" || id == excerptID {
+				matches++
 				text = strings.TrimSpace(ExtractTextFromJSON(mustJSON(node)))
 				return
 			}
@@ -1177,7 +1193,10 @@ func (s *DocumentService) reviewedExcerptText(ctx context.Context, pageID string
 		}
 	}
 	visit(root)
-	if text == "" && excerptID == "" {
+	if matches > 1 {
+		return ""
+	}
+	if !restricted && text == "" && excerptID == "" {
 		text = strings.TrimSpace(ExtractTextFromJSON(snapshot.Content))
 	}
 	return text

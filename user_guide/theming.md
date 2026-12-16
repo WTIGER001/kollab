@@ -1,28 +1,36 @@
-# Aesthetic Themes
+# Settings and themes
 
-Kollab supports multiple visual aesthetics to fit your personal or team's workflow style. Rather than just switching between Light and Dark modes, you can change the entire "Theme" of the application—altering fonts, border radius, component styling, and background textures.
+Open your profile menu in the top right and choose **Settings → General**. You can also open **Settings** from Personal Space.
 
-## Available Themes
+## Change your appearance
 
-Currently, Kollab provides four distinct built-in aesthetic themes:
+- Under **Appearance**, select **Light** or **Dark**. The sun or moon button in the top bar changes the same setting.
+- Choose a preview card to apply the theme immediately. A check mark shows your selection. You can also press Tab to focus a card and Enter or Space to choose it.
+- Under **Project Pages**, choose **Compact list** for one page per row or **Grid** for cards. The layout applies to all your projects. You can also switch from the [project portal](project_portal.md).
 
-1. **Default (Glassmorphism)**: The standard Kollab look. Its dark mode uses softer charcoal surfaces instead of near-black panels, brighter blue informational text and icons, stronger indigo primary actions with light labels, brighter navigation/link text, and a higher-contrast editor toolbar for easier reading. It retains translucent glass panels and smooth rounded corners.
-2. **Workbench (Technical)**: A functional, high-contrast theme built for dense information. Features monospace typography (JetBrains Mono), perfectly sharp corners, and neon accents (emerald/sky blue) against a deep black background. 
-3. **Editorial (Refined)**: An elegant, document-focused layout. Uses a serif typeface (Playfair Display) for headings, soft drop shadows, and warm minimalist styling.
-4. **Neobrutalism (Bold)**: A high-impact, unpolished look featuring thick black borders, hard offset drop shadows, and highly saturated colors (hot pinks and vibrant yellows).
+Changes save automatically to your account. Sign in to the same Kollab workspace on another device to use them. If Kollab is already open there, return to the tab or refresh it to pick up the latest changes. If a save fails, check your connection and try the change again.
 
-## How to Evaluate and Switch Themes
+If you previously chose settings only in this browser, choose them once in **Settings** to save them to your account. The theme on the sign-in screen stays local to the browser.
 
-> [!NOTE]  
-> The Theme Selector is currently available as a quick-access tool in the bottom right corner of your workspace.
+## Choose a theme
 
-To switch your theme:
-1. Look for the floating **Palette Button** in the bottom right corner of the Kollab interface.
-2. Click the button to open the **Aesthetic Theme Selector** modal.
-3. You will see a grid of theme cards, each previewing its unique typography, component styling, and color palette.
-4. Click on a card to instantly apply the aesthetic to your workspace.
-5. All themes fully support both **Light** and **Dark** modes. You can toggle your preferred mode from the Top Navigation bar, and the Theme Engine will automatically adjust the colors to match the aesthetic. Button labels, links, toolbar text, and informational icons are adjusted so they stay readable on each theme's page and panels, including Neobrutalism's yellow light background.
+Each preview shows the same overview in your current mode. Switch between Light and Dark to compare the full set. You can change your theme without changing a shared page or anyone else’s view.
 
-Your preset choice persists in this browser. Administrators can configure workspace colors under **Server Settings → Appearance**; these apply to the Default preset. Team-wide theme locking is not provided by this release.
+| Theme | What you’ll see |
+| --- | --- |
+| **Slate** | The workspace default, with cool grey surfaces and muted blue controls. |
+| **Fjord** | Ocean blue panels, cyan accents and rounded corners. |
+| **Editorial** | Warm paper tones with serif headings and body text for long reads. |
+| **Grove** | Soft green panels with forest and olive accents. |
+| **Graphite** | Near-monochrome surfaces with crisp edges and strong contrast. |
+| **Iris** | Muted violet details on a lavender or deep plum background. |
+| **Workbench** | Compact corners, teal controls and monospaced headings. |
+| **Bordeaux** | Wine accents, serif titles and sans-serif body text. |
+| **Cobalt** | Clear blue controls on cool white or navy surfaces. |
+| **Dune** | Sand tones, ochre details and soft shadows. |
 
-If your workspace has a custom palette, its saved colors remain in control. An administrator can adopt the refreshed Default dark appearance from **Server Settings → Appearance** by setting the dark background to `#15171c`, the panel color to `#20232b`, secondary text to `#cbd5e1`, and the primary action color to `#5b5bd6`. That primary color keeps white labels on filled buttons readable.
+If you used **Default**, your selection now appears as **Slate**. **Neobrutalism** is now **Graphite**. Workbench and Editorial keep their names. Your Light or Dark selection stays the same.
+
+## Workspace colors
+
+Administrators can change Slate’s colors in **Server Settings → Appearance → Custom Palette Overrides**. Choose the colors for each mode and select **Save Changes**. Existing custom palettes stay in place, so your Slate preview may look different from the standard colors. The other nine themes use their own colors.

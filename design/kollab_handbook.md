@@ -30,6 +30,22 @@ Ordinary Markdown becomes native Tiptap blocks and marks. A `mermaid` fence beco
 
 The generated `kollab.showcase.content.v1` file is a build input, **not an import payload for a production endpoint**. It contains a closed set of authored table rows, asset source paths, hashes, and page metadata. No credentials, provider connections, or global settings are accepted from this content model.
 
+## Macro Showcase
+
+[showcase.mjs](../examples/kollab-team/showcase.mjs) groups 32 `macroBlock` types and 15 native editor examples. Its `showcase(id)` function emits Markdown and fenced editor JSON. The directory uses the stable key `macro-showcase` beneath `features-home`. Every `macro-<type>` page is a direct child. Categories are headings, so a category change preserves URLs. A collapsed Children Display on the directory demonstrates the populated case for this otherwise flat hierarchy.
+
+[build.mjs](../examples/kollab-team/build.mjs) omits the standard properties header and source footer on showcase pages. It indexes the real Page Properties example under `Workshop room`, which drives the sibling Properties Report. Excerpt Include resolves `id:macro-excerpt` and excerpt `arrival` within Features. The table report targets `tableId=workshop` and the header IDs `track` and `minutes`. The file examples have three dedicated attachment records because lookup is scoped to the active page.
+
+The exported `collections` object contains starter questions only. The page stores a stable `config.blockId` UUID. To initialize the examples in an existing project, resolve the destination document IDs, then use the [collection configuration contract](32_workspace_blocks.md) with the corresponding kind, a fresh request UUID and version zero on each new collection. Never overwrite an existing collection. A scoped ZIP does not carry these records or participants. Each new installation must configure them separately. Editor access governs management and page readers can participate. The generator never contacts external providers.
+
+[showcase.test.ts](../frontend/src/editor/showcase.test.ts) checks the rendered macro branches, grouped workspace types and editor insertions against the dedicated examples. It also verifies navigation in both directions, callout coverage, report input columns, workbook results and Gliffy conversion. Add a matching example when registering another renderer. Update the explicit native list for a new native node.
+
+### Guided navigation
+
+The builder flattens the category keys in display order. It inserts a native `aura-action` in the directory introduction and at the end of each example. The last button returns to the directory. The builder resolves each `page:macro-…` reference into a relative team/project document path in `config.url`. The [transfer planner](../api/internal/transfer/plan.go) remaps this field during import. The page title supplies the visible destination. The examples remain usable without a navigation API or a special sidebar sort order.
+
+[Presentation](../frontend/src/components/workspace/Presentation.tsx) uses React Router’s `Link` for relative and same-origin team document paths with an optional project segment. A normal click changes the active document while keeping the workspace layout and sidebar mounted. External web addresses and views outside the router use ordinary anchors. Internal buttons can request an `arrow-right` or `return` icon. The icon is decorative and the button uses the theme’s primary color and contrasting text. The [handbook tests](../frontend/src/editor/showcase.test.ts) compare the directory lists with the full path through the examples and exclude navigation buttons from macro coverage.
+
 ## Materialized relationships
 
 The builder emits teams, projects, document hierarchy, version checkpoints, page properties, review state, tags, comments, tasks, attachments, image metadata/library membership, and reusable templates. It creates the normalized property index explicitly because inserting document rows does not invoke the document-save service. An assigned task includes a textual `@username` that the current task extractor recognizes, plus a native mention for the inline user control.

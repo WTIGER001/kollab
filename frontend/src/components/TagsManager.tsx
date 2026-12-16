@@ -166,7 +166,7 @@ export const TagsManager: React.FC = () => {
             fontFamily: '"Outfit", sans-serif',
             fontSize: "12px",
             backgroundColor: "var(--primary-color)",
-            color: "#ffffff",
+            color: "var(--primary-contrast)",
             borderRadius: "6px",
             boxShadow: "none",
             "&:hover": {
@@ -439,7 +439,7 @@ export const TagsManager: React.FC = () => {
               fontSize: "12.5px", 
               fontWeight: 600,
               backgroundColor: "var(--primary-color)",
-              color: "#ffffff",
+              color: "var(--primary-contrast)",
               boxShadow: "none",
               "&:hover": {
                 backgroundColor: "var(--primary-dark)",

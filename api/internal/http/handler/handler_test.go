@@ -23,6 +23,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	inmematt "kollab/api/internal/attachment"
+	"kollab/api/internal/blocks"
 	inmemcomment "kollab/api/internal/comment"
 	inmemdoc "kollab/api/internal/document"
 	"kollab/api/internal/domain"
@@ -521,6 +522,135 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	if err := json.Unmarshal(w.Body.Bytes(), &newDoc); err != nil {
 		t.Fatalf("failed to parse new document: %v", err)
 	}
+	t.Run("Assets authorization depends on the configured principal and space", func(t *testing.T) {
+		path := "/api/documents/" + newDoc.ID + "/assets?view=lab&page=1"
+		if _, status := sendReq("GET", path, nil, ""); status != 401 {
+			t.Fatalf("anonymous access: %d", status)
+		}
+		// A malformed origin would return a connector error if the view were selected.
+		for _, view := range []blocks.AssetView{
+			{User: "other", Team: newDoc.TeamID, Project: newDoc.ProjectID, Name: "lab", Token: "private"},
+			{User: regRes.ID, Team: "other", Project: newDoc.ProjectID, Name: "lab", Token: "private"},
+			{User: regRes.ID, Team: newDoc.TeamID, Project: "other", Name: "lab", Token: "private"},
+			{User: regRes.ID, Team: newDoc.TeamID, Project: newDoc.ProjectID, Name: "other", Token: "private"},
+		} {
+			data, _ := json.Marshal([]blocks.AssetView{view})
+			t.Setenv("KOLLAB_ASSET_VIEWS", string(data))
+			res, status := sendReq("GET", path, nil, token)
+			if status != 404 || strings.Contains(res.Body.String(), "private") || !strings.Contains(res.Header().Get("Cache-Control"), "no-store") {
+				t.Fatalf("unexpected grant %d %s", status, res.Body.String())
+			}
+		}
+	})
+	t.Run("Assets discovery lists only unique approved names", func(t *testing.T) {
+		path := "/api/documents/" + newDoc.ID + "/assets?views=1"
+		selected := blocks.AssetView{Name: "lab", Token: "secret", Team: newDoc.TeamID, Project: newDoc.ProjectID, User: regRes.ID}
+		other := selected
+		other.User = "other"
+		other.Name = "hidden"
+		for _, dup := range []bool{false, true} {
+			views := []blocks.AssetView{selected, other}
+			if dup {
+				views = append(views, selected)
+			}
+			data, _ := json.Marshal(views)
+			t.Setenv("KOLLAB_ASSET_VIEWS", string(data))
+			res, status := sendReq("GET", path, nil, token)
+			if dup && status != 503 || !dup && (status != 200 || strings.TrimSpace(res.Body.String()) != `["lab"]`) {
+				t.Fatalf("discovery %d", status)
+			}
+		}
+	})
+	t.Run("Independent poll responses", func(t *testing.T) {
+		path := "/api/documents/" + newDoc.ID + "/blocks/18bb9d83-c93d-4cfb-83bb-5bdedf176ae3"
+		configure := `{"operation":"configure","requestId":"fcad0640-0f5f-472b-98a7-71f3b8484a20","schema":{"kind":"poll","anonymous":true,"title":"Lunch","fields":[{"id":"lunch","label":"Food","kind":"multiple","required":true,"choices":["tea","coffee"]}],"maximum":1}}`
+		if res, status := sendReq("POST", path, []byte(configure), token); status != 200 {
+			t.Fatalf("configure %d %s", status, res.Body.String())
+		}
+		vote := `{"operation":"submit","requestId":"45ef0c46-e089-478b-b709-71301ff4142a","version":1,"values":{"lunch":["tea"]}}`
+		for i := 0; i < 2; i++ {
+			res, status := sendReq("POST", path, []byte(vote), token)
+			if status != 200 || !strings.Contains(res.Body.String(), `"total":1`) {
+				t.Fatalf("vote %d %s", status, res.Body.String())
+			}
+		}
+		if res, status := sendReq("GET", path, nil, token); status != 200 || !strings.Contains(res.Body.String(), `"tea":1`) {
+			t.Fatal("missing result", res.Body.String())
+		}
+		if _, status := sendReq("GET", path, nil, ""); status != 401 {
+			t.Fatal("unauthenticated vote")
+		}
+		if _, status := sendReq("POST", path, []byte(strings.Replace(vote, "45ef0c46", "45ef0c47", 1)), token); status != 400 {
+			t.Fatalf("repeat ballot returned %d", status)
+		}
+		if db != nil {
+			var raw []byte
+			var members int
+			err := db.QueryRow(context.Background(), `SELECT b.state,(SELECT count(*) FROM workspace_eligibility WHERE document_id=b.document_id AND block_id=b.block_id) FROM workspace_blocks b WHERE b.document_id=$1 AND b.block_id=$2`, newDoc.ID, "18bb9d83-c93d-4cfb-83bb-5bdedf176ae3").Scan(&raw, &members)
+			if err != nil || members != 1 || bytes.Contains(raw, []byte(regRes.ID)) {
+				t.Fatalf("eligibility must remain separate, count %d, err %v", members, err)
+			}
+		}
+	})
+	t.Run("Manual rules require the previewed revisions", func(t *testing.T) {
+		path := "/api/documents/" + newDoc.ID + "/blocks/18bb9d83-c93d-4cfb-83bb-5bdedf176ae5"
+		send := func(cmd blocks.Command, status int) blocks.View {
+			t.Helper()
+			body, _ := json.Marshal(cmd)
+			res, got := sendReq("POST", path, body, token)
+			if got != status {
+				t.Fatalf("%s returned %d: %s", cmd.Operation, got, res.Body.String())
+			}
+			var v blocks.View
+			if got == 200 {
+				if err := json.Unmarshal(res.Body.Bytes(), &v); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return v
+		}
+		send(blocks.Command{Operation: "configure", RequestID: "fcad0640-0f5f-472b-98a7-71f3b8484a23", Schema: blocks.Schema{Kind: "form", Title: "Trip", Fields: []blocks.Field{{ID: "name", Label: "Name", Kind: "text"}}, Rules: []blocks.Rule{{Trigger: "manual", Status: "review"}}}}, 200)
+		submit := blocks.Command{Operation: "submit", Version: 1, RequestID: "fcad0640-0f5f-472b-98a7-71f3b8484a24", Values: map[string][]string{"name": {"A"}}}
+		row := send(submit, 200).Records[0]
+		preview := blocks.Command{Operation: "preview", Version: 1}
+		run := blocks.Command{Operation: "run", Version: 1, RequestID: "fcad0640-0f5f-472b-98a7-71f3b8484a25", Targets: send(preview, 200).Preview}
+		if len(run.Targets) != 1 || run.Targets[0].After != "review" {
+			t.Fatal(run.Targets)
+		}
+		submit.ID = row.ID
+		submit.Revision = row.Revision
+		submit.RequestID = "fcad0640-0f5f-472b-98a7-71f3b8484a26"
+		submit.Values["name"] = []string{"B"}
+		send(submit, 200)
+		send(run, 409)
+		run.Targets = send(preview, 200).Preview
+		if send(run, 200).Records[0].Status != "review" {
+			t.Fatal("missing transition")
+		}
+	})
+	t.Run("Scheduled form transitions", func(t *testing.T) {
+		path := "/api/documents/" + newDoc.ID + "/blocks/18bb9d83-c93d-4cfb-83bb-5bdedf176ae4"
+		configure := `{"operation":"configure","requestId":"fcad0640-0f5f-472b-98a7-71f3b8484a21","schema":{"kind":"form","title":"Leave","fields":[{"id":"reason","label":"Reason","kind":"text"}],"rules":[{"trigger":"elapsed","afterHours":1,"status":"review"}]}}`
+		submit := `{"operation":"submit","requestId":"45ef0c46-e089-478b-b709-71301ff4142b","version":1,"values":{"reason":["Holiday"]}}`
+		for _, payload := range []string{configure, submit} {
+			if res, status := sendReq("POST", path, []byte(payload), token); status != 200 {
+				t.Fatalf("%d %s", status, res.Body.String())
+			}
+		}
+		if db == nil {
+			return
+		}
+		store := blocks.NewStore(db)
+		for _, want := range []bool{true, false} {
+			ran, err := store.RunDue(context.Background(), time.Now().Add(2*time.Hour))
+			if ran != want || err != nil {
+				t.Fatal(ran, err)
+			}
+		}
+		if res, status := sendReq("GET", path, nil, token); status != 200 || !strings.Contains(res.Body.String(), `"status":"review"`) {
+			t.Fatal(res.Body.String())
+		}
+	})
 	if newDoc.Title != "New Specifications" || newDoc.ProjectID != "proj_wiki" {
 		t.Errorf("unexpected document contents: %+v", newDoc)
 	}
@@ -1249,8 +1379,8 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	if err := json.Unmarshal(wPref.Body.Bytes(), &prefRes); err != nil {
 		t.Fatalf("failed to decode user preference: %v", err)
 	}
-	if prefRes.ThemeMode != "dark" {
-		t.Errorf("expected default theme mode 'dark', got '%s'", prefRes.ThemeMode)
+	if prefRes.ThemeMode != "dark" || prefRes.ThemePreset != "default" || prefRes.CompactPages {
+		t.Errorf("unexpected default preferences: %+v", prefRes)
 	}
 
 	// G. PUT User Preferences (protected, without token -> 401)
@@ -1269,6 +1399,38 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	_ = json.Unmarshal(wPrefPut.Body.Bytes(), &prefPutRes)
 	if prefPutRes.ThemeMode != "light" {
 		t.Errorf("expected updated theme mode to be 'light', got '%s'", prefPutRes.ThemeMode)
+	}
+
+	for _, preset := range []string{"default", "fjord", "editorial", "grove", "neobrutal", "iris", "workbench", "bordeaux", "cobalt", "dune"} {
+		w, status := sendReq("PUT", "/api/users/preferences", []byte(`{"themePreset":"`+preset+`"}`), token)
+		var got domain.UserPreference
+		if status != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &got) != nil || got.ThemePreset != preset || got.ThemeMode != "light" {
+			t.Fatalf("saving preset %s returned %d: %s", preset, status, w.Body.String())
+		}
+	}
+
+	// Independent devices can update only their changed fields, including an explicit false.
+	for _, payload := range []string{
+		`{"compactPages":true,"themePreset":"workbench"}`,
+		`{"compactPages":false}`,
+		`{"compactPages":true}`,
+		`{"themeMode":"light"}`,
+	} {
+		w, status := sendReq("PUT", "/api/users/preferences", []byte(payload), token)
+		var got domain.UserPreference
+		if status != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &got) != nil ||
+			got.UserID != prefRes.UserID || got.ThemeMode != "light" || got.ThemePreset != "workbench" ||
+			got.CompactPages != (payload != `{"compactPages":false}`) || got.UpdatedAt.IsZero() {
+			t.Fatalf("preference update %s returned %d: %s", payload, status, w.Body.String())
+		}
+	}
+	for _, invalid := range []string{
+		`{}`, `{"themeMode":"blue"}`, `{"themePreset":"other","compactPages":false}`,
+		`{"compactPages":"false"}`, `{"userId":"other","compactPages":false}`,
+	} {
+		if _, status := sendReq("PUT", "/api/users/preferences", []byte(invalid), token); status != http.StatusBadRequest {
+			t.Errorf("invalid preferences %s returned %d", invalid, status)
+		}
 	}
 
 	// I. Verify user privacy boundary checks:
@@ -1307,7 +1469,7 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	}
 	var prefResUser2 domain.UserPreference
 	_ = json.Unmarshal(wPrefUser2.Body.Bytes(), &prefResUser2)
-	if prefResUser2.ThemeMode != "dark" {
+	if prefResUser2.ThemeMode != "dark" || prefResUser2.ThemePreset != "default" || prefResUser2.CompactPages {
 		t.Errorf("expected user 2 preference to remain 'dark', got '%s'", prefResUser2.ThemeMode)
 	}
 
@@ -1321,7 +1483,7 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	wPrefUser1Again, _ := sendReq("GET", "/api/users/preferences", nil, token)
 	var prefResUser1Again domain.UserPreference
 	_ = json.Unmarshal(wPrefUser1Again.Body.Bytes(), &prefResUser1Again)
-	if prefResUser1Again.ThemeMode != "light" {
+	if prefResUser1Again.ThemeMode != "light" || prefResUser1Again.ThemePreset != "workbench" || !prefResUser1Again.CompactPages {
 		t.Errorf("expected user 1 preference to remain isolated as 'light', got '%s'", prefResUser1Again.ThemeMode)
 	}
 
@@ -2042,6 +2204,7 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	// Add Favorite
 	_, _ = sendReq("POST", "/api/documents/"+testDoc.ID+"/favorite", nil, token)
 	runScopeTransferEndpoints(t, router, token, regRes.ID)
+	t.Run("Confluence pilot", func(t *testing.T) { pilotFixture(t, router, token, db != nil) })
 }
 
 func (m *mockSystemRepo) RestoreBackup(ctx context.Context, data map[string]interface{}) error {

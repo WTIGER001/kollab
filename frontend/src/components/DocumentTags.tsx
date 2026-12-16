@@ -95,7 +95,7 @@ export const DocumentTags: React.FC<DocumentTagsProps> = ({ docId, readOnly = fa
         <Typography 
           variant="subtitle2" 
           sx={{ 
-            fontFamily: '"Outfit", sans-serif', 
+            fontFamily: "var(--font-sans)",
             fontWeight: 700, 
             fontSize: "12.5px",
             color: "var(--text-primary)" 
@@ -110,8 +110,8 @@ export const DocumentTags: React.FC<DocumentTagsProps> = ({ docId, readOnly = fa
           <Typography 
             variant="body2" 
             sx={{ 
-              color: "text.disabled", 
-              fontFamily: '"Outfit", sans-serif', 
+              color: "var(--text-secondary)",
+              fontFamily: "var(--font-sans)",
               fontSize: "12.5px",
               fontStyle: "italic" 
             }}
@@ -129,7 +129,7 @@ export const DocumentTags: React.FC<DocumentTagsProps> = ({ docId, readOnly = fa
             sx={{
               fontWeight: 600,
               fontSize: "11px",
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
               backgroundColor: `${tag.color}15`,
               color: tag.color,
               border: "1px solid",
@@ -212,7 +212,7 @@ export const DocumentTags: React.FC<DocumentTagsProps> = ({ docId, readOnly = fa
                   mb: 1,
                   "& .MuiInputBase-root": {
                     fontSize: "12px",
-                    fontFamily: '"Outfit", sans-serif',
+                    fontFamily: "var(--font-sans)",
                   }
                 }}
               />
@@ -234,7 +234,7 @@ export const DocumentTags: React.FC<DocumentTagsProps> = ({ docId, readOnly = fa
                             textTransform: "none",
                             justifyContent: "flex-start",
                             fontSize: "11.5px",
-                            fontFamily: '"Outfit", sans-serif',
+                            fontFamily: "var(--font-sans)",
                             color: "var(--primary-color)"
                           }}
                         >
@@ -243,7 +243,7 @@ export const DocumentTags: React.FC<DocumentTagsProps> = ({ docId, readOnly = fa
                       );
                     }
                     return (
-                      <Typography variant="caption" sx={{ color: "text.disabled", display: "block", p: 1, textAlign: "center", fontStyle: "italic" }}>
+                      <Typography variant="caption" sx={{ color: "var(--text-secondary)",display: "block", p: 1, textAlign: "center", fontStyle: "italic" }}>
                         No tags available
                       </Typography>
                     );

@@ -1,0 +1,49 @@
+{
+  "schema": {
+    "kind": "poll",
+    "title": "Studio preference",
+    "maximum": 1,
+    "anonymous": true,
+    "fields": [
+      {
+        "id": "room",
+        "label": "Studio",
+        "kind": "multiple",
+        "choices": [
+          "East",
+          "West"
+        ],
+        "required": true
+      }
+    ]
+  },
+  "records": [
+    {
+      "id": "0",
+      "status": "approved",
+      "values": {
+        "room": [
+          "East"
+        ]
+      }
+    },
+    {
+      "id": "1",
+      "status": "approved",
+      "values": {
+        "room": [
+          "East"
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "status": "approved",
+      "values": {
+        "room": [
+          "West"
+        ]
+      }
+    }
+  ]
+}

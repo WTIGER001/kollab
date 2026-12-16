@@ -20,6 +20,7 @@ services:
       SYNC_SIGNING_KEY: ${SYNC_SIGNING_KEY:-}
       # Local accounts are the active authentication path for this deployment.
       AUTH_MODE: local
+      KOLLAB_ASSET_VIEWS: ${KOLLAB_ASSET_VIEWS:-[]}
       PORT: 8080
       OFFICE_CONVERTER_URL: http://media-preview:8082/api/v1/preview
     volumes:

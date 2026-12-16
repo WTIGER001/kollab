@@ -11,6 +11,12 @@ This document details the architectural implementation of the Project Portal vie
 
 The shell, document view and project portal use the same `useDocuments(project.id, team.id)` query. The portal filters out the root document and deleted pages. It maintains a separate error state with Retry. See [routing and refresh](30_page_integrity.md).
 
+## Project Pages layout
+
+`ProjectPortal` reads `compactPages` and calls `setCompactPages` in `useAppStore`. Settings uses the same action. The authenticated preference is account-wide and independent of the document query. See [account preference synchronization](13_theming_and_design_system.md).
+
+The project setup card retains the separate browser flag `kollab:onboarding-dismissed:{projectId}`. If browser storage is blocked, dismissing the card still works for this visit.
+
 ## Theme Engine Compatibility
 
 The Project Portal rigorously conforms to the Kollab dynamic Theme Engine:

@@ -26,21 +26,34 @@ type WorkspaceTheme struct {
 }
 
 type UserPreference struct {
-	UserID    string    `json:"userId"`
-	ThemeMode string    `json:"themeMode"` // "light" | "dark"
-	UpdatedAt time.Time `json:"updatedAt"`
+	UserID       string    `json:"userId"`
+	ThemeMode    string    `json:"themeMode"` // "light" | "dark"
+	ThemePreset  string    `json:"themePreset"`
+	CompactPages bool      `json:"compactPages"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+// UserPreferenceUpdate distinguishes omitted fields from explicit values, including false.
+type UserPreferenceUpdate struct {
+	ThemeMode    *string `json:"themeMode"`
+	ThemePreset  *string `json:"themePreset"`
+	CompactPages *bool   `json:"compactPages"`
+}
+
+func DefaultUserPreference(userID string) UserPreference {
+	return UserPreference{UserID: userID, ThemeMode: "dark", ThemePreset: "default"}
 }
 
 type ThemeRepository interface {
 	GetDefaultTheme(ctx context.Context) (*WorkspaceTheme, error)
 	SaveTheme(ctx context.Context, theme *WorkspaceTheme) error
 	GetUserPreference(ctx context.Context, userID string) (*UserPreference, error)
-	SaveUserPreference(ctx context.Context, pref *UserPreference) error
+	SaveUserPreference(ctx context.Context, userID string, update UserPreferenceUpdate) (*UserPreference, error)
 }
 
 type ThemeService interface {
 	GetDefaultTheme(ctx context.Context) (*WorkspaceTheme, error)
 	UpdateTheme(ctx context.Context, theme *WorkspaceTheme) error
 	GetUserPreference(ctx context.Context, userID string) (*UserPreference, error)
-	UpdateUserPreference(ctx context.Context, userID string, themeMode string) (*UserPreference, error)
+	UpdateUserPreference(ctx context.Context, userID string, update UserPreferenceUpdate) (*UserPreference, error)
 }

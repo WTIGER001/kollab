@@ -1,29 +1,34 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-  --font-sans: "Outfit", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-headings: var(--font-sans);
+  --font-document: var(--font-sans);
+  --scrollbar-thumb: color-mix(in srgb, var(--text-secondary) 40%, transparent);
+  --scrollbar-thumb-hover: var(--text-secondary);
   --font-mono: "JetBrains Mono", monospace;
   
   /* Core Base Colors */
-  --bg-dark: #15171c;
-  --panel-dark: #20232b;
-  --panel-light: #2a2e38;
+  --bg-dark: var(--bg-color);
+  --panel-dark: var(--panel-color);
+  --panel-light: var(--panel-color);
   
   /* Accents */
-  --accent-purple: #818cf8;
-  --accent-purple-hover: #a5b4fc;
+  --primary-dark: color-mix(in srgb, var(--primary-color) 96%, var(--primary-contrast));
+  --accent-purple: var(--primary-color);
+  --accent-purple-hover: var(--primary-text-color);
   --accent-blue: #2563eb;
   --accent-pink: #ec4899;
   
   /* Borders */
-  --border-dark: rgba(255, 255, 255, 0.08);
-  --border-light: rgba(255, 255, 255, 0.12);
-  --border-glow: rgba(129, 140, 248, 0.15);
+  --border-dark: var(--border-color);
+  --border-light: var(--border-color);
+  --border-glow: color-mix(in srgb, var(--primary-color) 15%, transparent);
   
   /* Text */
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-muted: var(--text-secondary);
   
   /* Semantic Shadows */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -53,7 +58,7 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6, h7, h8 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   letter-spacing: -0.02em;
   font-weight: 600;
   margin: 0;
@@ -83,70 +88,48 @@ h7, h8 {
   background: var(--scrollbar-thumb-hover, rgba(255, 255, 255, 0.3));
 }
 
-/* Glassmorphism Layout Panels */
+/* Existing workspace surface classes follow the active preset. */
 .glass-sidebar {
-  background: var(--panel-color);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-right: 1px solid var(--border-color);
+  background: var(--sidebar-color);
+  border-right: var(--border-width) var(--border-style) var(--border-color);
 }
 
-.glass-editor {
+.glass-editor, .glass-card {
   background: var(--panel-color);
-  border: 1px solid var(--border-dark);
-  box-shadow: var(--shadow-premium);
-  transition: box-shadow var(--transition-smooth);
+  border: var(--border-width) var(--border-style) var(--border-color);
+  box-shadow: var(--shadow-elevation);
 }
 
 .glass-card {
-  background: var(--glass-bg, rgba(255, 255, 255, 0.02));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: var(--border-width, 1px) var(--border-style, solid) var(--glass-border, var(--border-dark));
-  border-radius: var(--border-radius-card, 8px);
-  box-shadow: var(--shadow-inner-glow), var(--shadow-elevation, var(--shadow-md));
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  border-radius: var(--border-radius-card);
+  transition: border-color var(--transition-fast);
 }
 
 .glass-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-inner-glow), var(--shadow-lg);
-  border-color: var(--border-light);
+  border-color: var(--primary-color);
+}
+
+.glass-button, .glass-input {
+  background: var(--panel-color);
+  color: var(--text-primary);
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-button);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .glass-button {
-  background: rgba(255, 255, 255, 0.03);
-  border: var(--border-width, 1px) var(--border-style, solid) var(--glass-border, var(--border-dark));
   cursor: pointer;
-  transition: all var(--transition-fast);
-  color: var(--text-primary);
-  border-radius: var(--border-radius-button, 8px);
-  box-shadow: var(--shadow-button, none);
+  box-shadow: var(--shadow-button);
 }
 
-.glass-button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--border-light);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
-
-.glass-button:active {
-  transform: scale(0.97);
-}
-
-.glass-input {
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--border-dark);
-  color: var(--text-primary);
-  transition: all var(--transition-fast);
-  border-radius: 8px;
+.glass-button:hover, .glass-button:active {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 6%, var(--panel-color));
 }
 
 .glass-input:focus {
-  border-color: var(--accent-purple);
-  box-shadow: 0 0 0 2px var(--border-glow);
-  outline: none;
+  outline: 2px solid var(--primary-text-color);
+  outline-offset: 2px;
 }
 
 /* Background Glow Effects */
@@ -154,7 +137,7 @@ h7, h8 {
   position: absolute;
   width: 400px;
   height: 400px;
-  background: radial-gradient(circle, rgba(129, 140, 248, 0.08) 0%, rgba(129, 140, 248, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary-color) 4%, transparent), transparent 70%);
   filter: blur(40px);
   pointer-events: none;
 }
@@ -163,7 +146,7 @@ h7, h8 {
   position: absolute;
   width: 350px;
   height: 350px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.06) 0%, rgba(59, 130, 246, 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--secondary-color) 4%, transparent), transparent 70%);
   filter: blur(30px);
   pointer-events: none;
 }
@@ -181,13 +164,14 @@ h7, h8 {
 .ProseMirror {
   outline: none;
   min-height: 450px;
-  font-family: "Inter", system-ui, sans-serif;
-  color: var(--text-secondary);
+  font-family: var(--font-document);
+  color: var(--text-primary);
+  line-height: 1.65;
 }
 
 /* Document Headings */
 .ProseMirror h1 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 2.25rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -198,7 +182,7 @@ h7, h8 {
 }
 
 .ProseMirror h2 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 1.6rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -209,7 +193,7 @@ h7, h8 {
 }
 
 .ProseMirror h3 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 1.25rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -218,7 +202,7 @@ h7, h8 {
 }
 
 .ProseMirror h4 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -227,7 +211,7 @@ h7, h8 {
 }
 
 .ProseMirror h5 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -236,7 +220,7 @@ h7, h8 {
 }
 
 .ProseMirror h6 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -245,7 +229,7 @@ h7, h8 {
 }
 
 .ProseMirror h7 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -256,7 +240,7 @@ h7, h8 {
 }
 
 .ProseMirror h8 {
-  font-family: var(--font-headings, "Outfit", sans-serif);
+  font-family: var(--font-headings);
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-disabled);
@@ -272,7 +256,7 @@ h7, h8 {
   line-height: 1.7;
   margin-top: 0;
   margin-bottom: 0.25rem;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 /* Styled Lists using Custom Pseudo-elements to bypass resets */
@@ -470,7 +454,7 @@ h7, h8 {
 /* Active Editing Mode Styling */
 .ProseMirror[contenteditable="true"] .layout-section-wrapper,
 .ProseMirror[contenteditable="true"] .layout-section {
-  border: 1px dashed rgba(255, 255, 255, 0.05);
+  border: 1px dashed var(--border-color);
   border-radius: 12px;
   padding: 12px 10px 10px 10px;
   margin: 0.35rem 0;
@@ -481,8 +465,8 @@ h7, h8 {
 .ProseMirror[contenteditable="true"] .layout-section-wrapper:hover,
 .ProseMirror[contenteditable="true"] .layout-section-wrapper.has-focus,
 .ProseMirror[contenteditable="true"] .layout-section:hover {
-  border-color: rgba(139, 92, 246, 0.25);
-  background: rgba(255, 255, 255, 0.01);
+  border-color: color-mix(in srgb, var(--primary-color) 25%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
 }
 
 .layout-controls-bar {
@@ -510,23 +494,23 @@ h7, h8 {
 .ProseMirror[contenteditable="true"] .layout-column {
   flex: 1 !important;
   min-width: 0 !important;
-  border: 1px dashed rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--border-radius-card);
   padding: 14px;
-  background: rgba(255, 255, 255, 0.01);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
   transition: all 0.15s ease;
   min-height: 80px;
 }
 
 .ProseMirror[contenteditable="true"] .layout-column:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.02);
+  border-color: var(--border-color);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
 }
 
 .ProseMirror[contenteditable="true"] .layout-column.has-focus,
 .ProseMirror[contenteditable="true"] .layout-column:focus-within {
-  border-color: rgba(139, 92, 246, 0.3);
-  background: rgba(139, 92, 246, 0.02);
+  border-color: color-mix(in srgb, var(--primary-color) 30%, transparent);
+  background: color-mix(in srgb, var(--primary-color) 2%, transparent);
 }
 
 /* Vertical dashed dividers between columns (Only when editing) */
@@ -540,7 +524,7 @@ h7, h8 {
   left: -15px; /* exactly center of the 28px gap */
   top: 10%;
   height: 80%;
-  border-left: 1px dashed rgba(255, 255, 255, 0.15);
+  border-left: 1px dashed var(--border-color);
   pointer-events: none;
 }
 
@@ -572,7 +556,7 @@ h7, h8 {
   left: -15px;
   top: 5%;
   height: 90%;
-  border-left: 1px solid rgba(255, 255, 255, 0.04);
+  border-left: 1px solid var(--border-color);
   pointer-events: none;
 }
 
@@ -614,9 +598,9 @@ h7, h8 {
 
 .ProseMirror .card-item {
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--border-radius-card);
   padding: 16px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
   min-height: 100px;
   transition: all 0.2s ease;
 }
@@ -624,9 +608,9 @@ h7, h8 {
 .ProseMirror .card-item:hover,
 .ProseMirror .card-item.has-focus,
 .ProseMirror .card-item:focus-within {
-  border-color: rgba(139, 92, 246, 0.3);
-  background: rgba(139, 92, 246, 0.02);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: color-mix(in srgb, var(--primary-color) 30%, transparent);
+  background: color-mix(in srgb, var(--primary-color) 2%, transparent);
+  box-shadow: var(--shadow-elevation);
 }
 
 .tabs-macro-wrapper {
@@ -635,7 +619,7 @@ h7, h8 {
 }
 
 /* ==========================================================================
-   Tiptap Document Tables (Modern Dark Glassmorphism)
+   Tiptap Document Tables
    ========================================================================== */
 
 .ProseMirror table {
@@ -644,10 +628,10 @@ h7, h8 {
   width: 100%;
   margin: 0.25rem 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--border-radius-card);
   border: 1px solid var(--border-color);
   background: var(--panel-color);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-elevation);
 }
 
 .ProseMirror td,
@@ -676,7 +660,7 @@ h7, h8 {
 
 .ProseMirror td:focus-within,
 .ProseMirror th:focus-within {
-  background-color: rgba(139, 92, 246, 0.02);
+  background-color: color-mix(in srgb, var(--primary-color) 2%, transparent);
 }
 
 /* Selected cells styling (when user drags selection across multiple cells) */
@@ -685,7 +669,7 @@ h7, h8 {
   position: absolute;
   content: "";
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(139, 92, 246, 0.15);
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
   pointer-events: none;
 }
 
@@ -724,7 +708,7 @@ h7, h8 {
 /* Glow effect for prompt bar inputs */
 .ai-prompt-input:focus-within {
   border-color: var(--accent-purple);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary-color) 25%, transparent);
 }
 
 /* Pulsing text cursor following streaming content */
@@ -743,18 +727,18 @@ h7, h8 {
   50% { opacity: 1; }
 }
 
-/* Ambient purple glow for active generating block */
+/* Ambient highlight for active generating block */
 .ai-generating-block {
   position: relative;
-  background: rgba(139, 92, 246, 0.02) !important;
+  background: color-mix(in srgb, var(--primary-color) 2%, transparent) !important;
   border-left: 3px solid var(--accent-purple) !important;
   padding-left: 8px !important;
   animation: border-glow 2s infinite ease-in-out;
 }
 
 @keyframes border-glow {
-  0%, 100% { border-color: rgba(139, 92, 246, 0.3); }
-  50% { border-color: rgba(139, 92, 246, 0.85); }
+  0%, 100% { border-color: color-mix(in srgb, var(--primary-color) 30%, transparent); }
+  50% { border-color: color-mix(in srgb, var(--primary-color) 85%, transparent); }
 }
 
 /* ==========================================================================
@@ -818,16 +802,16 @@ h7, h8 {
    ========================================================================== */
 .ProseMirror details.details-macro {
   border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background-color: rgba(255, 255, 255, 0.01);
+  border-radius: var(--border-radius-card);
+  background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
   padding: 6px 12px;
   margin: 0.25rem 0;
   transition: all 0.2s ease;
 }
 
 .ProseMirror details.details-macro:hover {
-  border-color: rgba(255, 255, 255, 0.12);
-  background-color: rgba(255, 255, 255, 0.02);
+  border-color: var(--border-color);
+  background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
 }
 
 .ProseMirror details.details-macro summary {
@@ -844,20 +828,25 @@ h7, h8 {
   user-select: none;
 }
 
-/* Custom summary chevron indicator using inline svg */
+.ProseMirror details.details-macro summary:focus-visible {
+  outline: 2px solid var(--primary-text-color);
+  outline-offset: 2px;
+}
+
 .ProseMirror details.details-macro summary::before {
   content: "";
   display: inline-block;
-  width: 14px;
-  height: 14px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 18 15 12 9 6'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: center;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 0 2px;
+  border: solid var(--text-secondary);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
   transition: transform 0.2s ease;
 }
 
 .ProseMirror details.details-macro[open] summary::before {
-  transform: rotate(90deg);
+  transform: rotate(135deg);
 }
 
 .ProseMirror details.details-macro .details-content {
@@ -909,7 +898,7 @@ h7, h8 {
 
 .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:hover {
   border-color: var(--accent-purple);
-  background-color: rgba(139, 92, 246, 0.08);
+  background-color: color-mix(in srgb, var(--primary-color) 8%, transparent);
 }
 
 .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
@@ -924,7 +913,7 @@ h7, h8 {
   top: 1px;
   width: 4px;
   height: 8px;
-  border: solid white;
+  border: solid var(--primary-contrast);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }

@@ -57,7 +57,18 @@ func (h *DocumentHandler) OpenSharedDocument(w http.ResponseWriter, r *http.Requ
 		} else if ok {
 			doc.Content = snapshot.Content
 		}
-		if resolved, resolveErr := h.docService.InlineReviewedExcerpts(r.Context(), doc.Content); resolveErr != nil {
+		ctx := docExporter.WithExcerptAccess(r.Context(), func(sourceID string) bool {
+			if userID == "" || sourceID == doc.ID {
+				return false
+			}
+			ok, _, err := h.evaluator.EvaluateDocumentAccess(r.Context(), userID, sourceID, "read", "", "")
+			if err != nil || !ok {
+				return false
+			}
+			source, _, err := h.docService.GetDocument(r.Context(), sourceID)
+			return err == nil && source != nil && source.ID == sourceID && source.DeletedAt == nil && source.TeamID == doc.TeamID && source.ProjectID == doc.ProjectID
+		})
+		if resolved, resolveErr := h.docService.InlineReviewedExcerpts(ctx, doc.Content); resolveErr != nil {
 			http.Error(w, "Unable to render shared page", 500)
 			return
 		} else {

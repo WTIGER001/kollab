@@ -207,7 +207,7 @@ export function PersonalPortalWrapper({ teams }: { teams: any[], projects: any[]
     <Typography variant="h4">Personal Space</Typography>
     <Typography sx={{ my: 2 }}>Start a private page here. Check the destination before you finish.</Typography>
     <Button variant="contained" onClick={() => openWizard(true)}>Create a private page</Button>
-    <Button onClick={() => navigate("/personal/_settings")}>Preferences</Button>
+    <Button onClick={() => navigate("/personal/_settings")}>Settings</Button>
     <Typography variant="h6" sx={{ mt: 4 }}>My pages</Typography>
     {isLoading ? "Loading…" : error ? <Box role="alert">Pages unavailable. <Button onClick={() => void refetch()}>Retry</Button></Box> : !pages.length && "No personal pages yet."}
     {pages.map(d => <Box key={d.id} sx={{ py: 1, borderBottom: "1px solid var(--border-color)" }}>
@@ -219,14 +219,11 @@ export function PersonalPortalWrapper({ teams }: { teams: any[], projects: any[]
 export function PersonalSettingsWrapper() {
   const navigate = useNavigate();
   const { user } = useSession();
-  const { themeMode, setThemeMode } = useAppStore();
   const { data: pages = [] } = useDocuments(null, user ? `personal_${user.id}` : null);
   return (
     <PersonalSettingsView 
       displayName={user?.displayName || user?.username || ""}
       username={user?.username || ""}
-      themeMode={themeMode}
-      onUpdateThemeMode={setThemeMode}
       onBack={() => navigate(`/personal`)} 
       personalPagesCount={pages.length}
     />

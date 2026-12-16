@@ -58,3 +58,29 @@ func TestUpgradeOriginalSyncMigrationPreservesWorkspace(t *testing.T) {
 		t.Fatal("unknown checksum accepted")
 	}
 }
+
+func TestSlateMigrationPreservesWorkspacePalette(t *testing.T) {
+	db, ctx := setupTestDB(t)
+	var light, dark string
+	readPalette := func() {
+		t.Helper()
+		if err := db.QueryRow(ctx, `SELECT light_mode->>'primary', dark_mode->>'primary' FROM workspace_themes WHERE is_default`).Scan(&light, &dark); err != nil {
+			t.Fatal(err)
+		}
+	}
+	readPalette()
+	if light != "#345b89" || dark != "#94bcea" {
+		t.Fatalf("expected Slate seed, got %s %s", light, dark)
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM schema_migrations WHERE version='0021';
+        UPDATE workspace_themes SET light_mode=jsonb_set(light_mode,'{primary}','"#123456"'), dark_mode='{"primary":"#5b5bd6","secondary":"#6366f1","background":"#15171c","paper":"#20232b","textPrimary":"#ffffff","textSecondary":"#cbd5e1","border":"#334155","accent":"#3b82f6"}'::jsonb WHERE is_default`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	readPalette()
+	if light != "#123456" || dark != "#5b5bd6" {
+		t.Fatalf("overwrote workspace palette: %s %s", light, dark)
+	}
+}

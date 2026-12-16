@@ -251,7 +251,7 @@ export const PageAuditView: React.FC<PageAuditViewProps> = ({
                 py: 0.5,
                 color: "text.secondary",
                 "&.Mui-selected": {
-                  color: "#ffffff",
+                  color: "var(--primary-contrast)",
                   backgroundColor: "var(--primary-color)",
                   "&:hover": {
                     backgroundColor: "var(--primary-dark)"

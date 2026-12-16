@@ -9,8 +9,6 @@ export interface ThemeColors {
   textSecondary: string;
   border: string;
   accent: string;
-  glassBg: string;
-  glassBorder: string;
 }
 
 export interface ThemePreset {

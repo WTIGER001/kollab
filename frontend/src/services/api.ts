@@ -72,6 +72,8 @@ export interface WorkspaceTheme {
 export interface UserPreference {
   userId: string;
   themeMode: "light" | "dark";
+  themePreset: string;
+  compactPages: boolean;
   updatedAt: string;
 }
 
@@ -149,7 +151,7 @@ export const updateLocalUser = (id: string, user: Pick<LocalUser, "email" | "dis
 export const deleteLocalUser = (id: string): Promise<void> =>
   request(`/api/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-const request = async (path: string, options: RequestInit & { suppress401?: boolean } = {}) => {
+export const request = async (path: string, options: RequestInit & { suppress401?: boolean } = {}) => {
   const headers = new Headers(options.headers || {});
   const target = path.match(/^\/api\/documents\/([^/?]+)/)?.[1];
   if (target) Object.entries(getSharedHeaders(decodeURIComponent(target))).forEach(([key,value]) => headers.set(key,value));
@@ -190,17 +192,40 @@ export interface MigrationIssue {
   message: string;
 }
 
-export interface ConfluencePreflightReport {
+export interface ConversionInstance {
+  appKey?: string;
+  appVersion?: string;
+  schemaVersion?: string;
+  sourcePath: string;
+  name: string;
+  id: string;
+  parent?: string;
+  outcome: 'blocked' | 'editable' | 'read-only';
+  reason?: string;
+  requirement: string;
+  attachment?: string;
+}
+
+export interface ConversionPage { sourcePath:string;title:string;fingerprint?:string;destinationId?:string }
+export interface ConversionReport {
+  pages?: ConversionPage[];
+  batchId?: string;
+  archiveSha256?: string;
+  instances?: ConversionInstance[];
+  sourceSaved?: boolean;
+}
+
+export interface ConfluencePreflightReport extends ConversionReport {
   spaceKey: string;
   spaceName: string;
   totalPages: number;
   totalAttachments: number;
-  pages: Array<{ sourcePath: string; title: string }>;
+  pages: ConversionPage[];
   detectedMacros: Array<{ macro: string; count: number; supported: boolean }>;
   issues: MigrationIssue[];
 }
 
-export interface ConfluenceMigrationSummary {
+export interface ConfluenceMigrationSummary extends ConversionReport {
   spaceKey: string;
   spaceName: string;
   totalPages: number;
@@ -212,9 +237,10 @@ export interface ConfluenceMigrationSummary {
   issues: MigrationIssue[];
 }
 
-const confluenceForm = (file: File, teamId?: string, projectId?: string) => {
+const confluenceForm = (file: File, teamId?: string, projectId?: string,previous?:string) => {
   const form = new FormData();
   form.append("backup", file);
+  if(previous)form.append("previous",previous);
   if (teamId) form.append("teamId", teamId);
   if (projectId) form.append("projectId", projectId);
   return form;
@@ -223,8 +249,8 @@ const confluenceForm = (file: File, teamId?: string, projectId?: string) => {
 export const preflightConfluenceImport = (file: File): Promise<ConfluencePreflightReport> =>
   request("/api/migration/confluence/preview", { method: "POST", body: confluenceForm(file) });
 
-export const importConfluenceArchive = (file: File, teamId: string, projectId: string): Promise<ConfluenceMigrationSummary> =>
-  request("/api/migration/confluence/import", { method: "POST", body: confluenceForm(file, teamId, projectId) });
+export const importConfluenceArchive = (file: File, teamId: string, projectId: string,previous?:string): Promise<ConfluenceMigrationSummary> =>
+  request("/api/migration/confluence/import", { method: "POST", body: confluenceForm(file, teamId, projectId, previous) });
 
 export interface DocumentProperty {
   documentId: string;
@@ -419,10 +445,12 @@ export const fetchUserPreferences = (): Promise<UserPreference> => {
   return request("/api/users/preferences");
 };
 
-export const updateUserPreferences = (themeMode: "light" | "dark"): Promise<UserPreference> => {
+export type PreferenceChange = Partial<Pick<UserPreference, "themeMode" | "themePreset" | "compactPages">>;
+
+export const updateUserPreferences = (change: PreferenceChange): Promise<UserPreference> => {
   return request("/api/users/preferences", {
     method: "PUT",
-    body: JSON.stringify({ themeMode }),
+    body: JSON.stringify(change),
   });
 };
 

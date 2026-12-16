@@ -21,6 +21,7 @@ import {
   LogOut, 
   ChevronDown, 
   Settings,
+  SlidersHorizontal,
   Star,
   Clock,
   ListTodo,
@@ -178,7 +179,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             variant="subtitle1" 
             sx={{ 
               fontWeight: 800, 
-              fontFamily: '"Outfit", sans-serif', 
+              fontFamily: "var(--font-sans)",
               letterSpacing: "-0.02em", 
               color: "var(--text-primary)",
               display: { xs: isAdminRoute ? "block" : "none", sm: "block" }
@@ -231,7 +232,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               flex: 1,
               color: "text.primary",
               fontSize: "13px",
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
               "& .MuiInputBase-input::placeholder": {
                 color: "var(--text-secondary)",
                 opacity: 1,
@@ -350,7 +351,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             displayName={displayName}
             sx={{ width: 24, height: 24, fontSize: "10px", fontWeight: 700, bgcolor: "var(--panel-color)", color: "var(--primary-text-color)", border: "1px solid var(--border-color)" }}
           />
-          <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: "11.5px", fontWeight: 600, color: "var(--text-primary)", fontFamily: '"Outfit", sans-serif', maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: "11.5px", fontWeight: 600, color: "var(--text-primary)", fontFamily: "var(--font-sans)", maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {displayName}
           </Typography>
           <ChevronDown size={11} style={{ color: "var(--text-secondary)" }} />
@@ -377,15 +378,25 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <Typography variant="caption" sx={{ color: "var(--text-secondary)", display: "block", fontSize: "9px", fontWeight: 700, textTransform: "uppercase" }}>
               User Profile
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary", mt: 0.5, fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary", mt: 0.5, fontFamily: "var(--font-sans)" }}>
               {displayName}
             </Typography>
-            <Typography variant="caption" sx={{ color: "text.secondary", display: "block", fontSize: "11px", fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="caption" sx={{ color: "text.secondary", display: "block", fontSize: "11px", fontFamily: "var(--font-sans)" }}>
               @{username}
             </Typography>
           </Box>
           <Divider sx={{ my: 0.5 }} />
           
+          <MenuItem
+            onClick={() => { handleCloseProfileMenu(); navigate("/personal/_settings"); }}
+            sx={{ py: 1, color: "var(--text-primary)" }}
+          >
+            <ListItemIcon sx={{ minWidth: 28, color: "var(--primary-text-color)" }}>
+              <SlidersHorizontal size={15} />
+            </ListItemIcon>
+            <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Settings</Typography>} />
+          </MenuItem>
+
           {/* Mobile Theme/Help Center Links */}
           <Box sx={{ display: { xs: "block", sm: "none" } }}>
             <MenuItem 
@@ -393,12 +404,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 handleCloseProfileMenu();
                 onToggleThemeMode();
               }}
-              sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+              sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}>
                 {themeMode === "light" ? <Moon size={14} /> : <Sun size={14} />}
               </ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>
                 {themeMode === "light" ? "Dark Mode" : "Light Mode"}
               </Typography>} />
             </MenuItem>
@@ -408,10 +419,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 handleCloseProfileMenu();
                 onOpenHelp();
               }}
-              sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+              sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}><HelpCircle size={14} /></ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Help & Guide</Typography>} />
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Help & Guide</Typography>} />
             </MenuItem>
             <Divider sx={{ my: 0.5 }} />
           </Box>
@@ -424,10 +435,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 handleCloseProfileMenu();
                 onOpenFavorites();
               }}
-              sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+              sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}><Star size={14} style={{ color: "#fbbf24" }} /></ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Favorite Pages</Typography>} />
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Favorite Pages</Typography>} />
             </MenuItem>
           )}
 
@@ -437,10 +448,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 handleCloseProfileMenu();
                 onOpenRecents();
               }}
-              sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+              sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}><Clock size={14} style={{ color: "var(--accent-blue)" }} /></ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Recent Pages</Typography>} />
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Recent Pages</Typography>} />
             </MenuItem>
           )}
 
@@ -450,10 +461,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 handleCloseProfileMenu();
                 onOpenTasks();
               }}
-              sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+              sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}><ListTodo size={14} style={{ color: "#10b981" }} /></ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>My Tasks</Typography>} />
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>My Tasks</Typography>} />
             </MenuItem>
           )}
 
@@ -463,17 +474,17 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 handleCloseProfileMenu();
                 onOpenMentions();
               }}
-              sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+              sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}><AtSign size={14} style={{ color: "var(--primary-text-color)" }} /></ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>My Mentions</Typography>} />
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>My Mentions</Typography>} />
             </MenuItem>
           )}
 
           {onOpenNotifications && (
-            <MenuItem onClick={() => { handleCloseProfileMenu(); onOpenNotifications(); }} sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>
+            <MenuItem onClick={() => { handleCloseProfileMenu(); onOpenNotifications(); }} sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}>
               <ListItemIcon sx={{ minWidth: 28 }}><BookOpen size={14} style={{ color: "var(--primary-color)" }} /></ListItemIcon>
-              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Notifications</Typography>} />
+              <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Notifications</Typography>} />
             </MenuItem>
           )}
 
@@ -487,20 +498,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   handleCloseProfileMenu();
                   onOpenSettings();
                 }}
-                sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+                sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
               >
                 <ListItemIcon sx={{ minWidth: 28 }}><Settings size={14} /></ListItemIcon>
-                <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Server Settings</Typography>} />
+                <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Server Settings</Typography>} />
               </MenuItem>
               <MenuItem 
                 onClick={() => {
                   handleCloseProfileMenu();
                   if (onOpenAdminHelp) onOpenAdminHelp();
                 }}
-                sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+                sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
               >
                 <ListItemIcon sx={{ minWidth: 28 }}><BookOpen size={14} /></ListItemIcon>
-                <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Server Admin Guide</Typography>} />
+                <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Server Admin Guide</Typography>} />
               </MenuItem>
             </>
           )}
@@ -512,7 +523,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 onToggleDeveloperMode(!developerMode);
               }
             }}
-            sx={{ py: 1, fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}
+            sx={{ py: 1, fontSize: "13px", fontFamily: "var(--font-sans)" }}
           >
             <ListItemIcon sx={{ minWidth: 28 }}>
               <Checkbox 
@@ -525,7 +536,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 }}
               />
             </ListItemIcon>
-            <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif' }}>Developer Mode</Typography>} />
+            <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)" }}>Developer Mode</Typography>} />
           </MenuItem>
 
           <Divider sx={{ my: 0.5 }} />
@@ -534,10 +545,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               handleCloseProfileMenu();
               onLogout();
             }}
-            sx={{ py: 1, color: "error.main", fontSize: "13px", fontFamily: '"Outfit", sans-serif', "&:hover": { bgcolor: "rgba(239, 68, 68, 0.05)" } }}
+            sx={{ py: 1, color: "error.main", fontSize: "13px", fontFamily: "var(--font-sans)", "&:hover": { bgcolor: "rgba(239, 68, 68, 0.05)" } }}
           >
             <ListItemIcon sx={{ minWidth: 28 }}><LogOut size={14} style={{ color: "inherit" }} /></ListItemIcon>
-            <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: '"Outfit", sans-serif', color: "inherit" }}>Log Out</Typography>} />
+            <ListItemText primary={<Typography sx={{ fontSize: "13px", fontFamily: "var(--font-sans)", color: "inherit" }}>Log Out</Typography>} />
           </MenuItem>
         </Menu>
       </Box>

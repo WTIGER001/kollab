@@ -572,3 +572,50 @@ func TestDocumentServiceSummariesTasksMentionsAndSearch(t *testing.T) {
 		t.Fatalf("expected empty all-space query result, got %#v (%v)", emptyResults, err)
 	}
 }
+
+func TestRestrictedIncludesRequireIndependentSourceAccess(t *testing.T) {
+	s := NewDocumentService(NewInMemoryDocumentRepository(), nil, nil, nil)
+	ctx := context.Background()
+	body := `{"type":"doc","content":[{"type":"excerpt","attrs":{"excerptId":"x"},"content":[{"type":"text","text":"restricted sample"}]}]}`
+	doc, err := s.CreateDocument(ctx, "Source", "", "p", "t", nil, "u", &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	include := `{"type":"doc","content":[{"type":"macroBlock","attrs":{"type":"excerpt-include","config":{"pageId":"` + doc.ID + `","excerptId":"x"}}}]}`
+	for _, allow := range []bool{false, true} {
+		result, err := s.InlineReviewedExcerpts(WithExcerptAccess(ctx, func(id string) bool { return allow && id == doc.ID }), include)
+		if err != nil || strings.Contains(result, "restricted sample") != allow {
+			t.Fatal(result, err)
+		}
+	}
+}
+
+func TestGuardedExcerptPublication(t *testing.T) {
+	s := NewDocumentService(NewInMemoryDocumentRepository(), nil, nil, nil)
+	ctx := WithExcerptAccess(context.Background(), func(string) bool { return true })
+	passage := `{"type":"excerpt","attrs":{"excerptId":"a"},"content":[{"type":"text","text":"sample"}]}`
+	body := `{"type":"doc","content":[` + passage + `]}`
+	doc, err := s.CreateDocument(ctx, "Source", "", "p", "t", nil, "u", &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.reviewedExcerptText(ctx, doc.ID, "a", float64(1)) != "" {
+		t.Fatal("unpublished source")
+	}
+	if _, err = s.PublishDocument(ctx, doc.ID, "u"); err != nil {
+		t.Fatal(err)
+	}
+	snap, _, err := s.GetPublishedDocument(ctx, doc.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := float64(snap.PublishedVersion)
+	if s.reviewedExcerptText(ctx, doc.ID, "a", v) != "sample" || s.reviewedExcerptText(ctx, doc.ID, "a", v+1) != "" {
+		t.Fatal("wrong publication")
+	}
+	body = `{"type":"doc","content":[` + passage + "," + passage + `]}`
+	dup, err := s.CreateDocument(ctx, "Duplicate", "", "p", "t", nil, "u", &body)
+	if err != nil || s.reviewedExcerptText(ctx, dup.ID, "a", nil) != "" {
+		t.Fatal("duplicate", err)
+	}
+}

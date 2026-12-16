@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"kollab/api/internal/blocks"
 	docExporter "kollab/api/internal/document"
 	"kollab/api/internal/domain"
 	"kollab/api/internal/http/middleware"
@@ -26,6 +27,7 @@ import (
 )
 
 type DocumentHandler struct {
+	blocks     *blocks.Store
 	docService domain.DocumentService
 	hub        *ws.Hub
 	db         *pgxpool.Pool
@@ -34,6 +36,7 @@ type DocumentHandler struct {
 
 func NewDocumentHandler(docService domain.DocumentService, hub *ws.Hub, db *pgxpool.Pool, evaluator *permissions.AccessEvaluator) *DocumentHandler {
 	return &DocumentHandler{
+		blocks:     blocks.NewStore(db),
 		docService: docService,
 		hub:        hub,
 		db:         db,

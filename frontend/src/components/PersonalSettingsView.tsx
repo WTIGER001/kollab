@@ -1,200 +1,120 @@
-import { useSession } from "../auth/SessionContext";
-import React, { useState } from "react";
-import { 
-  IconButton,
-  Box, 
-  Typography, 
-  FormControl,
-  FormLabel,
-  RadioGroup,
-  FormControlLabel,
-  Radio,
-  Tabs,
-  Tab
+import { useState } from "react";
+import {
+  Box, FormControl, FormControlLabel, FormLabel, IconButton, Radio, RadioGroup, Tab, Tabs, ToggleButton, ToggleButtonGroup, Typography,
 } from "@mui/material";
-import { User, Sun, Moon, ArrowLeft, Paintbrush } from "lucide-react";
+import { ArrowLeft, Moon, Sun } from "lucide-react";
+import { useSession } from "../auth/SessionContext";
+import { useAppStore } from "../store/useAppStore";
 import { TagsManager } from "./TagsManager";
 import { IntegrationsManager } from "./IntegrationsManager";
+import { ThemeSelector } from "./ThemeSelector";
 
 interface PersonalSettingsViewProps {
   displayName: string;
   username: string;
-  themeMode: "light" | "dark";
-  onUpdateThemeMode: (mode: "light" | "dark") => void;
   onBack: () => void;
   personalPagesCount: number;
 }
 
-export const PersonalSettingsView: React.FC<PersonalSettingsViewProps> = ({
-  displayName,
-  username,
-  themeMode,
-  onUpdateThemeMode,
-  onBack,
-  personalPagesCount
-}) => {
-  const { user } = useSession();
-  const [tabValue, setTabValue] = useState(0);
+const statusText = {
+  browser: "Changes apply to this browser.",
+  loading: "Loading your settings…",
+  saving: "Saving changes…",
+  saved: "Changes save automatically to your account across devices.",
+  error: "Settings may be out of date. Refresh to try again.",
+};
 
-  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
-    setTabValue(newValue);
-  };
+const labelStyle = {
+  color: "var(--text-primary)", fontWeight: 600,
+  "&.Mui-focused": { color: "var(--text-primary)" },
+};
+
+export function PersonalSettingsView({
+  displayName, username, onBack, personalPagesCount,
+}: PersonalSettingsViewProps) {
+  const { user } = useSession();
+  const [tab, setTab] = useState(0);
+  const {
+    themeMode, setThemeMode, activeThemeId, setActiveThemeId,
+    compactPages, setCompactPages, preferenceStatus,
+  } = useAppStore();
 
   return (
-    <Box sx={{ 
-      flex: 1, 
-      height: "100%", 
-      overflowY: "auto", 
-      bgcolor: "background.default",
-      px: { xs: 2, sm: 3, md: 4 },
-      py: 3,
-      display: "flex",
-      flexDirection: "column",
-      gap: 3
+    <Box sx={{
+      flex: 1, height: "100%", overflowY: "auto", bgcolor: "var(--bg-color)",
+      color: "var(--text-primary)", px: { xs: 2, sm: 3, md: 4 }, py: 3,
     }} className="scrollbar-thin">
-      
-      {/* Header */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        <IconButton
-          size="small"
-          onClick={onBack}
-          sx={{
-            color: "text.secondary",
-            border: "1px solid var(--border-color)",
-            "&:hover": {
-              borderColor: "primary.main",
-              backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)",
-              color: "primary.main"
-            }
-          }}
-        >
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+        <IconButton aria-label="Back to Personal Space" size="small" onClick={onBack}
+          sx={{ color: "var(--text-secondary)", border: "var(--border-width) var(--border-style) var(--border-color)" }}>
           <ArrowLeft size={16} />
         </IconButton>
-        <Typography variant="h5" sx={{ fontWeight: 800, fontFamily: '"Outfit", sans-serif', color: "text.primary" }}>
-          Settings: Personal Space
+        <Typography component="h1" variant="h5" sx={{ fontWeight: 800, fontFamily: "var(--font-headings)" }}>
+          Settings
         </Typography>
       </Box>
 
-      {/* Tabs Selector */}
-      <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs 
-          value={tabValue} 
-          onChange={handleTabChange}
-          sx={{
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontFamily: '"Outfit", sans-serif',
-              fontWeight: 600,
-              fontSize: "13.5px",
-              minWidth: 100
-            }
-          }}
-        >
-          <Tab label="General" />
-          <Tab label="Tags" />
-          <Tab label="Integrations" />
-        </Tabs>
-      </Box>
+      <Tabs value={tab} onChange={(_, value) => setTab(value)} aria-label="Settings sections"
+        sx={{
+          borderBottom: "var(--border-width) var(--border-style) var(--border-color)", mb: 3,
+          "& .MuiTab-root": { minWidth: 0, px: 1.5, color: "var(--text-secondary)", textTransform: "none" },
+          "& .MuiTab-root.Mui-selected": { color: "var(--primary-text-color)" },
+          "& .MuiTabs-indicator": { bgcolor: "var(--primary-color)" },
+        }}>
+        <Tab label="General" />
+        <Tab label="Tags" />
+        <Tab label="Integrations" />
+      </Tabs>
 
-      {tabValue === 0 && (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "7fr 5fr" }, gap: 4 }}>
-          {/* Left Side: Preferences */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-            <Box sx={{ display: "flex", flexDirection: "column" }}>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Paintbrush size={18} style={{ color: "var(--primary-color)" }} />
-                  <Typography variant="h6" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
-                    Preferences & Appearance
-                  </Typography>
-                </Box>
-
-                <FormControl component="fieldset">
-                  <FormLabel component="legend" sx={{ fontSize: "13px", fontWeight: 600, color: "text.secondary", mb: 1.5 }}>
-                    Select Theme Mode
-                  </FormLabel>
-                  <RadioGroup
-                    row
-                    value={themeMode}
-                    onChange={(e) => onUpdateThemeMode(e.target.value as "light" | "dark")}
-                  >
-                    <FormControlLabel 
-                      value="light" 
-                      control={<Radio size="small" />} 
-                      label={
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, fontSize: "13.5px", fontFamily: '"Outfit", sans-serif' }}>
-                          <Sun size={14} style={{ color: "#d97706" }} />
-                          Light Theme
-                        </Box>
-                      } 
-                    />
-                    <FormControlLabel 
-                      value="dark" 
-                      control={<Radio size="small" />} 
-                      label={
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, fontSize: "13.5px", fontFamily: '"Outfit", sans-serif' }}>
-                          <Moon size={14} style={{ color: "#a855f7" }} />
-                          Dark Theme
-                        </Box>
-                      } 
-                    />
-                  </RadioGroup>
-                </FormControl>
-              </Box>
+      {tab === 0 && (
+        <Box sx={{ maxWidth: 1200, display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+            <Box>
+              <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>Appearance</Typography>
+              <Typography variant="body2" role="status" sx={{ color: "var(--text-secondary)" }}>
+                {statusText[preferenceStatus]}
+              </Typography>
             </Box>
+            <ToggleButtonGroup exclusive aria-label="Theme mode" value={themeMode} size="small"
+              onChange={(_, mode) => { if (mode) setThemeMode(mode); }}
+              sx={{
+                "& .MuiToggleButton-root": {
+                  color: "var(--text-secondary)", borderColor: "var(--border-color)", px: 2, gap: 1,
+                  "&.Mui-selected, &.Mui-selected:hover": {
+                    backgroundColor: "var(--primary-color)", color: "var(--primary-contrast)",
+                  },
+                },
+              }}>
+              <ToggleButton value="light"><Sun size={16} />Light</ToggleButton>
+              <ToggleButton value="dark"><Moon size={16} />Dark</ToggleButton>
+            </ToggleButtonGroup>
           </Box>
-
-          {/* Right Side: Account / Space Details */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-            <Box sx={{ display: "flex", flexDirection: "column" }}>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <User size={18} style={{ color: "var(--accent-blue)" }} />
-                  <Typography variant="h6" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
-                    Account Space Info
-                  </Typography>
-                </Box>
-
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: "text.disabled", fontWeight: 600 }}>
-                      Display Name
-                    </Typography>
-                    <Typography sx={{ fontSize: "14px", fontWeight: 600, fontFamily: '"Outfit", sans-serif', mb: 1 }}>
-                      {displayName}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: "text.disabled", fontWeight: 600 }}>
-                      Username
-                    </Typography>
-                    <Typography sx={{ fontSize: "14px", fontWeight: 600, fontFamily: '"Outfit", sans-serif', mb: 1 }}>
-                      {username}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: "text.disabled", fontWeight: 600 }}>
-                      Private Personal Pages
-                    </Typography>
-                    <Typography sx={{ fontSize: "14px", fontWeight: 600, fontFamily: '"Outfit", sans-serif' }}>
-                      {personalPagesCount} {personalPagesCount === 1 ? "page" : "pages"}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
+          <ThemeSelector activeThemeId={activeThemeId} onSelectTheme={setActiveThemeId} themeMode={themeMode} />
+          <Box sx={{
+            display: "flex", gap: { xs: 2, md: 6 }, flexWrap: "wrap",
+            "& .MuiRadio-root": { color: "var(--text-secondary)" },
+            "& .MuiRadio-root.Mui-checked": { color: "var(--primary-text-color)" },
+          }}>
+            <FormControl>
+              <FormLabel id="project-layout" sx={labelStyle}>Project Pages</FormLabel>
+              <RadioGroup row aria-labelledby="project-layout" value={compactPages ? "compact" : "grid"}
+                onChange={(_, layout) => setCompactPages(layout === "compact")}>
+                <FormControlLabel value="grid" control={<Radio size="small" />} label="Grid" />
+                <FormControlLabel value="compact" control={<Radio size="small" />} label="Compact list" />
+              </RadioGroup>
+            </FormControl>
+          </Box>
+          <Box sx={{ borderTop: "var(--border-width) var(--border-style) var(--border-color)", pt: 2, overflowWrap: "anywhere" }}>
+            <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>Account</Typography>
+            <Typography>{displayName} (@{username})</Typography>
+            <Typography variant="body2" sx={{ color: "var(--text-secondary)" }}>
+              {personalPagesCount} private {personalPagesCount === 1 ? "page" : "pages"}
+            </Typography>
           </Box>
         </Box>
       )}
-
-      {tabValue === 1 && (
-        <TagsManager />
-      )}
-      {tabValue === 2 && (
-        <Box sx={{ p: 4, animation: "fadeIn 0.3s ease" }}>
-          <IntegrationsManager scope="user" entityId={user?.id || ""} />
-        </Box>
-      )}
+      {tab === 1 && <TagsManager />}
+      {tab === 2 && <IntegrationsManager scope="user" entityId={user?.id || ""} />}
     </Box>
   );
-};
+}

@@ -36,6 +36,7 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 
 	confluenceImporter := migration.NewConfluenceImporter()
 	migrationH := handler.NewMigrationHandler(confluenceImporter, docH.Service(), attH.Service())
+	migrationH.UseDocuments(docH)
 
 	// Standard middleware
 	r.Use(mid.RequestLogger)
@@ -203,6 +204,9 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 		r.Route("/migration/confluence", func(r chi.Router) {
 			r.Post("/import", migrationH.ImportConfluenceSpace)
 			r.Post("/preview", migrationH.PreviewConfluenceSpace)
+			r.Get("/source", migrationH.Original)
+			r.Get("/rollback/{batch}", migrationH.Rollback)
+			r.Post("/rollback/{batch}", migrationH.Rollback)
 		})
 
 		r.Route("/integrations/connections", func(r chi.Router) {
@@ -230,6 +234,9 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 					r.Use(readCheck)
 					r.Get("/", docH.GetByID)
 					r.Post("/views", docH.RecordView)
+					r.Get("/assets", docH.Assets)
+					r.Get("/blocks/{block}", docH.WorkspaceBlock)
+					r.Post("/blocks/{block}", docH.WorkspaceBlock)
 					r.Get("/capabilities", docH.Capabilities)
 					r.Get("/export", docH.Export)
 					r.Get("/analytics", docH.GetAnalytics)

@@ -1,42 +1,44 @@
 import { create } from 'zustand';
 
-const THEME_PRESET_STORAGE_KEY = "kollab:theme-preset";
-const themePresetIds = new Set(["default", "workbench", "editorial", "neobrutal"]);
-const getInitialThemePreset = () => {
-  try {
-    const value = globalThis.localStorage?.getItem(THEME_PRESET_STORAGE_KEY);
-    if (value && themePresetIds.has(value)) return value;
-  } catch { /* Browser storage is optional. */ }
-  return "default";
+import type { PreferenceChange } from "../services/api";
+
+import { themePresetIds } from "../theme/presets";
+
+const storageKeys = {
+  themeMode: "kollab:theme-mode",
+  themePreset: "kollab:theme-preset",
+  compactPages: "kollab:compact-project-pages",
 };
 
-const THEME_MODE_STORAGE_KEY = "kollab:theme-mode";
+// Browser preferences are reserved for signed-out and mock sessions.
+export function browserPreferences() {
+  const read = (key: string) => {
+    try { return globalThis.localStorage?.getItem(key); } catch { return null; }
+  };
+  const preset = read(storageKeys.themePreset);
+  return {
+    themeMode: read(storageKeys.themeMode) === "light" ? "light" as const : "dark" as const,
+    activeThemeId: preset && themePresetIds.has(preset) ? preset : "default",
+    compactPages: read(storageKeys.compactPages) === "true",
+  };
+}
 
-const getInitialThemeMode = (): "light" | "dark" => {
-  if (typeof window === "undefined") return "dark";
-
-  try {
-    const storedMode = globalThis.localStorage?.getItem(THEME_MODE_STORAGE_KEY);
-    if (storedMode === "light" || storedMode === "dark") return storedMode;
-  } catch {
-    // Private browsing or a locked-down browser can reject local storage.
+export function saveBrowserPreferences(change: PreferenceChange) {
+  for (const [field, key] of Object.entries(storageKeys)) {
+    const value = change[field as keyof PreferenceChange];
+    if (value === undefined) continue;
+    try { globalThis.localStorage?.setItem(key, String(value)); } catch { /* Storage is optional. */ }
   }
-
-  return "dark";
-};
-
-const persistThemeMode = (mode: "light" | "dark") => {
-  try {
-    globalThis.localStorage?.setItem(THEME_MODE_STORAGE_KEY, mode);
-  } catch {
-    // Theme switching remains available even when browser storage is disabled.
-  }
-};
+}
 
 interface AppState {
   sidebarOpen: boolean;
   themeMode: "light" | "dark";
   activeThemeId: string;
+  compactPages: boolean;
+  setCompactPages: (compact: boolean) => void;
+  savePreferences: (change: PreferenceChange) => void;
+  preferenceStatus: "browser" | "loading" | "saving" | "saved" | "error";
   helpOpen: boolean;
   createSpaceOpen: boolean;
   createSpaceInitialTab: 0 | 1;
@@ -58,10 +60,11 @@ interface AppState {
   setSidebarWidth: (width: number) => void;
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   sidebarOpen: true,
-  themeMode: getInitialThemeMode(),
-  activeThemeId: getInitialThemePreset(),
+  ...browserPreferences(),
+  savePreferences: saveBrowserPreferences,
+  preferenceStatus: "browser",
   helpOpen: false,
   createSpaceOpen: false,
   createSpaceInitialTab: 0,
@@ -73,18 +76,18 @@ export const useAppStore = create<AppState>((set) => ({
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   setThemeMode: (mode) => {
-    persistThemeMode(mode);
     set({ themeMode: mode });
+    get().savePreferences({ themeMode: mode });
   },
-  toggleThemeMode: () => set((state) => {
-    const themeMode = state.themeMode === "light" ? "dark" : "light";
-    persistThemeMode(themeMode);
-    return { themeMode };
-  }),
+  toggleThemeMode: () => get().setThemeMode(get().themeMode === "light" ? "dark" : "light"),
   setActiveThemeId: (id) => {
     if (!themePresetIds.has(id)) return;
-    try { globalThis.localStorage?.setItem(THEME_PRESET_STORAGE_KEY, id); } catch { /* Browser storage is optional. */ }
     set({ activeThemeId: id });
+    get().savePreferences({ themePreset: id });
+  },
+  setCompactPages: (compactPages) => {
+    set({ compactPages });
+    get().savePreferences({ compactPages });
   },
   setHelpOpen: (open) => set({ helpOpen: open }),
   setCreateSpaceOpen: (open) => set({ createSpaceOpen: open }),

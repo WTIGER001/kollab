@@ -62,5 +62,7 @@ export const useUserPreferences = (userId?: string) => {
     queryKey: ['userPreferences', userId],
     queryFn: () => (userId ? fetchUserPreferences() : Promise.resolve(null)),
     enabled: !!userId,
+    refetchOnWindowFocus: 'always',
+    refetchOnMount: 'always',
   });
 };

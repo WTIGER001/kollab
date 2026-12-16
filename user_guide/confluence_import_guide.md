@@ -1,35 +1,22 @@
-# User Guide: Confluence Space Migration Wizard
+# Import a Confluence space
 
-This guide walks administrators and space owners through exporting spaces from Confluence and running the Kollab Confluence Migration Wizard.
+Choose a restricted test project where you can create pages. Kollab uses the destination's permissions. It does not copy Confluence restrictions. Keep restricted material within its approved environment. For a rehearsal, use fictional pages and records.
 
----
+## Check the archive
 
-## 1. Exporting a Space from Confluence
+1. Go to **Space Import → Confluence** at `/import/confluence`. Select **Browse for .zip Archive**. Use a ZIP up to 50 MiB with HTML or XHTML pages, or an XML export with current pages and matching page bodies in `entities.xml`. Rendered HTML may hide app data.
+2. Choose **Next → Destination Space** and select a team and project. Open the conversion review. Check the page count, hierarchy, attachments and link warnings against your inventory.
+3. Filter by **editable**, **read-only** and **blocked**. Editable means the block can be worked on in Kollab. Read-only means some behavior needs rebuilding. Blocked items leave a labeled placeholder. A missing app in this list may mean its data was absent from the export.
+4. Choose **Download report**. Choose **Download review checklist** to assign owners, record replacement decisions and link approval evidence for each occurrence. Store it separately. Check every essential task before starting the migration. Do not run an import if essential source data is missing or the project is too widely shared.
 
-1. In Confluence, go to **Space Settings** > **Space Details** > **Export Space**.
-2. Select **XML** (or **HTML**) export.
-3. Include all attachments.
-4. Download the generated `.zip` space export archive.
+## Import and compare
 
----
+Choose **Start Confluence Migration**. Check **Pages Created**, warnings and the individual conversion results. Open sample pages as a reader and an editor. Check every attachment, internal link, excerpt and report. Ambiguous filenames and oversized files need manual review. Imported code and automation stay inactive.
 
-## 2. Running the Kollab Migration Wizard
+Save the **summary** using **Download report**. PostgreSQL imports also offer **Download original archive** for the importer while they retain destination access. Store both downloads securely. A page can contain the full drawing source.
 
-1. Open Kollab and navigate to **Space Import** > **Confluence** (`/import/confluence`).
-2. **Step 1: Select Backup File**: Browse for your Confluence `.zip` export file. Click **Next** to run a preflight check. The check lists the actual pages, attachment files, macros, unsafe archive entries, and links that need repair.
-3. **Step 2: Destination**: Select a Team and one of its Projects. Pages are created in that selected project, so choose an existing project where you have permission to create pages.
-4. **Step 3: Review and import**: Read the archive findings before you click **Start Confluence Migration**. Unsupported macros are kept as readable source text and broken internal links are shown in the audit list.
-5. Click **🚀 Start Confluence Migration**.
-6. **Step 4: Summary Report**: Compare **Pages Created** with the number found during preflight and review every warning before considering the move complete. Files referenced from a page through Confluence attachment markup are uploaded to that page automatically.
+- Retrying an identical ZIP in the same project skips existing pages. Resolve warnings before retrying.
+- For a changed ZIP, choose the earlier summary JSON under **Compare a previous import** for the same space and destination. Review the planned changes. Unchanged pages can be reused. Changed pages become new copies for review. Missing pages are left in place. Without the earlier report the new ZIP is a separate import.
+- Before leaving the summary, **Review pilot rollback** checks whether newly created pages can move to Trash. Verify the count before confirming. Rollback refuses changes such as new comments, responses, collaborative edits and pages reused by later batches. If a check fails, inspect the project. Reused pages and the saved source ZIP stay in place.
 
-Kollab uses both exported folder/index pages and, where available, Confluence `entities.xml` data to recover page nesting. If a title is ambiguous, the page is imported safely and the summary tells you to review its placement.
-
-If you retry the exact same archive in the same team or project, Kollab skips pages it already created and identifies them as skipped in the summary. A changed archive is treated as a new import and should be reviewed through preflight first.
-
-## 3. What to check after the import
-
-- Open several imported pages to check titles and converted callouts, expand sections, status badges, and code blocks.
-- For HTML exports, a folder's `index.html`/`index.xhtml` page becomes the parent of pages in that folder. Confirm this recovered hierarchy in the target project; archives without directory index pages are imported as root-level pages.
-- Repair each internal-link warning in the audit list. A warning means the referenced source page was not found in the uploaded archive.
-- Referenced attachment files are copied to their imported page automatically. If an attachment is missing, too large, unreadable, or has the same filename as more than one archive file, the summary leaves it out and tells you what to repair before uploading a replacement.
-- Data Center exports containing only `entities.xml` cannot be imported yet. Include XHTML/HTML page files in the archive.
+See [workspace blocks](workspace_blocks.md) for rebuilding polls, forms, reports and drawings. Keep the original services available until the space owner has verified the replacement.

@@ -3,6 +3,8 @@ package theme
 import (
 	"context"
 	"testing"
+
+	"kollab/api/internal/domain"
 )
 
 func TestThemeService(t *testing.T) {
@@ -26,7 +28,7 @@ func TestThemeService(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected no error updating theme, got %v", err)
 	}
-	
+
 	updatedTheme, _ := service.GetDefaultTheme(ctx)
 	if updatedTheme.ID != "theme_default" || updatedTheme.Name != "editorial" {
 		t.Errorf("expected theme_default and editorial, got %+v", updatedTheme)
@@ -46,17 +48,21 @@ func TestThemeService(t *testing.T) {
 		t.Errorf("expected dark, got %s", pref.ThemeMode)
 	}
 
-	_, err = service.UpdateUserPreference(ctx, "", "dark")
+	mode := "dark"
+	update := domain.UserPreferenceUpdate{ThemeMode: &mode}
+	_, err = service.UpdateUserPreference(ctx, "", update)
 	if err == nil {
 		t.Error("expected error for empty userID in UpdateUserPreference")
 	}
 
-	_, err = service.UpdateUserPreference(ctx, "user2", "invalid_mode")
+	mode = "invalid_mode"
+	_, err = service.UpdateUserPreference(ctx, "user2", update)
 	if err == nil {
 		t.Error("expected error for invalid theme mode")
 	}
 
-	updatedPref, err := service.UpdateUserPreference(ctx, "user2", "light")
+	mode = "light"
+	updatedPref, err := service.UpdateUserPreference(ctx, "user2", update)
 	if err != nil {
 		t.Fatalf("expected no error updating preference, got %v", err)
 	}

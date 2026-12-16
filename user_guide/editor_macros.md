@@ -28,7 +28,8 @@ The Insert Dialog is divided into focused vertical tabs on the left:
 4. **Live data**: Child pages, the page index, property reports, tag counts, mentions, attachments, and connected GitLab or Jira cards. These tables are empty when the source has no rows. GitLab and Jira cards keep the last fetched snapshot and show when it was saved.
 5. **Templates**: Saved block templates.
 
-Charts, roadmaps, and calendars are not in the picker. A page that already contains one still shows the values saved in that block, and a blank one says that it has no source. Tag summaries count real page tags.
+Under **Live data**, choose **Chart**, **Roadmap Planner** or **Team Calendar** to display data saved in the block. Open settings to enter the data. Calendar events need a title, start and end. Roadmap phases start at month zero and have a positive duration in whole months. The [Macro Showcase](kollab_handbook.md#try-one-macro-at-a-time) has editable examples. Tag summaries count real page tags.
+
 ### Searching Macros
 - **Search Bar**: A search input is located at the top of the dialog. Type any term (e.g., `table` or `color`) to find matching macros immediately by name or description.
 - **Global Search Layout**: When you type a search query, the vertical tabs sidebar temporarily collapses to present a full-width grid of search results matching globally. Clearing the search query instantly restores the category vertical tabs.
@@ -312,27 +313,11 @@ The Markdown Import macro allows you to easily paste raw Markdown text and choos
 
 ## 🎨 Draw.io Diagram Macro
 
-The Draw.io Diagram macro embeds an offline vector drawing canvas directly inside your document. It enables you to create and edit flowcharts, wireframes, network topology diagrams, and database schemas with a full suite of shape libraries.
+Choose **Edit**, type `/drawio` on an empty line and select **Draw.io Diagram**. Choose a local XML file under **Review draw.io XML**. Inspect labels, links and connectors before choosing **Use reviewed drawing**. Keep your original file. Local previews approximate the drawing. Download the XML to edit it in an approved tool.
 
-### How to Insert
-1. On an empty line, type **`/drawio`** or **`/diagram`** and press **`Enter`** (or select **Draw.io Diagram** from the slash command menu).
-2. An empty Draw.io diagram placeholder card is inserted.
+Hosted editing is off by default. Where the space permits it, **Edit Diagram** opens the external diagrams.net editor and sends the drawing there. Use only approved material. Save in the editor and reopen the page to check the result. If the editor cannot load, use the local file controls.
 
-### Drawing and Editing
-1. **Launch Editor**: Double-click the placeholder card, or hover over the block and click **Edit Diagram** to open the fullscreen Draw.io workspace.
-2. **Offline Mode**: The editor runs in a fullscreen sandboxed frame using the embed API, saving data entirely client-side.
-3. **Saving Changes**: Click **Save** in the top-right corner of the editor to export the diagram. The editor will automatically convert the drawing into a vector SVG and save the underlying XML diagram nodes to the document.
-4. **Exiting**: Click **Exit** to discard unsaved changes and return to the document.
-
-### Theme Configuration
-Click the **Gear icon** in the top-right corner of the block in edit mode to adjust the **Diagram Theme**:
-* **Auto (Follow System)**: Matches the editor theme and background wrapper to the user's host application theme (light or dark).
-* **Light**: Forces a white canvas background (`#ffffff`) and loads the Draw.io editor in light theme.
-* **Dark**: Forces a dark canvas background (`#1e1e1e`) and loads the Draw.io editor in dark theme (automatically drawing shapes and text in white/light colors).
-
-### Fullscreen Preview (Lightbox)
-* In **Read mode**, clicking anywhere on the Draw.io diagram opens a full-screen high-fidelity lightbox preview.
-* The preview viewport background matches the selected diagram theme and features a subtle drop shadow to maximize legibility. Click anywhere on the preview to exit the lightbox.
+Use **Gliffy diagram** to review a JSON conversion. More instructions for diagrams, polls, forms, spreadsheets and live reports are in the [workspace block guide](workspace_blocks.md).
 
 ---
 

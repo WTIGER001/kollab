@@ -19,6 +19,27 @@ import { Link } from "react-router-dom";
 import type { Team, Project } from "../services/api";
 import { useAppStore } from "../store/useAppStore";
 
+function usePortalPreference(key: string) {
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      return globalThis.localStorage?.getItem(key) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  function update(next: boolean) {
+    setEnabled(next);
+    try {
+      globalThis.localStorage?.setItem(key, String(next));
+    } catch {
+      // Keep the current view usable when browser storage is unavailable.
+    }
+  }
+
+  return [enabled, update] as const;
+}
+
 interface ProjectPortalProps {
   team: Team;
   project: Project;
@@ -35,16 +56,9 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
   const setCreatePageOpen = useAppStore((state) => state.setCreatePageOpen);
   const { data = [], isLoading: loadingDocs, error, refetch } = useDocuments(project.id, team.id);
   const documents = data.filter(d => !d.deletedAt && d.id !== project.id && d.teamId === team.id && d.projectId === project.id);
-  const [compact, setCompact] = useState(false);
-  const [setupDismissed, setSetupDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(`kollab:onboarding-dismissed:${project.id}`) === "true";
-  });
-
-  const dismissSetup = () => {
-    setSetupDismissed(true);
-    window.localStorage.setItem(`kollab:onboarding-dismissed:${project.id}`, "true");
-  };
+  const compact = useAppStore(state => state.compactPages);
+  const setCompact = useAppStore(state => state.setCompactPages);
+  const [setupDismissed, setSetupDismissed] = usePortalPreference(`kollab:onboarding-dismissed:${project.id}`);
 
   return (
     <Box sx={{ 
@@ -64,7 +78,6 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
         position: "relative", flexShrink: 0,
         overflow: "hidden"
       }}>
-        <Box className="accent-glow-purple" sx={{ position: "absolute", top: "-20%", right: "-10%", width: 300, height: 300 }} />
         
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 1, position: "relative", zIndex: 2 }}>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -73,6 +86,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
                 src={authenticatedMediaUrl(project.logoUrl || undefined)}
                 variant={project.logoUrl ? "square" : "circular"}
                 sx={{ 
+                  color: "var(--primary-contrast)",
                   bgcolor: project.logoUrl ? "transparent" : "primary.main", 
                   width: 44, 
                   height: 44, 
@@ -84,7 +98,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
                 {!project.logoUrl && <Briefcase size={20} />}
               </Avatar>
               <Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, fontFamily: '"Outfit", sans-serif', color: "text.primary", letterSpacing: "-0.02em" }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, fontFamily: "var(--font-headings)", color: "text.primary", letterSpacing: "-0.02em" }}>
                   {project.name}
                 </Typography>
                 <Typography variant="caption" sx={{ color: "var(--text-secondary)", fontWeight: 600 }}>
@@ -108,7 +122,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
               textTransform: "none",
               fontWeight: 600,
               fontSize: "12px",
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
               "&:hover": {
                 borderColor: "primary.main",
                 backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)"
@@ -127,11 +141,11 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
           <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
             <Button onClick={() => setCreatePageOpen(true)}>Create another page</Button>
             <Button onClick={onManageMembers} startIcon={<UserPlus size={14} />}>Manage team members</Button>
-            <Button aria-label="Dismiss project setup" onClick={dismissSetup}><X size={16} /></Button>
+            <Button aria-label="Dismiss project setup" onClick={() => setSetupDismissed(true)}><X size={16} /></Button>
           </Box>
         )}
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif', color: "text.primary" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, fontFamily: "var(--font-headings)", color: "text.primary" }}>
             Project Pages
           </Typography>
           <Button onClick={() => setCompact(!compact)}>{compact ? "Grid" : "Compact list"}</Button>
@@ -162,11 +176,9 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
                   display: "flex", flexWrap: "wrap",
                   flexDirection: compact ? "row" : "column",
                   gap: 1.5,
-                  backdropFilter: "blur(10px)",
+                  boxShadow: "var(--shadow-elevation)",
                   "&:hover": {
-                    transform: "translateY(-4px)",
                     borderColor: "primary.main",
-                    boxShadow: "0 12px 24px -10px color-mix(in srgb, var(--primary-color) 30%, transparent)",
                     backgroundColor: "color-mix(in srgb, var(--primary-color) 4%, var(--glass-bg))"
                   }
                 }}
@@ -176,7 +188,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
                     <FileText size={16} />
                   </Avatar>
                   <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif', color: "text.primary", lineHeight: 1.2 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontFamily: "var(--font-headings)", color: "text.primary", lineHeight: 1.2 }}>
                       {doc.title || "Untitled Page"}
                     </Typography>
                   </Box>
@@ -199,7 +211,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
             <Box sx={{ width: 42, height: 42, display: "flex", alignItems: "center", justifyContent: "center", mx: "auto", mb: 1.5, borderRadius: "50%", color: "var(--primary-text-color)", bgcolor: "color-mix(in srgb, var(--primary-color) 12%, transparent)" }}>
               <FileText size={20} />
             </Box>
-            <Typography variant="h6" sx={{ color: "text.primary", mb: 1, fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
+            <Typography variant="h6" sx={{ color: "text.primary", mb: 1, fontWeight: 700, fontFamily: "var(--font-headings)" }}>
               Your project is ready for its first page
             </Typography>
             <Typography variant="body2" sx={{ color: "text.secondary", mb: 2.5, maxWidth: 420, mx: "auto", lineHeight: 1.6 }}>
@@ -209,7 +221,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
               variant="contained"
               startIcon={<FileText size={15} />}
               onClick={() => setCreatePageOpen(true)}
-              sx={{ textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 700, borderRadius: "var(--border-radius-button)", boxShadow: "var(--shadow-button)" }}
+              sx={{ textTransform: "none", fontFamily: "var(--font-sans)", fontWeight: 700, borderRadius: "var(--border-radius-button)", boxShadow: "var(--shadow-button)" }}
             >
               Create your first page
             </Button>

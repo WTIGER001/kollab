@@ -30,8 +30,8 @@ vi.mock('../services/api', () => ({
   fetchTeamUsers: vi.fn().mockResolvedValue([]),
   fetchTeams: vi.fn().mockResolvedValue([]),
   fetchUserMentions: vi.fn().mockResolvedValue([]),
-	fetchDocument: vi.fn().mockResolvedValue({ id: 'source-page', title: 'Source page', content: JSON.stringify({ type: 'doc', content: [{ type: 'excerpt', attrs: { excerptId: 'excerpt-1' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Live policy text' }] }] }] }) }),
-	fetchReviewedDocument: vi.fn().mockResolvedValue({ id: 'source-page', title: 'Source page', content: JSON.stringify({ type: 'doc', content: [{ type: 'excerpt', attrs: { excerptId: 'excerpt-1' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Approved policy text' }] }] }] }) }),
+	fetchDocument: vi.fn().mockResolvedValue({ id: 'source-page', teamId:'team-1', projectId:'', title: 'Source page', content: JSON.stringify({ type: 'doc', content: [{ type: 'excerpt', attrs: { excerptId: 'excerpt-1' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Live policy text' }] }] }] }) }),
+	fetchReviewedDocument: vi.fn().mockResolvedValue({ id: 'source-page', teamId:'team-1', projectId:'', title: 'Source page', content: JSON.stringify({ type: 'doc', content: [{ type: 'excerpt', attrs: { excerptId: 'excerpt-1' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Approved policy text' }] }] }] }) }),
 }));
 
 describe('MacroBlockView', () => {
@@ -49,9 +49,9 @@ describe('MacroBlockView', () => {
     vi.clearAllMocks();
   });
 
-  const renderMacro = (type: string, config: any = {}) => {
+  const renderMacro = (type: string, config: any = {}, teamId='team-1') => {
     return render(
-      <DocumentContext.Provider value={{ activeDocId: 'doc-1', selectedTeamId: 'team-1', isSharedMode: false } as any}>
+      <DocumentContext.Provider value={{ activeDocId: 'doc-1', selectedTeamId: teamId, documents:[], isSharedMode: false } as any}>
         <MacroBlockView 
           node={{ attrs: { type, config } } as any}
           updateAttributes={mockUpdateAttributes}
@@ -65,6 +65,13 @@ describe('MacroBlockView', () => {
       </DocumentContext.Provider>
     );
   };
+
+  it('keeps malformed saved calendar and roadmap entries out of the renderer', () => {
+    renderMacro('team-calendars', { events: [{title:'Item', start:'missing', end:'missing'}] });
+    expect(screen.getByText(/Check the title, start and end/)).toBeVisible();
+    renderMacro('roadmap-planner', { epics:[{title:'Phase',start:0,duration:-1}] });
+    expect(screen.getByText(/Each phase needs a title/)).toBeVisible();
+  });
 
   it('renders a hero macro with title and subtitle', () => {
     renderMacro('hero', { 
@@ -89,4 +96,14 @@ describe('MacroBlockView', () => {
 		expect(await screen.findByText('Approved policy text')).toBeInTheDocument();
 		expect(screen.getByText('Excerpt from Source page')).toBeInTheDocument();
 	});
+  it('keeps a readable excerpt from another space out of this page',async()=>{
+    renderMacro('excerpt-include',{pageId:'source-page',excerptId:'excerpt-1'},'team-2')
+    expect(await screen.findByText(/source page is unavailable/)).toBeInTheDocument()
+    expect(screen.queryByText('Approved policy text')).toBeNull()
+  })
+  it('keeps the hosted diagram editor closed by default',()=>{
+    const {container}=renderMacro('drawio',{xml:''})
+    expect(screen.getByText(/Hosted editing is disabled/)).toBeVisible()
+    expect(container.querySelector('iframe')).toBeNull()
+  })
 });

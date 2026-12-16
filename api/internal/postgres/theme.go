@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -73,34 +72,39 @@ func (r *PostgresThemeRepository) SaveTheme(ctx context.Context, theme *domain.W
 
 func (r *PostgresThemeRepository) GetUserPreference(ctx context.Context, userID string) (*domain.UserPreference, error) {
 	row := r.db.QueryRow(ctx, `
-		SELECT user_id, theme_mode, updated_at
+		SELECT user_id, theme_mode, theme_preset, compact_pages, updated_at
 		FROM user_preferences
 		WHERE user_id = $1
 	`, userID)
 
 	var p domain.UserPreference
-	err := row.Scan(&p.UserID, &p.ThemeMode, &p.UpdatedAt)
+	err := row.Scan(&p.UserID, &p.ThemeMode, &p.ThemePreset, &p.CompactPages, &p.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		pref := domain.DefaultUserPreference(userID)
+		return &pref, nil
+	}
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return &domain.UserPreference{
-				UserID:    userID,
-				ThemeMode: "dark",
-				UpdatedAt: time.Now(),
-			}, nil
-		}
 		return nil, err
 	}
-
 	return &p, nil
 }
 
-func (r *PostgresThemeRepository) SaveUserPreference(ctx context.Context, pref *domain.UserPreference) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO user_preferences (user_id, theme_mode, updated_at)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (user_id) DO UPDATE SET
-			theme_mode = EXCLUDED.theme_mode,
-			updated_at = EXCLUDED.updated_at
-	`, pref.UserID, pref.ThemeMode, pref.UpdatedAt)
-	return err
+func (r *PostgresThemeRepository) SaveUserPreference(ctx context.Context, userID string, update domain.UserPreferenceUpdate) (*domain.UserPreference, error) {
+	// Merge only submitted fields under the row lock, even when two devices save concurrently.
+	var p domain.UserPreference
+	err := r.db.QueryRow(ctx, `
+        INSERT INTO user_preferences (user_id, theme_mode, theme_preset, compact_pages)
+        VALUES ($1, COALESCE($2::text, 'dark'), COALESCE($3::text, 'default'), COALESCE($4::boolean, false))
+        ON CONFLICT (user_id) DO UPDATE SET
+            theme_mode = COALESCE($2, user_preferences.theme_mode),
+            theme_preset = COALESCE($3, user_preferences.theme_preset),
+            compact_pages = COALESCE($4, user_preferences.compact_pages),
+            updated_at = NOW()
+        RETURNING user_id, theme_mode, theme_preset, compact_pages, updated_at
+    `, userID, update.ThemeMode, update.ThemePreset, update.CompactPages).
+		Scan(&p.UserID, &p.ThemeMode, &p.ThemePreset, &p.CompactPages, &p.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
 }

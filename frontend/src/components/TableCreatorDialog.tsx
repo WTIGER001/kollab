@@ -214,7 +214,7 @@ export const TableCreatorDialog: React.FC<TableCreatorDialogProps> = ({
           onClick={handleSubmitManual}
           sx={{
             backgroundColor: "var(--accent-purple)",
-            color: "#ffffff",
+            color: "var(--primary-contrast)",
             textTransform: "none",
             fontWeight: 600,
             boxShadow: "0 4px 14px color-mix(in srgb, var(--primary-color) 30%, transparent)",

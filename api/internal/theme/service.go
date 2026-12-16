@@ -3,7 +3,6 @@ package theme
 import (
 	"context"
 	"errors"
-	"time"
 
 	"kollab/api/internal/domain"
 )
@@ -37,22 +36,22 @@ func (s *ThemeService) GetUserPreference(ctx context.Context, userID string) (*d
 	return s.repo.GetUserPreference(ctx, userID)
 }
 
-func (s *ThemeService) UpdateUserPreference(ctx context.Context, userID string, themeMode string) (*domain.UserPreference, error) {
+func (s *ThemeService) UpdateUserPreference(ctx context.Context, userID string, update domain.UserPreferenceUpdate) (*domain.UserPreference, error) {
 	if userID == "" {
 		return nil, errors.New("userID is required")
 	}
-	if themeMode != "light" && themeMode != "dark" {
-		return nil, errors.New("invalid themeMode, must be 'light' or 'dark'")
+	if update == (domain.UserPreferenceUpdate{}) {
+		return nil, errors.New("at least one preference is required")
 	}
-
-	pref := &domain.UserPreference{
-		UserID:    userID,
-		ThemeMode: themeMode,
-		UpdatedAt: time.Now(),
+	if mode := update.ThemeMode; mode != nil && *mode != "light" && *mode != "dark" {
+		return nil, errors.New("invalid themeMode")
 	}
-
-	if err := s.repo.SaveUserPreference(ctx, pref); err != nil {
-		return nil, err
+	if update.ThemePreset != nil {
+		switch *update.ThemePreset {
+		case "default", "fjord", "editorial", "grove", "neobrutal", "iris", "workbench", "bordeaux", "cobalt", "dune":
+		default:
+			return nil, errors.New("invalid themePreset")
+		}
 	}
-	return pref, nil
+	return s.repo.SaveUserPreference(ctx, userID, update)
 }

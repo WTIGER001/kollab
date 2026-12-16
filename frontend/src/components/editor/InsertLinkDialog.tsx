@@ -256,7 +256,7 @@ export const InsertLinkDialog: React.FC<InsertLinkDialogProps> = ({
             textTransform: "none", 
             fontWeight: 700, 
             bgcolor: "var(--primary-color)", 
-            color: "#fff",
+            color: "var(--primary-contrast)",
             "&:hover": { bgcolor: "var(--primary-dark)" }
           }}
         >

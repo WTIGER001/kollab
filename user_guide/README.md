@@ -1,6 +1,6 @@
 # Kollab user and administrator guide
 
-Use these guides for the current application. Azure backup and Jira remain prototypes. Availability and external-service requirements are described in the relevant guide.
+Use these guides for the current application. Azure backup and general Jira integrations remain prototypes. The read-only Assets block requires separate configuration. Availability and external-service requirements are described in the relevant guide.
 
 ## Start and organize your workspace
 
@@ -39,7 +39,9 @@ Use these guides for the current application. Azure backup and Jira remain proto
 - [Backups and restores](backups_and_restores.md)
 - [Bidirectional synchronization and API replicas](synchronization.md)
 - [GitLab, Confluence, and Jira availability](jira_confluence_integrations.md)
+- [Workspace blocks, surveys, approvals and reports](workspace_blocks.md)
 - [Confluence archive import](confluence_import_guide.md)
+- [Check Confluence apps before moving a space](confluence_plugin_pilot.md)
 - [Administration and deployment](admin_deployment_guide.md)
 - [Database migrations](database_migrations.md)
 - [Testing and verification](testing_and_verification.md)

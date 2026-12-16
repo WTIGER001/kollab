@@ -7,6 +7,7 @@ The source repository is the maintained edition of this handbook. The restored t
 | Content | Source |
 | --- | --- |
 | Team, projects, reference selection | `examples/kollab-team/catalog.json` |
+| [Macro Showcase](page:macro-showcase) and example settings | `examples/kollab-team/showcase.mjs` |
 | Curated walkthroughs and exercises | `examples/kollab-team/pages/` |
 | User-facing reference pages | `user_guide/` |
 | Engineering reference pages | `design/` |

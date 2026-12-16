@@ -19,19 +19,19 @@ func TestInMemoryThemeRepository(t *testing.T) {
 	if theme == nil || theme.ID != "theme_default" {
 		t.Fatalf("expected default theme, got %+v", theme)
 	}
-	if theme.DarkMode.Background != "#15171c" || theme.DarkMode.Paper != "#20232b" {
+	if theme.DarkMode.Background != "#151b24" || theme.DarkMode.Paper != "#202936" {
 		t.Errorf("expected softened dark default surfaces, got %+v", theme.DarkMode)
 	}
-	if theme.DarkMode.Primary != "#5b5bd6" {
-		t.Errorf("expected dark-mode primary action color with a light contrast label, got %+v", theme.DarkMode)
+	if theme.DarkMode.Primary != "#94bcea" {
+		t.Errorf("expected Slate dark primary action color, got %+v", theme.DarkMode)
 	}
 
 	// 2. Save theme
 	newTheme := &domain.WorkspaceTheme{
-		ID:           "theme_default",
-		Name:         "neobrutal",
-		LightMode:    domain.ColorScheme{Primary: "#000000"},
-		IsDefault:    true,
+		ID:        "theme_default",
+		Name:      "neobrutal",
+		LightMode: domain.ColorScheme{Primary: "#000000"},
+		IsDefault: true,
 	}
 	err = repo.SaveTheme(ctx, newTheme)
 	if err != nil {
@@ -53,11 +53,8 @@ func TestInMemoryThemeRepository(t *testing.T) {
 	}
 
 	// 4. Save user preference
-	newPref := &domain.UserPreference{
-		UserID:    "user1",
-		ThemeMode: "light",
-	}
-	err = repo.SaveUserPreference(ctx, newPref)
+	mode := "light"
+	_, err = repo.SaveUserPreference(ctx, "user1", domain.UserPreferenceUpdate{ThemeMode: &mode})
 	if err != nil {
 		t.Fatalf("expected no error saving preference, got %v", err)
 	}

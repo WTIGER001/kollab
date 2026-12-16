@@ -1,6 +1,6 @@
 # Technical Design: Confluence Space Backup Importer & Migration Engine
 
-This document details the technical design, XML parsing algorithms, XHTML storage format AST transformers, attachment migration pipelines, and AI vector re-indexing for Confluence space imports.
+See [workspace blocks and conversion contracts](32_workspace_blocks.md) for the current parser, original archive storage, incremental comparison and rollback.
 
 ---
 
@@ -9,7 +9,7 @@ This document details the technical design, XML parsing algorithms, XHTML storag
 > [!NOTE]
 > **Status:** 🟡 Page migration, archive preflight, HTML directory-index and `entities.xml` hierarchy recovery, archive-scoped idempotency, and referenced attachment transfer are implemented.
 
-The Confluence Migration Engine (`api/internal/migration/confluence.go`) enables automated migration from **Confluence Cloud** and **Confluence Data Center / Server** into Kollab.
+The migration engine accepts supported export structures. Vendor editions have yet to be certified.
 
 ```mermaid
 flowchart TD
@@ -36,15 +36,15 @@ flowchart TD
 
 ## 2. Confluence XHTML Macro Mapping Matrix
 
-| Confluence Macro Tag | Kollab Block Node | Output HTML Class / AST Element |
+| Confluence Macro Tag | Kollab Block Node | Tiptap node |
 | :--- | :--- | :--- |
-| `<ac:structured-macro ac:name="info">` | Callout Info Panel | `<blockquote class="kollab-callout-info">` |
-| `<ac:structured-macro ac:name="note">` | Callout Note Panel | `<blockquote class="kollab-callout-note">` |
-| `<ac:structured-macro ac:name="warning">` | Callout Warning Panel | `<blockquote class="kollab-callout-warning">` |
-| `<ac:structured-macro ac:name="tip">` | Callout Tip Panel | `<blockquote class="kollab-callout-tip">` |
-| `<ac:structured-macro ac:name="expand">` | Expandable Details | `<details class="kollab-expand">` |
-| `<ac:structured-macro ac:name="status">` | Status Badge Widget | `<span class="kollab-status-badge">` |
-| `<ac:structured-macro ac:name="code">` | Code Block Node | `<pre><code>` |
+| `<ac:structured-macro ac:name="info">` | Callout Info Panel | `calloutPanel` |
+| `<ac:structured-macro ac:name="note">` | Callout Note Panel | `calloutPanel` |
+| `<ac:structured-macro ac:name="warning">` | Callout Warning Panel | `calloutPanel` |
+| `<ac:structured-macro ac:name="tip">` | Callout Tip Panel | `calloutPanel` |
+| `<ac:structured-macro ac:name="expand">` | Expandable Details | `details` |
+| `<ac:structured-macro ac:name="status">` | Status Badge Widget | `inlineStatus` |
+| `<ac:structured-macro ac:name="code">` | Code Block Node | `codeBlock` |
 
 ---
 
@@ -73,7 +73,7 @@ Upon completion, the engine returns a detailed `MigrationSummary` JSON response:
   "successCount": 17,
   "skippedCount": 1,
   "warnings": ["guides/legacy.xhtml was not created: unauthorized"],
-  "issues": [{"level": "warning", "code": "unsupported-macro", "message": "The \"gliffy\" macro appears 2 time(s) and will be preserved as readable source text."}]
+  "issues": [{"level": "warning", "code": "unsupported-macro", "message": "2 of 2 Gliffy blocks need review. Retain the source archive."}]
 }
 ```
 

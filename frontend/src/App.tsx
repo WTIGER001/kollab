@@ -31,6 +31,7 @@ import { setApiToken, setOnUnauthorized, createTeam, createProject, updateSystem
 import { useAppStore } from "./store/useAppStore";
 import { useToastStore } from "./store/useToastStore";
 import { useTeams, useProjects, useSystemSettings } from "./hooks/queries";
+import { usePreferenceSync } from "./hooks/usePreferenceSync";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { TeamPortalWrapper, ProjectPortalWrapper, ProjectSettingsWrapper, PersonalPortalWrapper, TeamSettingsWrapper, PersonalSettingsWrapper } from "./routes/PortalWrappers";
@@ -87,6 +88,7 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
   
   const { data: workspaceConfig } = useQuery({ queryKey: ["oidcConfig"], queryFn: fetchOIDCConfig });
   const { data: currentUser = null } = useQuery({ queryKey: ['currentUser', userToken], queryFn: fetchCurrentUser, enabled: isAuthenticated && !!userToken });
+  usePreferenceSync(isAuthenticated && !isMockMode ? currentUser?.id ?? null : undefined);
   const logout = () => {
     setApiToken(null); onLocalToken?.(null); queryClient.clear(); setApiAuthError(false);
     if (authMode === 'oidc') void auth.signoutRedirect();

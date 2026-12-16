@@ -345,3 +345,91 @@ func TestConfluenceImportDoesNotGuessBetweenDuplicateAttachmentNames(t *testing.
 		t.Fatalf("expected ambiguous attachment to be skipped, got %#v (%v)", attachments, err)
 	}
 }
+
+func pilotFixture(t *testing.T, router http.Handler, token string, postgres bool) {
+	var data bytes.Buffer
+	archive := zip.NewWriter(&data)
+	file, _ := archive.Create("pilot.xhtml")
+	file.Write([]byte(`<title>Migration pilot</title><ac:structured-macro ac:name="info"><ac:rich-text-body><p>Test</p></ac:rich-text-body></ac:structured-macro><ac:structured-macro ac:name="confiforms"/>`))
+	archive.Close()
+	send := func(req *http.Request, expected int) *httptest.ResponseRecorder {
+		t.Helper()
+		req.Header.Set("Authorization", "Bearer "+token)
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, req)
+		if response.Code != expected {
+			t.Fatalf("unexpected response %d: %s", response.Code, response.Body.String())
+		}
+		return response
+	}
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, _ := form.CreateFormFile("backup", "test.zip")
+	part.Write(data.Bytes())
+	form.WriteField("teamId", "team_eng")
+	form.WriteField("projectId", "proj_wiki")
+	form.Close()
+	const prefix = "/api/migration/confluence/"
+	req := httptest.NewRequest("POST", prefix+"import", &body)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	var result migration.MigrationSummary
+	if json.Unmarshal(send(req, 200).Body.Bytes(), &result) != nil || result.SuccessCount != 1 || len(result.Instances) != 2 || result.SourceSaved != postgres {
+		t.Fatalf("%+v", result)
+	}
+	get := prefix + "source?teamId=team_eng&projectId=proj_wiki&sha256=" + result.ArchiveSHA256
+	if !postgres {
+		send(httptest.NewRequest("GET", get, nil), 404)
+		return
+	}
+	got := send(httptest.NewRequest("GET", get, nil), 200)
+	if !bytes.Equal(got.Body.Bytes(), data.Bytes()) {
+		t.Fatal("archive bytes changed")
+	}
+	if len(result.Pages) != 1 || result.Pages[0].DestinationID == "" || result.Pages[0].Fingerprint == "" {
+		t.Fatalf("missing page mappings: %+v", result.Pages)
+	}
+	// Use a changed copy of the archive after the rollback checks on the first batch.
+	if result.BatchID == "" {
+		t.Fatal("missing rollback receipt")
+	}
+	rollback := prefix + "rollback/" + result.BatchID
+	send(httptest.NewRequest("GET", rollback, nil), 200)
+	send(httptest.NewRequest("POST", rollback, strings.NewReader(`{"count":2}`)), 409)
+	send(httptest.NewRequest("POST", rollback, strings.NewReader(`{"count":1}`)), 204)
+	send(httptest.NewRequest("GET", rollback, nil), 404)
+	importPages := func(text, base string) migration.MigrationSummary {
+		var zipData, formData bytes.Buffer
+		z := zip.NewWriter(&zipData)
+		for _, name := range []string{"stable", "changed"} {
+			file, _ := z.Create(name + ".xhtml")
+			value := name
+			if name == "changed" {
+				value = text
+			}
+			file.Write([]byte("<title>" + name + "</title><p>" + value + "</p>"))
+		}
+		z.Close()
+		form := multipart.NewWriter(&formData)
+		part, _ := form.CreateFormFile("backup", "increment.zip")
+		part.Write(zipData.Bytes())
+		form.WriteField("previous", base)
+		form.WriteField("teamId", "team_eng")
+		form.WriteField("projectId", "proj_wiki")
+		form.Close()
+		req := httptest.NewRequest("POST", prefix+"import", &formData)
+		req.Header.Set("Content-Type", form.FormDataContentType())
+		var summary migration.MigrationSummary
+		if json.Unmarshal(send(req, 200).Body.Bytes(), &summary) != nil || len(summary.Pages) != 2 {
+			t.Fatal(summary)
+		}
+		return summary
+	}
+	first := importPages("before", "")
+	next := importPages("after", first.ArchiveSHA256)
+	if first.SuccessCount != 2 || next.SuccessCount != 1 || first.Pages[1].DestinationID != next.Pages[1].DestinationID || first.Pages[0].DestinationID == next.Pages[0].DestinationID {
+		t.Fatal(first, next)
+	}
+	send(httptest.NewRequest("GET", prefix+"rollback/"+first.BatchID, nil), 409)
+	send(httptest.NewRequest("POST", prefix+"rollback/"+next.BatchID, strings.NewReader(`{"count":1}`)), 204)
+
+}

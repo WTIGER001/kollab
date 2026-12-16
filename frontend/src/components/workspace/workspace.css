@@ -1,0 +1,206 @@
+.workspace-block {
+  color: var(--text-primary);
+  background: var(--panel-color);
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-card);
+  padding: 1rem;
+  margin-block: 0.75rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  min-width: 0;
+}
+.workspace-block :is(button, input, select, textarea, .action) {
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-button);
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font: inherit;
+  padding: 0.42rem 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  accent-color: var(--primary-color);
+}
+.workspace-block :is(button, .action) {
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+}
+.workspace-block :is(button, .action):hover,
+.workspace-block .primary {
+  background: color-mix(in srgb, var(--primary-color) 14%, var(--panel-color));
+  border-color: var(--primary-color);
+}
+.workspace-block :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+.workspace-block button:disabled {
+  color: var(--text-secondary);
+  cursor: default;
+}
+.workspace-block.page-navigation {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+.workspace-block .action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.workspace-block.page-navigation .action {
+  padding: 0.65rem 1rem;
+  background: color-mix(in srgb, var(--primary-color) 96%, var(--text-primary));
+  border-color: var(--primary-color);
+  color: var(--primary-contrast);
+  box-shadow: var(--shadow-button);
+}
+.workspace-block.page-navigation .action:hover {
+  text-decoration: underline;
+}
+.workspace-block .action svg {
+  flex-shrink: 0;
+}
+.workspace-block ::placeholder {
+  color: var(--text-secondary);
+}
+.workspace-block .controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.55rem;
+}
+.workspace-block .scroll {
+  overflow: auto;
+  max-height: 28rem;
+  margin-block: 0.6rem;
+}
+.workspace-block :is(h3, h4) {
+  color: var(--text-primary);
+  margin: 0.3rem 0 0.6rem;
+}
+.workspace-block small {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+.workspace-block [role="alert"] {
+  padding: 0.55rem;
+  border-inline-start: 3px solid var(--accent-color);
+  background: var(--bg-color);
+}
+.workspace-block fieldset {
+  min-width: 0;
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-card);
+  margin: 0.75rem 0;
+  padding: 0.7rem;
+}
+.workspace-block .scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.workspace-block .scroll :is(td, th) {
+  color: var(--text-primary);
+  background: var(--panel-color);
+  padding: 0.5rem;
+  border: var(--border-width) var(--border-style) var(--border-color);
+  text-align: left;
+  min-width: 6rem;
+}
+.workspace-block .scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-color);
+  z-index: 1;
+}
+.workspace-block label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.workspace-block progress {
+  accent-color: var(--primary-color);
+  max-width: 100%;
+}
+.workspace-block summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.workspace-block .sheet input {
+  min-width: 8rem;
+  max-width: 16rem;
+  width: 100%;
+}
+.workspace-block .actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.workspace-block [role="status"] {
+  color: var(--text-secondary);
+}
+@media print {
+  .workspace-block button,
+  .workspace-block .controls {
+    display: none;
+  }
+  .workspace-block .scroll {
+    overflow: visible;
+    max-height: none;
+  }
+}
+
+.workspace-block .records-board {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.workspace-block .records-board section {
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-card);
+  padding: 0.75rem;
+  background: var(--bg-color);
+}
+.workspace-block .records-board h4 {
+  margin-block: 0.25rem 0.75rem;
+}
+
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-toolbar button,
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-show-more,
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-off-range-bg {
+  background: var(--panel-color);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+  box-shadow: none;
+}
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-today,
+:is(.workspace-block .form-calendar, .saved-calendar)
+  .rbc-toolbar
+  button.rbc-active {
+  background: color-mix(in srgb, var(--primary-color) 16%, var(--bg-color));
+}
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-event {
+  background: var(--panel-color);
+  color: var(--text-primary);
+  border-left: 3px solid var(--primary-color);
+}
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-off-range {
+  color: var(--text-secondary);
+}
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-month-view,
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-month-row,
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-day-bg,
+:is(.workspace-block .form-calendar, .saved-calendar) .rbc-header {
+  border-color: var(--border-color);
+}

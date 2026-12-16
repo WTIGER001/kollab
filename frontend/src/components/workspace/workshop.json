@@ -1,0 +1,75 @@
+{
+  "poll": {
+    "title": "Next workshop",
+    "maximum": 1,
+    "results": true,
+    "fields": [
+      {
+        "id": "topic",
+        "label": "Which topic should we cover next?",
+        "kind": "multiple",
+        "choices": ["Diagrams", "Tables", "Templates"],
+        "required": true
+      }
+    ],
+    "resultsAfterClose": true
+  },
+  "survey": {
+    "title": "Workshop feedback",
+    "fields": [
+      {
+        "id": "rating",
+        "label": "How useful was the workshop?",
+        "kind": "rating",
+        "required": true
+      },
+      {
+        "id": "followup",
+        "label": "Would you like another session?",
+        "kind": "choice",
+        "choices": ["Yes", "No"],
+        "required": true
+      },
+      {
+        "id": "topic",
+        "label": "Which topic?",
+        "kind": "text",
+        "when": "followup",
+        "equals": "Yes"
+      }
+    ]
+  },
+  "form": {
+    "title": "Practice room requests",
+    "repeat": true,
+    "fields": [
+      {
+        "id": "room",
+        "label": "Room",
+        "kind": "choice",
+        "choices": ["Studio", "Library"],
+        "required": true
+      },
+      {
+        "id": "day",
+        "label": "Workshop date",
+        "kind": "date",
+        "required": true
+      },
+      {
+        "id": "earlier",
+        "label": "Earlier request",
+        "kind": "related"
+      }
+    ],
+    "rules": [
+      {
+        "trigger": "manual",
+        "field": "room",
+        "equals": "Studio",
+        "status": "review",
+        "afterHours": 0
+      }
+    ]
+  }
+}

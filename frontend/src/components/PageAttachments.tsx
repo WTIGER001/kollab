@@ -595,7 +595,7 @@ export const PageAttachments: React.FC<PageAttachmentsProps> = ({
               rel="noopener noreferrer"
               sx={{
                 backgroundColor: "var(--primary-color, #8b5cf6)",
-                color: "#ffffff",
+                color: "var(--primary-contrast)",
                 textTransform: "none",
                 fontWeight: 600,
                 fontFamily: '"Outfit", sans-serif',

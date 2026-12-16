@@ -5,6 +5,7 @@ export const CustomTableCell = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      columnId: { default: null },
       alignment: {
         default: "left",
         parseHTML: element => element.style.textAlign || "left",
@@ -23,6 +24,7 @@ export const CustomTableHeader = TableHeader.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      columnId: { default: null },
       alignment: {
         default: "left",
         parseHTML: element => element.style.textAlign || "left",

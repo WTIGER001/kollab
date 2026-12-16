@@ -1,338 +1,405 @@
-import type { ThemePreset } from "./types";
+import { createContext } from "react";
+import type { ThemeColors, ThemePreset } from "./types";
 
-export const themeDefault: ThemePreset = {
-  id: "default",
-  name: "Default (Glassmorphism)",
-  colors: {
-    light: {
-      primary: "#6366f1",
-      secondary: "#a855f7",
-      background: "#f8fafc",
-      paper: "#ffffff",
-      textPrimary: "#0f172a",
-      textSecondary: "#475569",
-      border: "rgba(0, 0, 0, 0.08)",
-      accent: "#ec4899",
-      glassBg: "rgba(255, 255, 255, 0.6)",
-      glassBorder: "rgba(0, 0, 0, 0.08)",
-    },
-    dark: {
-      primary: "#5b5bd6",
-      secondary: "#c084fc",
-      background: "#15171c",
-      paper: "#20232b",
-      textPrimary: "#f8fafc",
-      textSecondary: "#cbd5e1",
-      border: "rgba(255, 255, 255, 0.12)",
-      accent: "#ec4899",
-      glassBg: "rgba(255, 255, 255, 0.04)",
-      glassBorder: "rgba(255, 255, 255, 0.12)",
-    }
-  },
-  cssVariables: {
-    "--font-sans": '"Outfit", "Inter", system-ui, -apple-system, sans-serif',
-    "--font-headings": '"Outfit", sans-serif',
-    "--border-radius-card": "8px",
-    "--border-radius-button": "8px",
-    "--shadow-elevation": "0 4px 12px rgba(0, 0, 0, 0.1)",
-    "--shadow-button": "0 4px 12px rgba(0, 0, 0, 0.15)",
-    "--border-style": "solid",
-    "--border-width": "1px",
-  },
-  muiOverrides: (mode) => ({
-    palette: { mode },
-    shape: { borderRadius: 12 },
-    typography: { fontFamily: '"Outfit", "Inter", "system-ui", "-apple-system", sans-serif' },
-    components: {
-      MuiButton: {
-        styleOverrides: {
-          root: {
-            borderRadius: 8,
-            textTransform: "none",
-            fontWeight: 600,
-            transition: "all 150ms cubic-bezier(0.4, 0, 0.2, 1)",
-            "&:active": { transform: "scale(0.97)" },
-          },
-          contained: {
-            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-            "&:hover": { boxShadow: "0 6px 16px rgba(0, 0, 0, 0.25)", transform: "translateY(-1px)" },
-          },
-        },
-      },
-      MuiPaper: {
-        styleOverrides: {
-          root: {
-            backgroundImage: "none",
-            border: `1px solid ${mode === 'light' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)'}`,
-          },
-        },
-      },
-      MuiDialog: {
-        styleOverrides: {
-          paper: {
-            backgroundColor: mode === 'light' ? "rgba(255, 255, 255, 0.85)" : "rgba(32, 35, 43, 0.86)",
-            backdropFilter: "blur(16px)",
-            boxShadow: mode === 'light' ? "0 12px 40px rgba(0, 0, 0, 0.1)" : "inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 12px 40px rgba(0, 0, 0, 0.4)",
-          },
-        },
-      },
-    },
-  }),
+// Keep the original preference keys stable across upgrades.
+const sans =
+  '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const system = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const serif = 'Georgia, "Times New Roman", serif';
+const mono = '"JetBrains Mono", ui-monospace, monospace';
+
+function palette(
+  primary: string,
+  secondary: string,
+  accent: string,
+  background: string,
+  paper: string,
+  border: string,
+  textPrimary: string,
+  textSecondary: string,
+): ThemeColors {
+  return {
+    primary,
+    secondary,
+    accent,
+    background,
+    paper,
+    border,
+    textPrimary,
+    textSecondary,
+  };
+}
+
+type Treatment = {
+  heading?: string;
+  body?: string;
+  radius: number;
+  control: number;
+  tint: number;
+  elevated?: boolean;
 };
 
-export const themeWorkbench: ThemePreset = {
-  id: "workbench",
-  name: "Workbench (Technical)",
-  colors: {
-    light: {
-      primary: "#059669",
-      secondary: "#0284c7",
-      background: "#f1f5f9",
-      paper: "#ffffff",
-      textPrimary: "#0f172a",
-      textSecondary: "#475569",
-      border: "rgba(0, 0, 0, 0.15)",
-      accent: "#d97706",
-      glassBg: "#ffffff",
-      glassBorder: "rgba(0, 0, 0, 0.15)",
+function preset(
+  id: string,
+  name: string,
+  style: Treatment,
+  light: ThemeColors,
+  dark: ThemeColors,
+): ThemePreset {
+  const {
+    heading = sans,
+    body = sans,
+    radius,
+    control,
+    tint,
+    elevated = false,
+  } = style;
+  return {
+    id,
+    name,
+    colors: { light, dark },
+    cssVariables: {
+      "--font-sans": sans,
+      "--font-headings": heading,
+      "--font-document": body,
+      "--border-radius-card": radius + "px",
+      "--border-radius-button": control + "px",
+      "--sidebar-color":
+        "color-mix(in srgb, var(--primary-color) " +
+        tint +
+        "%, var(--bg-color))",
+      "--shadow-elevation": elevated
+        ? "0 1px 2px color-mix(in srgb, var(--text-primary) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--text-primary) 3%, transparent)"
+        : "none",
+      "--shadow-button": elevated
+        ? "0 1px 2px color-mix(in srgb, var(--text-primary) 10%, transparent)"
+        : "none",
+      "--border-style": "solid",
+      "--border-width": "1px",
     },
-    dark: {
-      primary: "#10b981", 
-      secondary: "#0ea5e9", 
-      background: "#0f1115",
-      paper: "#1a1d24",
-      textPrimary: "#f1f5f9",
-      textSecondary: "#cbd5e1",
-      border: "rgba(255, 255, 255, 0.15)",
-      accent: "#f59e0b",
-      glassBg: "#1a1d24",
-      glassBorder: "rgba(255, 255, 255, 0.15)",
-    }
-  },
-  cssVariables: {
-    "--font-sans": '"JetBrains Mono", "Inter", monospace, sans-serif',
-    "--font-headings": '"JetBrains Mono", monospace',
-    "--border-radius-card": "0px",
-    "--border-radius-button": "0px",
-    "--shadow-elevation": "none",
-    "--shadow-button": "none",
-    "--border-style": "dashed",
-    "--border-width": "1px",
-  },
-  muiOverrides: (mode) => ({
-    palette: { mode },
-    shape: { borderRadius: 0 },
-    typography: { fontFamily: '"JetBrains Mono", "Inter", monospace, sans-serif' },
-    components: {
-      MuiButton: {
-        styleOverrides: {
-          root: {
-            borderRadius: 0,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            fontWeight: 500,
-            border: "1px solid transparent",
-          },
-          contained: {
-            boxShadow: "none",
-            "&:hover": { boxShadow: "none", border: `1px solid ${mode === 'light' ? '#059669' : '#10b981'}` },
-          },
-        },
-      },
-      MuiPaper: {
-        styleOverrides: {
-          root: {
-            backgroundImage: "none",
-            border: `1px solid ${mode === 'light' ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.15)'}`,
-            boxShadow: "none",
-          },
-        },
-      },
-      MuiDialog: {
-        styleOverrides: {
-          paper: {
-            backgroundColor: mode === 'light' ? "#ffffff" : "#1a1d24",
-            boxShadow: "none",
-            border: `1px solid ${mode === 'light' ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.2)'}`,
-          },
-        },
-      },
-    },
-  }),
-};
-
-export const themeEditorial: ThemePreset = {
-  id: "editorial",
-  name: "Editorial (Refined)",
-  colors: {
-    light: {
-      primary: "#c2410c", 
-      secondary: "#b45309",
-      background: "#fdfbf7",
-      paper: "#ffffff",
-      textPrimary: "#1c1917", 
-      textSecondary: "#57534e",
-      border: "rgba(0, 0, 0, 0.1)",
-      accent: "#047857",
-      glassBg: "#ffffff",
-      glassBorder: "rgba(0, 0, 0, 0.1)",
-    },
-    dark: {
-      primary: "#ea580c", 
-      secondary: "#d97706",
-      background: "#1c1917", 
-      paper: "#292524",
-      textPrimary: "#fafaf9", 
-      textSecondary: "#a8a29e",
-      border: "rgba(255, 255, 255, 0.1)",
-      accent: "#10b981",
-      glassBg: "#292524",
-      glassBorder: "rgba(255, 255, 255, 0.1)",
-    }
-  },
-  cssVariables: {
-    "--font-sans": '"Inter", system-ui, -apple-system, sans-serif',
-    "--font-headings": '"Playfair Display", "Georgia", serif',
-    "--border-radius-card": "4px",
-    "--border-radius-button": "9999px",
-    "--shadow-elevation": "0 10px 30px rgba(0, 0, 0, 0.05)",
-    "--shadow-button": "0 2px 8px rgba(194, 65, 12, 0.2)",
-    "--border-style": "solid",
-    "--border-width": "1px",
-  },
-  muiOverrides: (mode) => ({
-    palette: { mode },
-    shape: { borderRadius: 4 },
-    typography: { 
-      fontFamily: '"Inter", "system-ui", "-apple-system", sans-serif',
-      h1: { fontFamily: '"Playfair Display", "Georgia", serif', fontWeight: 600 },
-      h2: { fontFamily: '"Playfair Display", "Georgia", serif', fontWeight: 600 },
-      h3: { fontFamily: '"Playfair Display", "Georgia", serif', fontWeight: 600 },
-      h4: { fontFamily: '"Playfair Display", "Georgia", serif', fontWeight: 600 },
-      h5: { fontFamily: '"Playfair Display", "Georgia", serif', fontWeight: 600 },
-      h6: { fontFamily: '"Playfair Display", "Georgia", serif', fontWeight: 600 },
-    },
-    components: {
-      MuiButton: {
-        styleOverrides: {
-          root: {
-            borderRadius: 9999,
-            textTransform: "none",
-            fontWeight: 500,
-            letterSpacing: "0.01em",
-          },
-          contained: {
-            boxShadow: `0 2px 8px ${mode === 'light' ? 'rgba(194, 65, 12, 0.2)' : 'rgba(234, 88, 12, 0.2)'}`,
-            "&:hover": { boxShadow: `0 4px 12px ${mode === 'light' ? 'rgba(194, 65, 12, 0.3)' : 'rgba(234, 88, 12, 0.3)'}` },
-          },
-        },
-      },
-      MuiPaper: {
-        styleOverrides: {
-          root: {
-            backgroundImage: "none",
-            border: `1px solid ${mode === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)'}`,
-            boxShadow: mode === 'light' ? "0 10px 30px rgba(0, 0, 0, 0.05)" : "0 10px 30px rgba(0, 0, 0, 0.2)",
-          },
-        },
-      },
-    },
-  }),
-};
-
-export const themeNeobrutal: ThemePreset = {
-  id: "neobrutal",
-  name: "Neobrutalism (Bold)",
-  colors: {
-    light: {
-      primary: "#ec4899", 
-      secondary: "#3b82f6", 
-      background: "#fde047", 
-      paper: "#ffffff",
-      textPrimary: "#000000",
-      textSecondary: "#3f3f46",
-      border: "#000000",
-      accent: "#8b5cf6",
-      glassBg: "#ffffff",
-      glassBorder: "#000000",
-    },
-    dark: {
-      primary: "#f472b6", 
-      secondary: "#60a5fa", 
-      background: "#18181b", 
-      paper: "#27272a",
-      textPrimary: "#ffffff",
-      textSecondary: "#d4d4d8",
-      border: "#34d399", 
-      accent: "#a78bfa",
-      glassBg: "#27272a",
-      glassBorder: "#34d399",
-    }
-  },
-  cssVariables: {
-    "--font-sans": '"Inter", system-ui, -apple-system, sans-serif',
-    "--font-headings": '"Inter", system-ui, sans-serif',
-    "--border-radius-card": "12px",
-    "--border-radius-button": "8px",
-    "--shadow-elevation": "4px 4px 0px var(--border)",
-    "--shadow-button": "2px 2px 0px var(--border)",
-    "--border-style": "solid",
-    "--border-width": "3px",
-  },
-  muiOverrides: (mode) => {
-    const borderColor = mode === 'light' ? '#000000' : '#34d399';
-    return {
+    muiOverrides: (mode) => ({
       palette: { mode },
-      shape: { borderRadius: 12 },
-      typography: { 
-        fontFamily: '"Inter", "system-ui", "-apple-system", sans-serif',
-        allVariants: { color: mode === 'light' ? "#000000" : "#ffffff", fontWeight: 700 } 
+      shape: { borderRadius: control },
+      typography: {
+        fontFamily: sans,
+        button: { fontWeight: 600, textTransform: "none" },
+        ...Object.fromEntries(
+          ["h1", "h2", "h3", "h4", "h5", "h6"].map((key) => [
+            key,
+            {
+              fontFamily: heading,
+              letterSpacing: heading === mono ? "normal" : "-0.02em",
+            },
+          ]),
+        ),
       },
       components: {
         MuiButton: {
           styleOverrides: {
-            root: {
-              borderRadius: 8,
-              border: `2px solid ${borderColor}`,
-              textTransform: "uppercase",
-              fontWeight: 800,
-              transition: "none",
-              "&:active": { transform: "translate(2px, 2px)", boxShadow: "none" },
-            },
+            root: { borderRadius: control },
             contained: {
-              boxShadow: `2px 2px 0px ${borderColor}`,
-              "&:hover": { boxShadow: `2px 2px 0px ${borderColor}` },
+              boxShadow: "var(--shadow-button)",
+              "&:hover": { boxShadow: "var(--shadow-elevation)" },
             },
           },
         },
         MuiPaper: {
           styleOverrides: {
-            root: {
-              backgroundImage: "none",
-              border: `3px solid ${borderColor}`,
-              boxShadow: `4px 4px 0px ${borderColor}`,
-            },
+            root: { backgroundImage: "none" },
+            rounded: { borderRadius: radius },
           },
         },
         MuiCard: {
           styleOverrides: {
             root: {
-              border: `3px solid ${borderColor}`,
-              boxShadow: `4px 4px 0px ${borderColor}`,
-            }
-          }
+              boxShadow: "var(--shadow-elevation)",
+              border:
+                "var(--border-width) var(--border-style) var(--border-color)",
+            },
+          },
         },
         MuiDialog: {
           styleOverrides: {
             paper: {
-              border: `4px solid ${borderColor}`,
-              boxShadow: `8px 8px 0px ${borderColor}`,
+              border:
+                "var(--border-width) var(--border-style) var(--border-color)",
+            },
+          },
+        },
+        MuiTooltip: {
+          styleOverrides: {
+            tooltip: {
+              backgroundColor: "var(--text-primary)",
+              color: "var(--panel-color)",
             },
           },
         },
       },
-    };
-  },
-};
+    }),
+  };
+}
 
-export const presets = [themeDefault, themeWorkbench, themeEditorial, themeNeobrutal];
+// Each pair lists brand, secondary and accent, then canvas, panel, rule, ink and muted ink.
+export const presets = [
+  preset(
+    "default",
+    "Slate",
+    { radius: 8, control: 6, tint: 2, elevated: true },
+    palette(
+      "#345b89",
+      "#49667d",
+      "#216d72",
+      "#f5f7fa",
+      "#ffffff",
+      "#d6dee7",
+      "#182637",
+      "#526176",
+    ),
+    palette(
+      "#94bcea",
+      "#a1b4c8",
+      "#79ccc3",
+      "#151b24",
+      "#202936",
+      "#374558",
+      "#e9eff7",
+      "#afbed0",
+    ),
+  ),
+  preset(
+    "fjord",
+    "Fjord",
+    { radius: 10, control: 6, tint: 6, elevated: true, heading: system },
+    palette(
+      "#006478",
+      "#315a86",
+      "#356769",
+      "#f1f7f8",
+      "#fcffff",
+      "#cbdfe2",
+      "#102f38",
+      "#44636b",
+    ),
+    palette(
+      "#6acdd8",
+      "#92b7ef",
+      "#84ceba",
+      "#0c2029",
+      "#132e39",
+      "#2a4b56",
+      "#e0f4f7",
+      "#a6c6ce",
+    ),
+  ),
+  preset(
+    "editorial",
+    "Editorial",
+    { radius: 4, control: 4, tint: 1, heading: serif, body: serif },
+    palette(
+      "#894327",
+      "#544836",
+      "#626532",
+      "#f6f2e9",
+      "#fffdf7",
+      "#ded5c5",
+      "#302921",
+      "#665b4d",
+    ),
+    palette(
+      "#efaf86",
+      "#d7bf95",
+      "#bdc78b",
+      "#211e1a",
+      "#2c2822",
+      "#51483c",
+      "#f7efe1",
+      "#c7bba8",
+    ),
+  ),
+  preset(
+    "grove",
+    "Grove",
+    { radius: 12, control: 8, tint: 5, heading: system },
+    palette(
+      "#236049",
+      "#526440",
+      "#835520",
+      "#f3f7f3",
+      "#fdfffc",
+      "#d1dfd5",
+      "#172e25",
+      "#4b6358",
+    ),
+    palette(
+      "#8bd2ab",
+      "#becd8c",
+      "#e6b675",
+      "#111f1a",
+      "#1a3027",
+      "#345244",
+      "#e6f2eb",
+      "#a8c4b5",
+    ),
+  ),
+  preset(
+    "neobrutal",
+    "Graphite",
+    { radius: 3, control: 3, tint: 0, heading: system, body: system },
+    palette(
+      "#24272b",
+      "#41464d",
+      "#475d75",
+      "#f4f4f5",
+      "#ffffff",
+      "#bfc1c5",
+      "#101114",
+      "#484b50",
+    ),
+    palette(
+      "#f0f1f3",
+      "#c7cbd1",
+      "#a8c5e1",
+      "#101113",
+      "#1d1e21",
+      "#484a50",
+      "#fafafa",
+      "#c4c6cb",
+    ),
+  ),
+  preset(
+    "iris",
+    "Iris",
+    { radius: 10, control: 8, tint: 4, elevated: true },
+    palette(
+      "#574b99",
+      "#615679",
+      "#8a4764",
+      "#f6f5fb",
+      "#ffffff",
+      "#dedbed",
+      "#28243f",
+      "#5d5976",
+    ),
+    palette(
+      "#bab4ff",
+      "#cab9e6",
+      "#e3a3bc",
+      "#1a1828",
+      "#27243a",
+      "#443f5b",
+      "#f2efff",
+      "#bdb8d6",
+    ),
+  ),
+  preset(
+    "workbench",
+    "Workbench",
+    { radius: 4, control: 3, tint: 4, heading: mono, body: system },
+    palette(
+      "#00665e",
+      "#375775",
+      "#875322",
+      "#f1f5f5",
+      "#ffffff",
+      "#c6d5d6",
+      "#192d30",
+      "#455f63",
+    ),
+    palette(
+      "#5ad2c0",
+      "#8bbcec",
+      "#efb374",
+      "#10171b",
+      "#1a252a",
+      "#36474e",
+      "#e6f2f4",
+      "#acc1c6",
+    ),
+  ),
+  preset(
+    "bordeaux",
+    "Bordeaux",
+    { radius: 7, control: 5, tint: 4, heading: serif, elevated: true },
+    palette(
+      "#83334f",
+      "#6e5269",
+      "#775626",
+      "#faf5f6",
+      "#fffcfc",
+      "#e7d6dc",
+      "#35202b",
+      "#704f5f",
+    ),
+    palette(
+      "#efa0bb",
+      "#d2adc8",
+      "#d9bb87",
+      "#24181f",
+      "#33232b",
+      "#563b47",
+      "#faeff3",
+      "#cfb4bf",
+    ),
+  ),
+  preset(
+    "cobalt",
+    "Cobalt",
+    { radius: 6, control: 4, tint: 6 },
+    palette(
+      "#2054b4",
+      "#2b5479",
+      "#096970",
+      "#f3f6fd",
+      "#ffffff",
+      "#ccd8ed",
+      "#132647",
+      "#455c7c",
+    ),
+    palette(
+      "#83aeff",
+      "#9ebfe1",
+      "#76c9cc",
+      "#0d182d",
+      "#172742",
+      "#31476b",
+      "#e6eeff",
+      "#adbfdf",
+    ),
+  ),
+  preset(
+    "dune",
+    "Dune",
+    {
+      radius: 9,
+      control: 6,
+      tint: 4,
+      heading: system,
+      body: system,
+      elevated: true,
+    },
+    palette(
+      "#805913",
+      "#565e4d",
+      "#82503e",
+      "#f8f6ef",
+      "#fffffc",
+      "#e0dbca",
+      "#312d22",
+      "#665f4b",
+    ),
+    palette(
+      "#e5bf75",
+      "#b9c5a2",
+      "#dfa994",
+      "#201f19",
+      "#2e2b22",
+      "#4f4b39",
+      "#f6f1df",
+      "#c9c0a6",
+    ),
+  ),
+];
+
+export const themePresetIds = new Set(presets.map((item) => item.id));
+
+export const ThemePresetsContext = createContext(presets);

@@ -86,28 +86,8 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
   const effectiveBannerBgColor = themeVariableOr(classificationBannerBgColor, "var(--primary-color)");
   const effectiveBannerTextColor = themeVariableOr(classificationBannerTextColor, "var(--bg-color)");
 
-  // Color scheme state defaults (based on Tailwind/harmony palettes)
-  const [lightColors, setLightColors] = useState<ColorScheme>({
-    primary: "#8b5cf6",
-    secondary: "#6366f1",
-    background: "#f8fafc",
-    paper: "#ffffff",
-    textPrimary: "#0f172a",
-    textSecondary: "#475569",
-    border: "#e2e8f0",
-    accent: "#3b82f6"
-  });
-
-  const [darkColors, setDarkColors] = useState<ColorScheme>({
-    primary: "#5b5bd6",
-    secondary: "#6366f1",
-    background: "#15171c",
-    paper: "#20232b",
-    textPrimary: "#ffffff",
-    textSecondary: "#cbd5e1",
-    border: "#334155",
-    accent: "#3b82f6"
-  });
+  const [lightColors, setLightColors] = useState<ColorScheme>(presets[0].colors.light);
+  const [darkColors, setDarkColors] = useState<ColorScheme>(presets[0].colors.dark);
 
   // Load current theme values and system settings when mounted or changed
   useEffect(() => {
@@ -383,7 +363,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
             <Box sx={{ p: 3, border: "1px solid var(--border-color)", borderRadius: 2, bgcolor: "var(--glass-bg)" }}>
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, fontFamily: "var(--font-headings)" }}>
                     Security Classification Banner
                   </Typography>
                   <Typography variant="body2" sx={{ color: "text.secondary" }}>
@@ -516,17 +496,16 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
           <Box sx={{ display: "flex", flexDirection: "column", gap: 5 }}>
             {/* Theme Engine Section */}
             <Box>
-              <Typography variant="h6" sx={{ mb: 1, fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
-                On this device
+              <Typography variant="h6" sx={{ mb: 1, fontWeight: 700, fontFamily: "var(--font-headings)" }}>
+                Personal theme
               </Typography>
               <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
-                Your preset applies immediately in this browser. Save Changes applies the server palette below.
+                Your preset saves automatically to your account. Save Changes updates the workspace colors for Slate.
               </Typography>
               <ThemeSelector 
                 activeThemeId={activeThemeId}
                 onSelectTheme={setActiveThemeId}
                 themeMode={themeMode}
-                presets={presets}
               />
             </Box>
 
@@ -534,11 +513,11 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
 
             {/* Custom Palette Overrides */}
             <Box>
-              <Typography variant="h6" sx={{ mb: 1, fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}>
+              <Typography variant="h6" sx={{ mb: 1, fontWeight: 700, fontFamily: "var(--font-headings)" }}>
                 Custom Palette Overrides
               </Typography>
               <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
-                Save workspace colors for Light and Dark modes. These colors apply when the Default preset is selected.
+                Save workspace colors for Light and Dark modes. These colors apply when the Slate preset is selected.
               </Typography>
               
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 4 }}>
@@ -774,7 +753,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                       alert("Backup failed: " + (err instanceof Error ? err.message : String(err)));
                     }
                   }}
-                  sx={{ textTransform: "none", bgcolor: "var(--primary-color)", color: "#fff", "&:hover": { bgcolor: "var(--primary-dark)" } }}
+                  sx={{ textTransform: "none", bgcolor: "var(--primary-color)", color: "var(--primary-contrast)", "&:hover": { bgcolor: "var(--primary-dark)" } }}
                 >
                   Export Full Server Backup ZIP
                 </Button>
@@ -952,7 +931,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
         )}
       </Box>
       <Box sx={{ mt: 4, pt: 3, borderTop: "1px solid var(--border-color)", opacity: 0.6, display: { xs: "none", md: "flex" }, flexDirection: "column", alignItems: "center", gap: 0.5 }}>
-        <Typography sx={{ fontSize: "12px", fontFamily: '"Outfit", sans-serif', fontWeight: 600 }}>
+        <Typography sx={{ fontSize: "12px", fontFamily: "var(--font-sans)", fontWeight: 600 }}>
           Kollab v{import.meta.env.VITE_APP_VERSION || "0.0.0"}
         </Typography>
         <Typography sx={{ fontSize: "11px", fontFamily: "monospace" }}>

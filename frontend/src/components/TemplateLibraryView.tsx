@@ -116,7 +116,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({ scope 
           onClick={() => handleOpenDialog()}
           sx={{ 
             bgcolor: "var(--primary-color)", 
-            color: "#fff",
+            color: "var(--primary-contrast)",
             textTransform: "none",
             flexShrink: 0,
             whiteSpace: "nowrap",

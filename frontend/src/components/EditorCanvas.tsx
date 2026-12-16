@@ -1,3 +1,4 @@
+import { useEditorMode } from "../hooks/useIsEditable";
 import { TextStyle } from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
@@ -27,7 +28,7 @@ import { TableOfContents } from "../editor/extensions/TableOfContents";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import TextAlign from "@tiptap/extension-text-align";
-import { Table } from "@tiptap/extension-table";
+import { Table as BaseTable } from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import {
   CustomTableCell,
@@ -197,6 +198,12 @@ interface EditorCanvasProps {
   teams?: any[];
   projects?: any[];
 }
+
+const Table = BaseTable.extend({
+  addAttributes() {
+    return { ...this.parent?.(), tableId: { default: null } };
+  },
+});
 
 interface SlashCommandItem {
   id: string;
@@ -971,12 +978,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     }
   }, [previewVersion, previewEditor]);
 
-  // Synchronize isEditing state with the Tiptap editor instance
-  useEffect(() => {
-    if (editor && !editor.isDestroyed) {
-      editor.setEditable(isEditing, false);
-    }
-  }, [editor, isEditing]);
+  useEditorMode(editor, isEditing);
 
   const saveCheckpoint = async () => {
     if (!activeDocId || !editor || editor.isDestroyed) return;
@@ -1528,7 +1530,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     {
       id: "drawio",
       label: "Draw.io Diagram",
-      description: "Insert an offline Draw.io vector drawing canvas",
+      description: "Insert a drawing with local preview and optional hosted editing",
       icon: (
         <Palette size={16} style={{ color: "var(--accent-pink, #f472b6)" }} />
       ),
@@ -1629,6 +1631,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       },
       category: "live",
     },
+    ...[
+      ["poll", "Poll", "Collect and tally votes with per-person and per-option limits"],
+      ["survey", "Survey", "Collect responses to a branching questionnaire"],
+      ["form", "Form and approvals", "Collect records, review requests and run status rules"],
+      ["table-report", "Live Table Report", "Filter, sort, group and chart a table on this page"],
+      ["team-calendars", "Team Calendar", "Show events saved on this page"],
+      ["roadmap-planner", "Roadmap Planner", "Plot saved milestones on a timeline"],
+      ["chart-analytics", "Chart", "Bar, line or pie chart using saved values"],
+      ["workbook", "Spreadsheet", "Edit worksheets, calculate formulas or import XLSX"],
+      ["assets", "Jira Assets", "Display an approved Jira Service Management asset view"],
+      ["gliffy", "Gliffy diagram", "Review a Gliffy file and convert simple shapes"],
+      ["aura-action", "Button link", "Add a labeled link to a destination"],
+      ["progress", "Progress", "Display a completion percentage"],
+      ["countdown", "Countdown", "Count down to an event"],
+    ].map(([type, label, description]): SlashCommandItem => ({
+      id: type,
+      label,
+      description,
+      icon: <Grid3X3 size={16} style={{ color: "var(--primary-color)" }} />,
+      action: (ed) => ed.chain().focus().insertContent({
+        type: "macroBlock", attrs: { type, config: { blockId: crypto.randomUUID() } },
+      }).run(),
+      category: "live",
+    })),
     {
       id: "table",
       label: "Table",
@@ -2426,7 +2452,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 sx={{
                   fontWeight: 600,
                   fontSize: "12.5px",
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                 }}
               >
                 Previewing Version {previewVersion.versionNumber} - "
@@ -2593,7 +2619,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 height: 32,
                 minWidth: 120,
                 fontSize: "13px",
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "var(--font-sans)",
                 fontWeight: 500,
                 color: "text.primary",
                 backgroundColor: "action.hover",
@@ -2624,7 +2650,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                         backgroundImage: "none",
                         "& .MuiMenuItem-root": {
                           fontSize: "13px",
-                          fontFamily: '"Outfit", sans-serif',
+                          fontFamily: "var(--font-sans)",
                           "&:hover": {
                             backgroundColor: "color-mix(in srgb, var(--primary-color) 8%, transparent)",
                           },
@@ -3271,7 +3297,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                       fontWeight: 700,
                       color: "text.primary",
                       fontSize: "14px",
-                      fontFamily: '"Outfit", sans-serif',
+                      fontFamily: "var(--font-sans)",
                     }}
                   >
                     This page is in the Trash Bin
@@ -3301,7 +3327,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   sx={{
                     textTransform: "none",
                     fontWeight: 600,
-                    fontFamily: '"Outfit", sans-serif',
+                    fontFamily: "var(--font-sans)",
                     color: "var(--primary-color, #8b5cf6)",
                     borderColor: "var(--primary-color, #8b5cf6)",
                     "&:hover": {
@@ -3320,7 +3346,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   sx={{
                     textTransform: "none",
                     fontWeight: 600,
-                    fontFamily: '"Outfit", sans-serif',
+                    fontFamily: "var(--font-sans)",
                     boxShadow: "none",
                     "&:hover": { boxShadow: "none" },
                   }}
@@ -3358,7 +3384,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   color: "text.disabled",
                   opacity: 0.5,
                 },
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "var(--font-headings)",
                 letterSpacing: "-0.02em",
               }}
             />
@@ -3372,9 +3398,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   mt: 0.5,
                   mb: 0.5,
                   fontSize: "11px",
-                  fontFamily: '"Outfit", sans-serif',
+                  fontFamily: "var(--font-sans)",
                   fontWeight: 500,
-                  opacity: 0.75,
                 }}
               >
                 Created by {createdBy || "System"}, last updated on{" "}
@@ -3819,7 +3844,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       >
         <DialogTitle
           sx={{
-            fontFamily: '"Outfit", sans-serif',
+            fontFamily: "var(--font-headings)",
             fontWeight: 600,
             display: "flex",
             justifyContent: "space-between",
@@ -3840,7 +3865,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               }}
               sx={{
                 fontSize: "11px",
-                fontFamily: '"Outfit", sans-serif',
+                fontFamily: "var(--font-sans)",
                 borderColor: "var(--border-color)",
                 color: "text.secondary",
                 textTransform: "none",
@@ -3892,7 +3917,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             sx={{
               fontSize: "11px",
               fontWeight: 600,
-              fontFamily: '"Outfit", sans-serif',
+              fontFamily: "var(--font-sans)",
               backgroundColor: "var(--primary-color)",
               color: "var(--primary-contrast)",
               textTransform: "none",

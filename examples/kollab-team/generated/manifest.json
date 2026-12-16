@@ -1,7 +1,7 @@
 {
   "format": "kollab.showcase.content.v1",
   "timestamp": "2026-09-12T12:00:00Z",
-  "pageCount": 71,
+  "pageCount": 119,
   "projects": [
     "Features",
     "Technical Implementation",
@@ -10,8 +10,9 @@
   "nodeInventory": [
     {
       "type": "bulletList",
-      "count": 134,
+      "count": 141,
       "pages": [
+        "macro-showcase",
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
         "ref-design-04_search_and_ai",
@@ -39,6 +40,7 @@
         "ref-user_guide-tasks",
         "ref-user_guide-teams_directory",
         "ref-user_guide-templates",
+        "ref-user_guide-theming",
         "ref-user_guide-trash_and_indexing",
         "ref-user_guide-version_history",
         "training-home",
@@ -47,9 +49,10 @@
     },
     {
       "type": "calloutPanel",
-      "count": 63,
+      "count": 68,
       "pages": [
         "authoring-demo",
+        "macro-calloutPanel",
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
         "ref-design-04_search_and_ai",
@@ -68,31 +71,33 @@
         "ref-design-production_readiness",
         "ref-design-responsive_authoring",
         "ref-user_guide-editor_macros",
-        "ref-user_guide-theming",
         "ref-user_guide-version_history",
         "technical-home"
       ]
     },
     {
       "type": "cardItem",
-      "count": 3,
+      "count": 6,
       "pages": [
+        "macro-cardsGrid",
         "welcome"
       ]
     },
     {
       "type": "cardsGrid",
-      "count": 1,
+      "count": 2,
       "pages": [
+        "macro-cardsGrid",
         "welcome"
       ]
     },
     {
       "type": "codeBlock",
-      "count": 35,
+      "count": 36,
       "pages": [
         "authoring-demo",
         "document-model",
+        "macro-codeBlock",
         "ref-design-02_editor_core",
         "ref-design-04_search_and_ai",
         "ref-design-05_data_lifecycle",
@@ -105,41 +110,57 @@
     },
     {
       "type": "customImage",
-      "count": 1,
+      "count": 2,
       "pages": [
+        "macro-customImage",
         "training-materials"
       ]
     },
     {
       "type": "details",
-      "count": 5,
+      "count": 10,
       "pages": [
         "assessment",
         "authoring-demo",
+        "macro-details",
+        "macro-form",
+        "macro-poll",
+        "macro-showcase",
+        "macro-survey",
         "workshop-recovery"
       ]
     },
     {
       "type": "detailsContent",
-      "count": 5,
+      "count": 10,
       "pages": [
         "assessment",
         "authoring-demo",
+        "macro-details",
+        "macro-form",
+        "macro-poll",
+        "macro-showcase",
+        "macro-survey",
         "workshop-recovery"
       ]
     },
     {
       "type": "detailsSummary",
-      "count": 5,
+      "count": 10,
       "pages": [
         "assessment",
         "authoring-demo",
+        "macro-details",
+        "macro-form",
+        "macro-poll",
+        "macro-showcase",
+        "macro-survey",
         "workshop-recovery"
       ]
     },
     {
       "type": "doc",
-      "count": 71,
+      "count": 119,
       "pages": [
         "architecture",
         "assessment",
@@ -157,6 +178,54 @@
         "guides-workspace",
         "integrations-demo",
         "knowledge-directory",
+        "macro-ai-content",
+        "macro-assets",
+        "macro-attachments-list",
+        "macro-aura-action",
+        "macro-calloutPanel",
+        "macro-cardsGrid",
+        "macro-chart-analytics",
+        "macro-children-display",
+        "macro-codeBlock",
+        "macro-content-review",
+        "macro-countdown",
+        "macro-customImage",
+        "macro-details",
+        "macro-drawio",
+        "macro-excalidraw",
+        "macro-excerpt",
+        "macro-excerpt-include",
+        "macro-form",
+        "macro-gitlab-issue-list",
+        "macro-gliffy",
+        "macro-hero",
+        "macro-inlineDate",
+        "macro-inlineStatus",
+        "macro-jira-gitlab-issue",
+        "macro-layoutSection",
+        "macro-markdown-paste",
+        "macro-mention",
+        "macro-mentions-list",
+        "macro-mermaid",
+        "macro-noFormatPanel",
+        "macro-page-index",
+        "macro-page-properties",
+        "macro-page-properties-report",
+        "macro-poll",
+        "macro-popular-labels",
+        "macro-progress",
+        "macro-roadmap-planner",
+        "macro-showcase",
+        "macro-single-attachment",
+        "macro-status-badge",
+        "macro-survey",
+        "macro-table",
+        "macro-table-report",
+        "macro-tableOfContents",
+        "macro-tabsContainer",
+        "macro-taskList",
+        "macro-team-calendars",
+        "macro-workbook",
         "maintenance",
         "planning-demo",
         "ref-design-02_editor_core",
@@ -216,15 +285,16 @@
     },
     {
       "type": "excerpt",
-      "count": 2,
+      "count": 4,
       "pages": [
+        "macro-excerpt",
         "reuse-demo",
         "welcome"
       ]
     },
     {
       "type": "heading",
-      "count": 425,
+      "count": 641,
       "pages": [
         "architecture",
         "assessment",
@@ -235,6 +305,54 @@
         "features-home",
         "integrations-demo",
         "knowledge-directory",
+        "macro-ai-content",
+        "macro-assets",
+        "macro-attachments-list",
+        "macro-aura-action",
+        "macro-calloutPanel",
+        "macro-cardsGrid",
+        "macro-chart-analytics",
+        "macro-children-display",
+        "macro-codeBlock",
+        "macro-content-review",
+        "macro-countdown",
+        "macro-customImage",
+        "macro-details",
+        "macro-drawio",
+        "macro-excalidraw",
+        "macro-excerpt",
+        "macro-excerpt-include",
+        "macro-form",
+        "macro-gitlab-issue-list",
+        "macro-gliffy",
+        "macro-hero",
+        "macro-inlineDate",
+        "macro-inlineStatus",
+        "macro-jira-gitlab-issue",
+        "macro-layoutSection",
+        "macro-markdown-paste",
+        "macro-mention",
+        "macro-mentions-list",
+        "macro-mermaid",
+        "macro-noFormatPanel",
+        "macro-page-index",
+        "macro-page-properties",
+        "macro-page-properties-report",
+        "macro-poll",
+        "macro-popular-labels",
+        "macro-progress",
+        "macro-roadmap-planner",
+        "macro-showcase",
+        "macro-single-attachment",
+        "macro-status-badge",
+        "macro-survey",
+        "macro-table",
+        "macro-table-report",
+        "macro-tableOfContents",
+        "macro-tabsContainer",
+        "macro-taskList",
+        "macro-team-calendars",
+        "macro-workbook",
         "maintenance",
         "planning-demo",
         "ref-design-02_editor_core",
@@ -290,7 +408,7 @@
     },
     {
       "type": "horizontalRule",
-      "count": 88,
+      "count": 86,
       "pages": [
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
@@ -302,7 +420,6 @@
         "ref-design-12_page_routing_and_slugs",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-comments",
-        "ref-user_guide-confluence_import_guide",
         "ref-user_guide-editor_macros",
         "ref-user_guide-readonly_edit_modes",
         "ref-user_guide-server_settings",
@@ -314,38 +431,43 @@
     },
     {
       "type": "inlineDate",
-      "count": 2,
+      "count": 3,
       "pages": [
         "authoring-demo",
-        "collaboration-demo"
+        "collaboration-demo",
+        "macro-inlineDate"
       ]
     },
     {
       "type": "inlineStatus",
-      "count": 1,
+      "count": 3,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-inlineStatus"
       ]
     },
     {
       "type": "layoutColumn",
-      "count": 2,
+      "count": 11,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-layoutSection"
       ]
     },
     {
       "type": "layoutSection",
-      "count": 1,
+      "count": 5,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-layoutSection"
       ]
     },
     {
       "type": "listItem",
-      "count": 777,
+      "count": 812,
       "pages": [
         "features-home",
+        "macro-showcase",
         "maintenance",
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
@@ -394,28 +516,92 @@
     },
     {
       "type": "macro:ai-content",
+      "count": 2,
+      "pages": [
+        "integrations-demo",
+        "macro-ai-content"
+      ]
+    },
+    {
+      "type": "macro:assets",
       "count": 1,
       "pages": [
-        "integrations-demo"
+        "macro-assets"
       ]
     },
     {
       "type": "macro:attachments-list",
-      "count": 1,
+      "count": 2,
       "pages": [
+        "macro-attachments-list",
         "training-materials"
       ]
     },
     {
-      "type": "macro:chart-analytics",
-      "count": 1,
+      "type": "macro:aura-action",
+      "count": 49,
       "pages": [
+        "macro-ai-content",
+        "macro-assets",
+        "macro-attachments-list",
+        "macro-aura-action",
+        "macro-calloutPanel",
+        "macro-cardsGrid",
+        "macro-chart-analytics",
+        "macro-children-display",
+        "macro-codeBlock",
+        "macro-content-review",
+        "macro-countdown",
+        "macro-customImage",
+        "macro-details",
+        "macro-drawio",
+        "macro-excalidraw",
+        "macro-excerpt",
+        "macro-excerpt-include",
+        "macro-form",
+        "macro-gitlab-issue-list",
+        "macro-gliffy",
+        "macro-hero",
+        "macro-inlineDate",
+        "macro-inlineStatus",
+        "macro-jira-gitlab-issue",
+        "macro-layoutSection",
+        "macro-markdown-paste",
+        "macro-mention",
+        "macro-mentions-list",
+        "macro-mermaid",
+        "macro-noFormatPanel",
+        "macro-page-index",
+        "macro-page-properties",
+        "macro-page-properties-report",
+        "macro-poll",
+        "macro-popular-labels",
+        "macro-progress",
+        "macro-roadmap-planner",
+        "macro-showcase",
+        "macro-single-attachment",
+        "macro-status-badge",
+        "macro-survey",
+        "macro-table",
+        "macro-table-report",
+        "macro-tableOfContents",
+        "macro-tabsContainer",
+        "macro-taskList",
+        "macro-team-calendars",
+        "macro-workbook"
+      ]
+    },
+    {
+      "type": "macro:chart-analytics",
+      "count": 3,
+      "pages": [
+        "macro-chart-analytics",
         "planning-demo"
       ]
     },
     {
       "type": "macro:children-display",
-      "count": 10,
+      "count": 12,
       "pages": [
         "design-core",
         "design-governance",
@@ -425,74 +611,113 @@
         "guides-authoring",
         "guides-collaboration",
         "guides-workspace",
+        "macro-children-display",
+        "macro-showcase",
         "technical-home",
         "training-home"
       ]
     },
     {
       "type": "macro:content-review",
+      "count": 2,
+      "pages": [
+        "collaboration-demo",
+        "macro-content-review"
+      ]
+    },
+    {
+      "type": "macro:countdown",
       "count": 1,
       "pages": [
-        "collaboration-demo"
+        "macro-countdown"
       ]
     },
     {
       "type": "macro:drawio",
-      "count": 1,
+      "count": 2,
       "pages": [
-        "integrations-demo"
+        "integrations-demo",
+        "macro-drawio"
       ]
     },
     {
       "type": "macro:excalidraw",
-      "count": 1,
+      "count": 2,
       "pages": [
-        "integrations-demo"
+        "integrations-demo",
+        "macro-excalidraw"
       ]
     },
     {
       "type": "macro:excerpt-include",
-      "count": 2,
+      "count": 3,
       "pages": [
+        "macro-excerpt-include",
         "maintenance",
         "reuse-demo"
       ]
     },
     {
-      "type": "macro:gitlab-issue-list",
+      "type": "macro:form",
       "count": 1,
       "pages": [
-        "integrations-demo"
+        "macro-form"
+      ]
+    },
+    {
+      "type": "macro:gitlab-issue-list",
+      "count": 2,
+      "pages": [
+        "integrations-demo",
+        "macro-gitlab-issue-list"
+      ]
+    },
+    {
+      "type": "macro:gliffy",
+      "count": 2,
+      "pages": [
+        "macro-gliffy"
       ]
     },
     {
       "type": "macro:hero",
-      "count": 1,
+      "count": 2,
       "pages": [
+        "macro-hero",
         "welcome"
       ]
     },
     {
-      "type": "macro:markdown-paste",
+      "type": "macro:jira-gitlab-issue",
       "count": 1,
       "pages": [
+        "macro-jira-gitlab-issue"
+      ]
+    },
+    {
+      "type": "macro:markdown-paste",
+      "count": 2,
+      "pages": [
+        "macro-markdown-paste",
         "reuse-demo"
       ]
     },
     {
       "type": "macro:mentions-list",
-      "count": 1,
+      "count": 2,
       "pages": [
-        "collaboration-demo"
+        "collaboration-demo",
+        "macro-mentions-list"
       ]
     },
     {
       "type": "macro:mermaid",
-      "count": 21,
+      "count": 22,
       "pages": [
         "architecture",
         "consistency",
         "document-model",
+        "macro-mermaid",
         "ref-design-02_editor_core",
         "ref-design-04_search_and_ai",
         "ref-design-05_data_lifecycle",
@@ -510,14 +735,15 @@
     },
     {
       "type": "macro:page-index",
-      "count": 1,
+      "count": 2,
       "pages": [
-        "knowledge-directory"
+        "knowledge-directory",
+        "macro-page-index"
       ]
     },
     {
       "type": "macro:page-properties",
-      "count": 71,
+      "count": 72,
       "pages": [
         "architecture",
         "assessment",
@@ -535,6 +761,7 @@
         "guides-workspace",
         "integrations-demo",
         "knowledge-directory",
+        "macro-page-properties",
         "maintenance",
         "planning-demo",
         "ref-design-02_editor_core",
@@ -594,56 +821,105 @@
     },
     {
       "type": "macro:page-properties-report",
+      "count": 2,
+      "pages": [
+        "knowledge-directory",
+        "macro-page-properties-report"
+      ]
+    },
+    {
+      "type": "macro:poll",
       "count": 1,
       "pages": [
-        "knowledge-directory"
+        "macro-poll"
       ]
     },
     {
       "type": "macro:popular-labels",
+      "count": 2,
+      "pages": [
+        "knowledge-directory",
+        "macro-popular-labels"
+      ]
+    },
+    {
+      "type": "macro:progress",
       "count": 1,
       "pages": [
-        "knowledge-directory"
+        "macro-progress"
       ]
     },
     {
       "type": "macro:roadmap-planner",
-      "count": 1,
+      "count": 2,
       "pages": [
+        "macro-roadmap-planner",
         "planning-demo"
       ]
     },
     {
       "type": "macro:single-attachment",
-      "count": 1,
+      "count": 2,
       "pages": [
+        "macro-single-attachment",
         "training-materials"
       ]
     },
     {
-      "type": "macro:team-calendars",
+      "type": "macro:status-badge",
       "count": 1,
       "pages": [
+        "macro-status-badge"
+      ]
+    },
+    {
+      "type": "macro:survey",
+      "count": 1,
+      "pages": [
+        "macro-survey"
+      ]
+    },
+    {
+      "type": "macro:table-report",
+      "count": 1,
+      "pages": [
+        "macro-table-report"
+      ]
+    },
+    {
+      "type": "macro:team-calendars",
+      "count": 2,
+      "pages": [
+        "macro-team-calendars",
         "planning-demo"
       ]
     },
     {
-      "type": "mention",
+      "type": "macro:workbook",
       "count": 1,
       "pages": [
-        "collaboration-demo"
+        "macro-workbook"
+      ]
+    },
+    {
+      "type": "mention",
+      "count": 2,
+      "pages": [
+        "collaboration-demo",
+        "macro-mention"
       ]
     },
     {
       "type": "noFormatPanel",
-      "count": 1,
+      "count": 2,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-noFormatPanel"
       ]
     },
     {
       "type": "orderedList",
-      "count": 96,
+      "count": 93,
       "pages": [
         "features-home",
         "maintenance",
@@ -673,7 +949,6 @@
         "ref-user_guide-tags",
         "ref-user_guide-tasks",
         "ref-user_guide-templates",
-        "ref-user_guide-theming",
         "ref-user_guide-trash_and_indexing",
         "ref-user_guide-version_history",
         "ref-user_guide-watching_pages",
@@ -686,7 +961,7 @@
     },
     {
       "type": "paragraph",
-      "count": 1731,
+      "count": 2130,
       "pages": [
         "architecture",
         "assessment",
@@ -704,6 +979,54 @@
         "guides-workspace",
         "integrations-demo",
         "knowledge-directory",
+        "macro-ai-content",
+        "macro-assets",
+        "macro-attachments-list",
+        "macro-aura-action",
+        "macro-calloutPanel",
+        "macro-cardsGrid",
+        "macro-chart-analytics",
+        "macro-children-display",
+        "macro-codeBlock",
+        "macro-content-review",
+        "macro-countdown",
+        "macro-customImage",
+        "macro-details",
+        "macro-drawio",
+        "macro-excalidraw",
+        "macro-excerpt",
+        "macro-excerpt-include",
+        "macro-form",
+        "macro-gitlab-issue-list",
+        "macro-gliffy",
+        "macro-hero",
+        "macro-inlineDate",
+        "macro-inlineStatus",
+        "macro-jira-gitlab-issue",
+        "macro-layoutSection",
+        "macro-markdown-paste",
+        "macro-mention",
+        "macro-mentions-list",
+        "macro-mermaid",
+        "macro-noFormatPanel",
+        "macro-page-index",
+        "macro-page-properties",
+        "macro-page-properties-report",
+        "macro-poll",
+        "macro-popular-labels",
+        "macro-progress",
+        "macro-roadmap-planner",
+        "macro-showcase",
+        "macro-single-attachment",
+        "macro-status-badge",
+        "macro-survey",
+        "macro-table",
+        "macro-table-report",
+        "macro-tableOfContents",
+        "macro-tabsContainer",
+        "macro-taskList",
+        "macro-team-calendars",
+        "macro-workbook",
         "maintenance",
         "planning-demo",
         "ref-design-02_editor_core",
@@ -763,122 +1086,139 @@
     },
     {
       "type": "tabItem",
-      "count": 3,
+      "count": 8,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-tabsContainer"
       ]
     },
     {
       "type": "table",
-      "count": 13,
+      "count": 17,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "macro-table",
+        "macro-table-report",
         "maintenance",
         "ref-design-07_import_export_media",
         "ref-design-25_local_identity",
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-theming",
         "training-home"
       ]
     },
     {
       "type": "tableCell",
-      "count": 228,
+      "count": 278,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "macro-table",
+        "macro-table-report",
         "maintenance",
         "ref-design-07_import_export_media",
         "ref-design-25_local_identity",
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-theming",
         "training-home"
       ]
     },
     {
       "type": "tableHeader",
-      "count": 36,
+      "count": 46,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "macro-table",
+        "macro-table-report",
         "maintenance",
         "ref-design-07_import_export_media",
         "ref-design-25_local_identity",
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-theming",
         "training-home"
       ]
     },
     {
       "type": "tableOfContents",
-      "count": 1,
+      "count": 2,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-tableOfContents"
       ]
     },
     {
       "type": "tableRow",
-      "count": 94,
+      "count": 119,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "macro-table",
+        "macro-table-report",
         "maintenance",
         "ref-design-07_import_export_media",
         "ref-design-25_local_identity",
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-theming",
         "training-home"
       ]
     },
     {
       "type": "tabsContainer",
-      "count": 1,
+      "count": 3,
       "pages": [
-        "authoring-demo"
+        "authoring-demo",
+        "macro-tabsContainer"
       ]
     },
     {
       "type": "taskItem",
-      "count": 29,
+      "count": 32,
       "pages": [
         "assessment",
         "authoring-demo",
         "collaboration-demo",
+        "macro-taskList",
         "workshop-authoring",
         "workshop-recovery"
       ]
     },
     {
       "type": "taskList",
-      "count": 7,
+      "count": 8,
       "pages": [
         "assessment",
         "authoring-demo",
         "collaboration-demo",
+        "macro-taskList",
         "workshop-authoring",
         "workshop-recovery"
       ]
     },
     {
       "type": "text",
-      "count": 5107,
+      "count": 6412,
       "pages": [
         "architecture",
         "assessment",
@@ -896,6 +1236,54 @@
         "guides-workspace",
         "integrations-demo",
         "knowledge-directory",
+        "macro-ai-content",
+        "macro-assets",
+        "macro-attachments-list",
+        "macro-aura-action",
+        "macro-calloutPanel",
+        "macro-cardsGrid",
+        "macro-chart-analytics",
+        "macro-children-display",
+        "macro-codeBlock",
+        "macro-content-review",
+        "macro-countdown",
+        "macro-customImage",
+        "macro-details",
+        "macro-drawio",
+        "macro-excalidraw",
+        "macro-excerpt",
+        "macro-excerpt-include",
+        "macro-form",
+        "macro-gitlab-issue-list",
+        "macro-gliffy",
+        "macro-hero",
+        "macro-inlineDate",
+        "macro-inlineStatus",
+        "macro-jira-gitlab-issue",
+        "macro-layoutSection",
+        "macro-markdown-paste",
+        "macro-mention",
+        "macro-mentions-list",
+        "macro-mermaid",
+        "macro-noFormatPanel",
+        "macro-page-index",
+        "macro-page-properties",
+        "macro-page-properties-report",
+        "macro-poll",
+        "macro-popular-labels",
+        "macro-progress",
+        "macro-roadmap-planner",
+        "macro-showcase",
+        "macro-single-attachment",
+        "macro-status-badge",
+        "macro-survey",
+        "macro-table",
+        "macro-table-report",
+        "macro-tableOfContents",
+        "macro-tabsContainer",
+        "macro-taskList",
+        "macro-team-calendars",
+        "macro-workbook",
         "maintenance",
         "planning-demo",
         "ref-design-02_editor_core",
@@ -955,9 +1343,9 @@
     }
   ],
   "sourceHashes": {
-    "examples/kollab-team/pages/welcome.md": "cbb4d42d8970536e69b88c4cbcf53c0e9d80c889d979c865795e194a9ab46044",
-    "examples/kollab-team/pages/maintenance.md": "11d8c86a2d47e7f02fd36d73abd6f0d3381f87c0216b12fb2ebc92f8bdc987ef",
-    "examples/kollab-team/pages/features-home.md": "d7ef4a313501a4473ff440e43c2d5eb38b771083cd23ec71fd0a3876167f778e",
+    "examples/kollab-team/pages/welcome.md": "1a74ffd1c2fe9f2a51d45546bbeb5a960fbeb003428c5445fc6f5f0d5c14e418",
+    "examples/kollab-team/pages/maintenance.md": "ee8fb8894a555968fe00370e7425f846468c6955e0baea1a9fc6f29b8bd04385",
+    "examples/kollab-team/pages/features-home.md": "540ae19da941c9a9be8c5d20708f777a55bcac36ee1f4a442663e4b192397017",
     "examples/kollab-team/pages/technical-home.md": "9c66769635aa453a7cc700ce27ac7a4d9a20cb12ee6a2c94c8287cf1fae3f6a3",
     "examples/kollab-team/pages/training-home.md": "711723de8d13b962e217e051a1b23b67290b35c6be6bfbf7930a46632730fdc5",
     "examples/kollab-team/pages/authoring-demo.md": "a61687ba439a016c95fb2f7d69e5a42e5e111542d8dee541022b1690ceb0d3d1",
@@ -975,15 +1363,16 @@
     "examples/kollab-team/pages/workshop-technical.md": "da2efac75529646bf9defa7e8f17d6a8efd61c491ee2df9dfff9bcb3ecf2571d",
     "examples/kollab-team/pages/assessment.md": "e51d499300b37262b613c9ffcac058c5fa5cae65d8dca63cd44fc2e34405d0e9",
     "user_guide/first_start.md": "93dbdcf01f98086a03206169909955c28b1d46a2b42cf7664af4341c923ebca6",
-    "user_guide/teams_directory.md": "1b7189ed6700afa31d245f4e5443b9153149ae5c3939dc67e21c4391b83a08fd",
-    "user_guide/project_portal.md": "9cb9124ca3c2a50a7f69c8bc3a52abcdd8dee408abd92d101b44c936015c0b2a",
+    "user_guide/teams_directory.md": "4fe3158d676898b0c7200fda5cd084cd8af0743e21307be8ff012415b5fb635e",
+    "user_guide/project_portal.md": "8e0644a0acf7beb200bba5d9ec5dc7c607bb747a8cd88a666b05b07b56bc44dc",
     "user_guide/search.md": "77ce27784b7d51a081644902f95c13a3e8035efa1dfc4b252839cc3b6c9ca441",
-    "user_guide/mobile.md": "554bd1b66f7431aa6dd5219fc813f7fc4ee26e8c46f46b13ac4706ebaf20b8a5",
-    "user_guide/theming.md": "33513924fda81c01cc22a17d2e65308b6e892480160dc03edb470a5b260fb825",
+    "user_guide/mobile.md": "1d1347d23f46014392b2e2f71af34f8c08c7cb087e64fa9fc64693d38e3ee26f",
+    "user_guide/theming.md": "3120d03f70c60cc5db69f3aa45eb002826118daf88c44c97a90c3532df90b213",
     "user_guide/page_settings.md": "381db476f089edbd382523cae529b5830a9a242b90ad52dd8152ea0efac7cf71",
     "user_guide/trash_and_indexing.md": "caa919892660c170655f407575610a2ec0056ad74167ad47c78e5113835ac61a",
     "user_guide/basic_formatting.md": "a441901060d1fa451b0bae4d7d54bb8985b29125cc49070ae76886eb8fd793a0",
-    "user_guide/editor_macros.md": "def5170f53eaf2a45daccd5a25020b6d682ec319dc60fc322c7199bdada8bc21",
+    "user_guide/editor_macros.md": "0c266750f79e09be76195b728c225c72ad5da6c9e36e78e2f91d90faa8c58fb6",
+    "user_guide/workspace_blocks.md": "7d8ca723525271b11ad569176b771a6b7b89b7a1046e240fb869e5382bb00417",
     "user_guide/templates.md": "bf9789cb1aa3b19931b9531166664c03b64ec64833784599145132ad972b81f1",
     "user_guide/attachments_and_previews.md": "78f8c61f2c538b35ed4bc8b083410d821b4df856eac0799f8a4369275e467f88",
     "user_guide/image_library.md": "729c15d346a3c81ec5b73d3c8640d9ba0ddc057d138333a16c3a4e09174dcae9",
@@ -995,15 +1384,15 @@
     "user_guide/version_history.md": "3fb4bbb80f9694e96cb62bab0fcba025964eb952b82139cb6966935105c9fed9",
     "user_guide/page_access.md": "7128e81f793f31a17408b84644b9f2e1373102e08ffd67869f8c2e1fbf194a68",
     "user_guide/watching_pages.md": "d7b51d2e5840dd22a7fe702e6e2585e60f14471f91aca7a7ccf859df08500060",
-    "user_guide/server_settings.md": "20039086aebab4f846263117812477367940011d942d34114fcc0493018e53d2",
+    "user_guide/server_settings.md": "fe0b45cbd9a5191417d490fb4b7d7771967bda1524fa985e17a5e89b6a44ac04",
     "user_guide/local_user_management.md": "bb431ccd22f95db37e7b82f20b700e5bb8b81bfcf8300d846de714a979ad974e",
     "user_guide/oidc_sso.md": "5015577cf678b7fb35da5f5517edb5523354e2a899cee13437f9d05633c8922a",
     "user_guide/backups_and_restores.md": "c0bbe8a0174402b3b2c2c571723cd7b3c29a71afb2a0427df9c4a1868daacd50",
     "user_guide/synchronization.md": "bd90b171200a92ffd46a0c76cf6f001a0eb0e49f08149938a8a9d4f89b18bd07",
     "user_guide/jira_confluence_integrations.md": "f399da4b6cf899aa11d1274cced2c710af97ac52ce3b24836e7b8a5ed30119ae",
-    "user_guide/confluence_import_guide.md": "06ce5a27971019f5ea5ecc6e85f5c859cbeaf75f1038e1ce9afb42bef030b427",
+    "user_guide/confluence_import_guide.md": "d938461a40b15c54fe8a8e65a54b0c73ea40f02161648b40b01805a6c67bde98",
     "design/02_editor_core.md": "1c99ca4af477f887da4ea7e9776166e1fe57ad9b3755ad74b20383c5d5ce5bfa",
-    "design/03_macros_and_plugins.md": "4725a396b992958b02d39f4845ab39b0755e791806d934f37cdc9a0e50f71f59",
+    "design/03_macros_and_plugins.md": "ea8812def2c6e12dde81522dc602e41ad8d223fd69e64ac77c2300816cab4eaf",
     "design/04_search_and_ai.md": "dbf8a34b7db652355c4746348fb44cc1c11c202b10dadb9d1eeb59ae3c610ddd",
     "design/07_import_export_media.md": "e7691b8175d4c3580525b228a0d806afd92591f0db82eafb5c52ae7b94e677e7",
     "design/08_metadata_and_social.md": "92cb5c10022d9a91de130fe8904c4a94c218b1fd7b5d4db55861d943539a39ab",
@@ -1018,12 +1407,32 @@
     "design/container_releases.md": "9e31f0c8b1cadf6499b4bc8c1bebb3304425594075a1c318280d47483541d6a0",
     "design/responsive_authoring.md": "07701ce6568f41591e42c070c7c3471eb066d956c9725deab93a9dfb1fcaea51",
     "design/28_admin_settings_navigation.md": "f27b4c2695b246e512a3d3c40339508f54303e6fe58eb479da0063574e2938c9",
-    "design/production_readiness.md": "aa45e6bde44f493e5c6234d88f09dee223701942cce1f175bb50e564feb1864a",
+    "design/production_readiness.md": "1c44496f7159c9b83b8703976a3634dd5d4260b8f63d7e8f1a3ee1f35c646a25",
+    "examples/kollab-team/showcase.mjs": "a3d8972db88497b069477aafc3345f75f67607dd70cab6a77a43c285a2cbb0c0",
+    "frontend/src/components/workspace/workshop.json": "81a82d49b2ac73929b1a19071bd693d2eb8ed57008ee1576d2f1957aac5ecaa3",
     "examples/kollab-team/catalog.json": "abd39f0b42af90ac443d7ad37aafdf2bc0285f93c34330502b0173a9b9057a57",
-    "examples/kollab-team/build.mjs": "7719b94dc6487f574d9da52c37187cce3aa0ce63c84c9ba34fc80961b273efee",
+    "examples/kollab-team/build.mjs": "7dfb55b72f1b6b5d4ea5378d858b9ddb46aab048f3c0505f535cf3c4caad2396",
     "examples/kollab-team/slides.json": "d139e9651b6673e704a8c9182308a82a986fa704ec9f785b93471e3deb58bc56"
   },
   "assets": [
+    {
+      "source": "assets/course-cover.png",
+      "storageKey": "attachments/1ae3598f-9de3-58e7-b70a-983d0b6d066b_Workshop cover.png",
+      "sha256": "8f43dc6d4dcb749fe73ff8337321e8ef9b20e79096c92bc91284a0971689ad05",
+      "size": 43728
+    },
+    {
+      "source": "assets/course-cover.png",
+      "storageKey": "attachments/28a738c6-3f2a-5970-975a-262928ba4d46_Course cover.png",
+      "sha256": "8f43dc6d4dcb749fe73ff8337321e8ef9b20e79096c92bc91284a0971689ad05",
+      "size": 43728
+    },
+    {
+      "source": "generated/instructor-guide.md",
+      "storageKey": "attachments/42a6fbba-ebc8-5cac-8bde-43f85b4699a7_Instructor guide.md",
+      "sha256": "5e8c4efac591294a2608ade377311015e03d6dc8bda52dbe1f26ceaf08aefe40",
+      "size": 9669
+    },
     {
       "source": "assets/course-cover.png",
       "storageKey": "attachments/27214d7d-7166-5d25-8936-a869a3897069_Course cover.png",
@@ -1055,5 +1464,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "2a4d53bc5d1d292e7dbfc39e6613e4f3e6fc75d82e5e529be33463a33fb18018"
+  "contentSha256": "192cef76179319060a3c2855c40e933b368f96de6c952227174e17f43c80aaef"
 }

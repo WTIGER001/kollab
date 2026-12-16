@@ -2,6 +2,8 @@
 
 Use this project as a task-oriented handbook. The reference sections explain the controls; the demonstration section places those controls inside real documentation. Start with a page in read mode, then select **Edit** to inspect how its blocks are configured.
 
+Open the [Macro Showcase](page:macro-showcase) to try one block at a time, find its insertion shortcut and explore related examples.
+
 ## A useful first session
 
 1. Open the [Rich authoring demonstration](page:authoring-demo).

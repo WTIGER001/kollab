@@ -6,6 +6,8 @@ This team is both a guide to Kollab and a working example of what a knowledge sp
 {"type":"macroBlock","attrs":{"type":"hero","config":{"title":"Kollab","subtitle":"A shared home for knowledge, decisions, and technical work","layoutVariant":"banner","alignment":"Center-Left","titleColor":"var(--primary-contrast)","subtitleColor":"var(--primary-contrast)","primaryCtaLabel":"Explore Features","primaryCtaUrl":"page:features-home"}}}
 ```
 
+Open the [Macro Showcase](page:macro-showcase) to try one block at a time, find its insertion shortcut and explore related examples.
+
 ## Choose a path
 
 ```kollab

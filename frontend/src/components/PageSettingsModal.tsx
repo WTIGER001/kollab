@@ -164,7 +164,7 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
           disabled={saving || (slug !== document.slug && available === false)}
           sx={{
             bgcolor: "var(--primary-color)",
-            color: "#fff",
+            color: "var(--primary-contrast)",
             "&:hover": { bgcolor: "var(--primary-color)", filter: "brightness(0.9)" }
           }}
         >

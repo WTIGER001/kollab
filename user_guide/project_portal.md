@@ -10,8 +10,11 @@ At the top of the portal, you'll see the project's **Avatar, Name, Slug, and Des
 
 ## Project Pages Directory
 
-The main content area of the Project Portal displays a **grid of all pages** that belong to this project. 
-- Each page shows its title, parent or project, editor and update date. Select **Compact list** for a denser view or **Grid** to switch back. You can Tab to a page and press Enter to open it.
+Under **Project Pages**, pages appear in a grid by default. Select **Compact list** beside the heading to see one page per row. Select **Grid** to switch back.
+
+Kollab saves this choice to your account across projects and devices. To change it from anywhere, open your profile menu and choose [Settings → General](theming.md), then select the layout under **Project Pages**.
+
+- Each page shows its title, parent or project, editor and update date. You can Tab to a page and press Enter to open it.
 - Hovering over a page card will elevate it and highlight it in your active theme's primary color.
 - Click "Open Page" or anywhere on a document card to dive straight into the editor for that page.
 

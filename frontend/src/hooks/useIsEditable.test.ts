@@ -1,6 +1,8 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { useIsEditable } from './useIsEditable';
+import { Editor } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { useEditorMode, useIsEditable } from './useIsEditable';
 
 describe('useIsEditable', () => {
   it('returns true when editor is null', () => {
@@ -61,4 +63,33 @@ describe('useIsEditable', () => {
     expect(mockEditor.off).toHaveBeenCalledWith('update', expect.any(Function));
     expect(mockEditor.off).toHaveBeenCalledWith('transaction', expect.any(Function));
   });
+});
+
+it('switches mounted controls in both directions without a click, save or transaction', () => {
+  const save = vi.fn(), transaction = vi.fn();
+  const editor = new Editor({
+    editable: false,
+    extensions: [StarterKit],
+    content: '<p>Unchanged</p>',
+    onTransaction: transaction,
+    onUpdate: ({ transaction: tr }) => { if (tr.docChanged) save() },
+  });
+  const before = editor.state;
+  const { result, rerender, unmount } = renderHook(({ edit }) => {
+    useEditorMode(editor, edit);
+    return useIsEditable(editor);
+  }, {initialProps:{edit:false}});
+  try {
+    expect(result.current).toBe(false);
+    rerender({edit:true});
+    expect(result.current).toBe(true);
+    rerender({edit:false});
+    expect(result.current).toBe(false);
+    expect(editor.state).toBe(before);
+    expect(transaction).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  } finally {
+    unmount();
+    editor.destroy();
+  }
 });

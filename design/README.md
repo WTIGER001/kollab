@@ -9,6 +9,18 @@ This directory contains the hierarchical technical specifications of Project Kol
 ### 🖥️ [1. System Architecture Overview](01_system_overview.md)
 *High-level architecture, technology stack details, database indexing strategy, and Gantt charts.*
 
+### [34. Editor fix and plugin audit follow-up](34_plugin_extensions.md)
+*Edit-mode regression, reuse decisions, API changes and remaining compatibility work.*
+
+### [33. Existing features for eight Confluence apps](33_confluence_plugin_audit.md)
+*Committed features, local additions, browser observations and remaining compatibility checks.*
+
+### [32. Workspace blocks and conversion contracts](32_workspace_blocks.md)
+*Implementation status by requirement, data ownership, API contracts and verification limits.*
+
+### [31. Confluence plugin replacement plan](31_confluence_plugin_requirements.md)
+*Requirements, current behavior, migration gaps, vendor references and acceptance tests for nine apps.*
+
 ### [30. Page integrity and workspace behavior](30_page_integrity.md)
 *Save transactions, recovery, assistant previews, activity, collaboration, navigation and settings.*
 

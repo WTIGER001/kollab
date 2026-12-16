@@ -17,8 +17,8 @@ func TestConfluenceImporter(t *testing.T) {
 	if !strings.Contains(ast, "Test Document") {
 		t.Errorf("Converted AST missing document title")
 	}
-	if !strings.Contains(ast, "kollab-callout-info") {
-		t.Errorf("Converted AST missing transformed callout class")
+	if !strings.Contains(ast, `"type":"calloutPanel"`) {
+		t.Errorf("Converted AST missing native callout block")
 	}
 
 	buf := new(bytes.Buffer)

@@ -1,12 +1,12 @@
 # Kollab handbook and capabilities demonstration
 
-This maintained example builds a **Kollab** team with **71 pages** in three projects: **Features**, **Technical Implementation**, and **Training & Workshops**. It includes 20 macroBlock variants, native editor layouts and inline controls, Mermaid diagrams, indexed properties, tags, comments, an assigned task, named checkpoints, reusable templates, an image library asset, and a **22-slide editable PowerPoint with instructor notes**.
+This maintained example builds a **Kollab** team with **119 pages** in three projects: **Features**, **Technical Implementation**, and **Training & Workshops**. It includes 32 macroBlock variants, native editor layouts and inline controls, Mermaid diagrams, indexed properties, tags, comments, an assigned task, named checkpoints, reusable templates, an image library asset, and a **22-slide editable PowerPoint with instructor notes**.
 
 ## Import the handbook into your current server
 
 Use **`dist/kollab-handbook-team.zip`** in **Server Settings → Backup & sync → Team & project transfer**.
 
-1. Select the team transfer ZIP and check the preview: **71 pages, 3 projects, 5 files**.
+1. Select the team transfer ZIP and check the preview: **119 pages, 3 projects, 8 files**.
 2. Choose the new team name and abbreviation. Use different values if Kollab already exists.
 3. Select an existing local owner. Map the illustrative `kollab-demo` author to a local account if desired; unmapped authors fall back to the owner.
 4. Review the access settings and choose **Create team & import**.
@@ -27,6 +27,7 @@ Download the [PowerPoint](assets/Kollab%20Capabilities.pptx) directly, or find i
 ## Maintain the content
 
 - [catalog.json](catalog.json) defines the team, projects, and included reference documents.
+- [showcase.mjs](showcase.mjs) defines the Macro Showcase directory and 47 examples. The [workshop presets](../../frontend/src/components/workspace/workshop.json) supply the collection settings. When a feature changes, update its exercise, expected result and test. Give each new macro type a dedicated example.
 - [pages/](pages/) holds curated walkthroughs and exercises in Markdown.
 - [user_guide/](../../user_guide/README.md) and [design/](../../design/README.md) supply maintained reference pages.
 - [slides.json](slides.json) holds slide text, teaching notes, and source references.
@@ -49,7 +50,7 @@ cd frontend
 npm exec -- vitest run src/editor/showcase.test.ts
 ```
 
-The schema test checks the real editor extensions, internal links, excerpt references, attachment ownership, indexed properties, and input hashes. It rejects stale generated content. The checked-in PowerPoint can be reused when slide source has not changed.
+The schema test requires a dedicated example for each rendered macro type and checks the directory, links, sample calculations and source bindings. It also checks the real editor extensions, internal links, excerpt references, attachment ownership, indexed properties, and input hashes. It rejects stale generated content. The checked-in PowerPoint can be reused when slide source has not changed.
 
 ## Rebuild the PowerPoint when slide content changes
 
@@ -87,6 +88,6 @@ go tool cover -func=coverage.out | grep total
 
 The team transfer serializer uses `kollab.scope.v1` and requires the new team/project importer. The separate full-server serializer uses `kollab.database.v2`; its table set and migration version/checksums must match the target. Rebuild after schema changes. Do not manually alter migration checksums to bypass full-server restore validation.
 
-The archive includes illustrative training comments, tasks, dates, and version checkpoints. Fixed September 2026 dates remain source-controlled examples; adapt them before scheduling a real course. Blank GitLab, AI, Draw.io, and Excalidraw blocks are explicitly labeled setup exercises. No live integration results are fabricated. Historical design references retain their planned sections and carry a design-status notice.
+The archive includes illustrative training comments, tasks, dates, and version checkpoints. Fixed September 2026 dates remain source-controlled examples; adapt them before scheduling a real course. External providers require local setup. The combined integration exercise includes blank canvases. The dedicated drawing examples include editable source. The portable team ZIP omits separate collection state. After transfer review and save the prefilled questions on the Poll, Survey and Form pages to configure fresh collections. No live integration results are fabricated. Historical design references retain their planned sections and carry a design-status notice.
 
 See [user restore instructions](../../user_guide/kollab_handbook.md) and [technical build design](../../design/kollab_handbook.md).
