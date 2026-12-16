@@ -26,6 +26,7 @@ type WorkspaceTheme struct {
 }
 
 type UserPreference struct {
+	PinnedSpaces []string  `json:"pinnedSpaces"`
 	UserID       string    `json:"userId"`
 	ThemeMode    string    `json:"themeMode"` // "light" | "dark"
 	ThemePreset  string    `json:"themePreset"`
@@ -35,13 +36,14 @@ type UserPreference struct {
 
 // UserPreferenceUpdate distinguishes omitted fields from explicit values, including false.
 type UserPreferenceUpdate struct {
-	ThemeMode    *string `json:"themeMode"`
-	ThemePreset  *string `json:"themePreset"`
-	CompactPages *bool   `json:"compactPages"`
+	PinnedSpaces *[]string `json:"pinnedSpaces"`
+	ThemeMode    *string   `json:"themeMode"`
+	ThemePreset  *string   `json:"themePreset"`
+	CompactPages *bool     `json:"compactPages"`
 }
 
 func DefaultUserPreference(userID string) UserPreference {
-	return UserPreference{UserID: userID, ThemeMode: "dark", ThemePreset: "default"}
+	return UserPreference{PinnedSpaces: []string{}, UserID: userID, ThemeMode: "dark", ThemePreset: "default"}
 }
 
 type ThemeRepository interface {

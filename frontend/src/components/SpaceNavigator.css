@@ -1,0 +1,152 @@
+.space-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-top: var(--border-width) var(--border-style) var(--border-color);
+  font: 500 13px/1.45 var(--font-sans);
+  color: var(--text-primary);
+  --nav-hover: color-mix(in srgb, var(--primary-color) 8%, transparent);
+}
+.space-nav :is(button, a, label, .space-row, .space-heading, .space-filter) {
+  display: flex;
+  align-items: center;
+}
+.space-filter {
+  margin: 14px 12px 6px;
+  gap: 4px;
+}
+.space-filter label {
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  min-height: 34px;
+  background: var(--panel-color);
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-button);
+}
+.space-filter input {
+  background: transparent;
+  color: var(--text-primary);
+  border: 0;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  outline: none;
+}
+.space-nav svg {
+  flex-shrink: 0;
+}
+.space-filter input::placeholder,
+.space-nav p,
+.space-nav small,
+.space-nav label {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.space-nav :is(button, a):focus-visible,
+.space-filter label:focus-within {
+  outline: 2px solid var(--primary-text-color);
+  outline-offset: -2px;
+}
+.space-list {
+  overflow-y: auto;
+  flex: 1;
+  padding: 4px 8px 12px;
+}
+.space-nav section {
+  margin-top: 14px;
+}
+.space-nav h3 {
+  font: 600 12px/28px var(--font-sans);
+  color: var(--text-secondary);
+  margin: 0 0 3px 9px;
+  letter-spacing: 0.01em;
+}
+.space-heading {
+  justify-content: space-between;
+}
+.space-nav button,
+.space-nav a {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: none;
+  border-radius: var(--border-radius-button);
+}
+.space-nav button {
+  min-height: 28px;
+  min-width: 28px;
+  justify-content: center;
+}
+.space-nav button[aria-pressed="true"] {
+  color: var(--primary-text-color);
+}
+.space-nav button:hover,
+.space-nav .space-browse a:hover,
+.space-row:hover {
+  background: var(--nav-hover);
+  color: var(--primary-text-color);
+}
+.space-nav a {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--text-primary);
+  padding: 5px 8px;
+}
+.space-nav a svg {
+  color: var(--text-secondary);
+}
+.space-nav a span,
+.space-nav small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.space-nav small {
+  display: block;
+  font-size: 11px;
+  margin-top: 1px;
+}
+.space-row {
+  border-radius: var(--border-radius-button);
+}
+.space-row button[aria-expanded] + a {
+  padding-left: 0;
+}
+.project-branch {
+  border-left: var(--border-width) var(--border-style) var(--border-color);
+  margin-left: 13px;
+  padding-left: 6px;
+}
+.space-list p,
+.space-list [role="alert"] {
+  font-weight: 400;
+  margin: 6px 9px;
+}
+.space-browse {
+  padding: 4px 9px;
+}
+.space-browse a {
+  color: var(--primary-text-color);
+}
+@media (max-width: 899.95px), (pointer: coarse) {
+  .space-nav button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .space-nav a,
+  .space-filter label {
+    min-width: 0;
+    min-height: 44px;
+  }
+  .space-filter input {
+    font-size: 16px;
+  }
+}

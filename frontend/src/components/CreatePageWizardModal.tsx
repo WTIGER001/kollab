@@ -154,7 +154,7 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
       const isProject = selectedSpace.startsWith("project:");
       const selectedProjId = isProject ? selectedSpace.substring(8) : "";
       const selectedTId = !isProject ? selectedSpace.substring(5) : projects.find(p => p.id === selectedProjId)?.teamId;
-      if (!selectedTId) return;
+      if (!selectedTId || !destinationAllowed) return;
       
       const finalTemplate = selectedTemplate === "blank" ? null : selectedTemplate;
       
@@ -178,8 +178,14 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
   const selectedProjId = isProject ? selectedSpace.substring(8) : null;
   const selectedTId = !isProject ? selectedSpace.substring(5) : null;
   
-  const { data: fetchedDocs } = useDocuments(selectedProjId, selectedTId);
-  const tree = useDocumentTree(fetchedDocs);
+  const selectedProject = projects.find(p=>p.id===selectedProjId);
+  const destinationTeam = teams.find(t=>t.id===(selectedProject?.teamId ?? selectedTId));
+  const destinationAllowed = isProject
+    ? selectedProject?.canCreatePage && !!destinationTeam
+    : destinationTeam?.canCreatePage;
+  const { data: fetchedDocs } = useDocuments(open && step === 2 && destinationAllowed ? selectedProjId : null,
+    open && step === 2 && destinationAllowed ? selectedTId : null);
+  const tree = useDocumentTree(fetchedDocs?.filter(d => d.canWrite && d.id !== selectedTId && d.id !== selectedProjId));
   const candidates = getMoveCandidates(tree, "");
 
   const renderTemplatesGroup = (groupName: string, items: Template[]) => {
@@ -276,6 +282,9 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
     <Dialog open={open} onClose={onClose} maxWidth={step === 1 ? "md" : "sm"} fullWidth>
       <DialogTitle sx={{ fontFamily: '"Outfit", sans-serif', fontWeight: 700 }}>
         Create Page
+        {destinationAllowed && <Typography component="span" sx={{ display:"block", color:"var(--text-secondary)", fontSize:"13px", fontFamily:"var(--font-sans)" }}>
+          {destinationTeam?.name}{selectedProject && " / " + selectedProject.name}
+        </Typography>}
       </DialogTitle>
       <DialogContent sx={{ minHeight: "300px" }}>
         {step === 1 && (
@@ -320,7 +329,7 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
               </InputLabel>
               <Select
                 labelId="space-select-label"
-                value={selectedSpace}
+                value={destinationAllowed ? selectedSpace : ""}
                 label="Destination Space"
                 onChange={(e) => {
                   setSelectedSpace(e.target.value as string);
@@ -328,12 +337,12 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
                 }}
                 sx={{ fontFamily: '"Outfit", sans-serif' }}
               >
-                {teams.map(t => (
+                {teams.filter(t => t.canCreatePage).map(t => (
                   <MenuItem key={`team:${t.id}`} value={`team:${t.id}`} sx={{ fontFamily: '"Outfit", sans-serif' }}>
-                    {t.id.startsWith("personal_") ? "👤 Personal Space" : `🏢 Team: ${t.name}`}
+                    {t.id.startsWith("personal_") ? "Personal Space" : `Team: ${t.name}`}
                   </MenuItem>
                 ))}
-                {projects.map(p => (
+                {projects.filter(p => p.canCreatePage && teams.some(t=>t.id===p.teamId)).map(p => (
                   <MenuItem key={`project:${p.id}`} value={`project:${p.id}`} sx={{ fontFamily: '"Outfit", sans-serif' }}>
                     {teams.find(t => t.id === p.teamId)?.name} / {p.name}
                   </MenuItem>
@@ -394,7 +403,7 @@ export const CreatePageWizardModal: React.FC<CreatePageWizardModalProps> = ({
             </Button>
             <Button 
               onClick={handleFinish} 
-              disabled={isSubmitting || !selectedSpace}
+              disabled={isSubmitting || !destinationAllowed || (!!selectedParentId && !candidates.some(c => c.id === selectedParentId))}
               variant="contained" 
               sx={{ fontFamily: '"Outfit", sans-serif', textTransform: "none", backgroundColor: "var(--primary-color)", color: "var(--primary-contrast)" }}
             >

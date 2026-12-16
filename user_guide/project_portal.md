@@ -18,15 +18,17 @@ Kollab saves this choice to your account across projects and devices. To change 
 - Hovering over a page card will elevate it and highlight it in your active theme's primary color.
 - Click "Open Page" or anywhere on a document card to dive straight into the editor for that page.
 
-*If a project doesn't have any pages yet, you'll see a guided card. Select **Create your first page** to open the page creator immediately; you can still use the sidebar at any time.*
+*If you can create pages and the project is empty, you'll see a guided card. Select **Create your first page** to open the page creator immediately; you can still use the sidebar at any time.*
 
 ## Creating Pages
 
-You can create a new page in a project directly from the left sidebar:
-1. Click the **Create Page** button (with the `+` icon) at the top of the space's sidebar to instantly create a new blank page.
-2. Or, click the chevron arrow next to "Create Page" to open the creation menu:
-   - **Import Markdown File**: Select this option to choose a local `.md` or text file from your computer. A new page will be created automatically. The system will extract the first `# Heading` in your file to use as the page title, and inject the rest of the file into the new page using the Markdown Import macro.
-   - **Import Hierarchy**: Upload a `.json` file to automatically generate an entire tree of nested pages and folders.
+Open the project and select **Create page**, or use the **+** beside the project in the [space navigator](teams_directory.md). These controls appear when you have permission to create pages.
+
+1. Choose **Blank Page** or a template, then **Next**.
+2. Enter a title and check the team and project. Leave the parent at the top level or choose a page you can edit.
+3. Select **Finish** to open the new page.
+
+The arrow beside **Create page** opens the import and template menu.
 
 ## Organizing & Moving Pages
 

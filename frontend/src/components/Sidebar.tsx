@@ -1,5 +1,7 @@
 import { authenticatedMediaUrl } from "../services/api";
-import React, { useState } from "react";
+import { SpaceNavigator } from "./SpaceNavigator";
+import { useExpandedKeys } from "../hooks/useExpandedKeys";
+import React, { useState, useEffect, useRef } from "react";
 import PostAdd from "@mui/icons-material/PostAdd";
 import { 
   Box, 
@@ -25,7 +27,8 @@ import {
   InputLabel
 } from "@mui/material";
 import { 
-  ChevronDown, 
+  ChevronDown,
+  ChevronLeft,
   ChevronRight, 
   Plus, 
   History, Star, ListChecks, Bell,
@@ -59,6 +62,7 @@ export interface RecentSpace {
 }
 
 export interface DocumentItem {
+  canWrite?: boolean;
   projectId?: string | null;
   teamId?: string;
   id: string;
@@ -264,10 +268,14 @@ export const MovePageDialog: React.FC<MovePageDialogProps> = ({
 interface SidebarProps {
   loadingTree?: boolean;
   retryTree?: () => void;
-  onOpenQueue?: (path: string) => void;
+  onOpenQueue: (path: string) => void;
   documents: DocumentItem[];
   activeDocId: string | null;
   onSelectDoc: (id: string) => void;
+  owner: string;
+  spacesLoading?: boolean;
+  retrySpaces?: () => void;
+  onCreateInSpace: (teamId: string, projectId: string | null) => void;
   onAddDoc: (parentId?: string, bypassWizard?: boolean) => void;
   onImportMarkdown?: (parentId: string | undefined, title: string, markdown: string) => void;
   onDeleteDoc: (id: string) => void;
@@ -304,7 +312,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  loadingTree, retryTree, onOpenQueue,
+  loadingTree, retryTree, onOpenQueue, owner, onCreateInSpace, spacesLoading, retrySpaces,
   documents,
   activeDocId,
   onSelectDoc,
@@ -322,10 +330,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobile = false,
   onCloseSidebar
 }) => {
-  const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({
-    "1": true,
-    "2": true,
-  });
+  const {expanded: expandedDocs,change: expandDocs} = useExpandedKeys(
+    "kollab:pages:"+JSON.stringify([owner,selectedTeamId,selectedProjectId])
+  );
+  const revealed = useRef<string | null>(null);
+  const revealLink = React.useCallback((node: HTMLAnchorElement | null) => {
+    node?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+  useEffect(() => {
+    if (!activeDocId) { revealed.current = null; return; }
+    if (revealed.current === activeDocId) return;
+    const ancestors: string[] = [];
+    function find(items: DocumentItem[]): boolean {
+      for (const item of items) {
+        if (item.id === activeDocId) return true;
+        if (item.children && find(item.children)) { ancestors.push(item.id); return true; }
+      }
+      return false;
+    }
+    if (find(documents)) {
+      revealed.current = activeDocId;
+      expandDocs(ancestors);
+    }
+  }, [activeDocId, documents, expandDocs]);
 
   const [projectMenuAnchor, setProjectMenuAnchor] = useState<null | HTMLElement>(null);
   const [templateMenuAnchor, setTemplateMenuAnchor] = useState<null | HTMLElement>(null);
@@ -334,10 +361,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const basePath = selectedTeamId?.startsWith("personal_") ? "/personal" :
     "/teams/" + selectedTeamId + (activeProject ? "/p/" + activeProject.id : "");
   const activeTeam = teams.find(t => t.id === selectedTeamId);
+  const canCreatePage = (activeProject ?? activeTeam)?.canCreatePage === true;
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setExpandedDocs(prev => ({ ...prev, [id]: !prev[id] }));
+    expandDocs([id],true);
   };
 
   const handleOpenProjectMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -400,13 +428,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const renderDocTree = (items: DocumentItem[], depth = 0) => {
     return items.map(doc => {
-      const isExpanded = !!expandedDocs[doc.id];
+      const isExpanded = expandedDocs.has(doc.id);
       const isActive = activeDocId === doc.id;
 
       return (
         <React.Fragment key={doc.id}>
           <Box
-            draggable
+            draggable={canCreatePage && !!doc.canWrite}
             onDragStart={(e) => handleDragStart(e, doc.id)}
             onDragOver={(e) => handleDragOver(e, doc.id)}
             onDragLeave={handleDragLeave}
@@ -466,6 +494,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </ListItemIcon>
             
             <ListItemButton component="a" href={basePath + "/docs/" + doc.id}
+              ref={isActive ? revealLink : undefined}
               aria-current={isActive ? "page" : undefined}
               sx={{ minWidth: 0, p: 0, color: "inherit" }}
               onClick={e => {
@@ -489,7 +518,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
 
             </ListItemButton>
-            {/* Hover Actions */}
+            {canCreatePage && doc.canWrite && (
             <Box className="action-btn" sx={{ display: "flex", alignItems: "center", gap: 0.25, transition: "all 0.15s ease" }}>
               <Tooltip title="Add sub-page" placement="top" arrow>
                 <IconButton
@@ -503,7 +532,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Plus size={12} />
                 </IconButton>
               </Tooltip>
-            </Box>
+            </Box>)}
           </Box>
 
           {doc.isFolder && doc.children && (
@@ -558,6 +587,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Icon size={15} color="var(--text-secondary)" aria-hidden="true" />{label}
           </Button>)}
       </Box>
+      {!activeTeam || (selectedProjectId && !activeProject) ? (
+        <SpaceNavigator teams={teams} projects={projects} owner={owner}
+          loading={spacesLoading} retry={retrySpaces}
+          onOpen={onOpenQueue} onCreate={onCreateInSpace}
+          onCreateSpace={onOpenCreateSpace} onClose={isMobile ? onCloseSidebar : undefined} />
+      ) : <>
+      <Button size="small" startIcon={<ChevronLeft size={14}/>}
+        sx={{ color:"var(--text-secondary)", justifyContent:"flex-start", mx:1, fontSize:"12px" }}
+        onClick={()=>onOpenQueue("/my/recents")}>All spaces</Button>
       {/* Active Project Switcher Header */}
       {selectedProjectId === null && activeTeam ? (
         <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", mb: 2 }}>
@@ -727,108 +765,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </Box>
         </Box>
-      ) : activeTeam ? (
-        <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", mb: 2 }}>
-          <Box 
-            onClick={() => {
-              if (activeTeam.id.startsWith("personal_")) {
-                navigateTo("personal", null, null);
-              } else {
-                navigateTo(activeTeam.abbreviation || activeTeam.id, null, null);
-              }
-            }}
-            sx={{ 
-              display: "flex", 
-              alignItems: "center", 
-              gap: 1, 
-              cursor: "pointer",
-              flex: 1,
-              minWidth: 0,
-              "&:hover": { opacity: 0.85 }
-            }}
-          >
-            <Avatar 
-              src={authenticatedMediaUrl(activeTeam.logoUrl || undefined)}
-              variant={activeTeam.logoUrl ? "square" : "circular"}
-              sx={{ 
-                width: 24, 
-                height: 24, 
-                color: activeTeam.id.startsWith("personal_") ? "var(--secondary-contrast)" : "var(--primary-contrast)",
-                bgcolor: activeTeam.logoUrl ? "transparent" : (activeTeam.id.startsWith("personal_") ? "secondary.main" : "primary.main"), 
-                fontSize: "10px", 
-                fontWeight: 700,
-                flexShrink: 0,
-                "& img": { objectFit: "contain" }
-              }}
-            >
-              {activeTeam.id.startsWith("personal_") ? <User size={12} /> : activeTeam.name.slice(0, 2).toUpperCase()}
-            </Avatar>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography 
-                noWrap
-                sx={{ 
-                  fontSize: "13px", 
-                  fontWeight: 700, 
-                  color: "text.primary", 
-                  fontFamily: "var(--font-sans)",
-                  lineHeight: 1.2
-                }}
-              >
-                {activeTeam.name}
-              </Typography>
-              <Typography 
-                variant="caption" 
-                noWrap
-                sx={{ 
-                  fontSize: "9.5px", 
-                  color: "var(--text-secondary)",
-                  display: "block",
-                  fontFamily: "var(--font-sans)",
-                  lineHeight: 1.1
-                }}
-              >
-                {activeTeam.id.startsWith("personal_") ? "Personal Space" : "Team Space"}
-              </Typography>
-            </Box>
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <IconButton 
-              size="small" 
-              aria-label="Switch space" onClick={handleOpenProjectMenu}
-              sx={{ color: "text.secondary", "&:hover": { color: "text.primary" } }}
-            >
-              <MoreHorizontal size={14} />
-            </IconButton>
-            {isMobile && onCloseSidebar && (
-              <IconButton 
-                size="small" 
-                onClick={onCloseSidebar}
-                aria-label="Close workspace navigation"
-                sx={{ color: "text.secondary", "&:hover": { color: "text.primary" } }}
-              >
-                <X size={16} />
-              </IconButton>
-            )}
-          </Box>
-        </Box>
-      ) : (
-        <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-color)", mb: 2 }}>
-          <Typography sx={{ fontSize: "13px", fontWeight: 600, color: "text.secondary", fontFamily: "var(--font-sans)" }}>
-            Choose a space
-          </Typography>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <IconButton size="small" aria-label="Switch space" onClick={handleOpenProjectMenu} sx={{ color: "text.secondary" }}>
-              <MoreHorizontal size={14} />
-            </IconButton>
-            {isMobile && onCloseSidebar && (
-              <IconButton size="small" onClick={onCloseSidebar}
-                aria-label="Close workspace navigation" sx={{ color: "text.secondary" }}>
-                <X size={16} />
-              </IconButton>
-            )}
-          </Box>
-        </Box>
-      )}
+      ) : null}
 
       {/* Switch Project Menu Popover */}
       <Menu
@@ -1168,7 +1105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </MenuItem>
       </Menu>
 
-      {/* Split Create Button */}
+      {canCreatePage && <>
       <Box 
         sx={{ 
           px: 2, 
@@ -1300,6 +1237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </MenuItem>
       </Menu>
 
+      </>}
       {/* Documents Page Tree */}
       <Box sx={{ flex: 1, overflowY: "auto", pb: 2 }} className="scrollbar-thin">
         {draggedId && (
@@ -1330,20 +1268,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
         <List component="div" disablePadding sx={{ display: "flex", flexDirection: "column", gap: 0 }}>
           {retryTree && <Box role="alert" sx={{ px: 2 }}>Could not refresh pages. <Button onClick={retryTree}>Retry</Button></Box>}
-          {loadingTree ? "Loading pages…" : retryTree && !documents.length ? null : !selectedTeamId ? (
-            <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: "var(--font-sans)" }}>
-              Select a space to load pages.
-            </Typography>
-          ) : documents.length > 0 ? (
+          {loadingTree ? "Loading pages…" : retryTree && !documents.length ? null : documents.length > 0 ? (
             renderDocTree(documents)
           ) : (
             <Typography variant="caption" sx={{ px: 3, py: 4, display: "block", textAlign: "center", color: "var(--text-secondary)", fontFamily: "var(--font-sans)" }}>
-              No documents. Click 'Create' to start.
+              {canCreatePage ? "No pages yet. Select Create page to start." : "No pages to display."}
             </Typography>
           )}
         </List>
       </Box>
 
+      </>}
       {/* Global & Navigation Buttons */}
       <Divider sx={{ borderColor: "var(--border-color)", opacity: 0.5 }} />
       <Box sx={{ p: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>

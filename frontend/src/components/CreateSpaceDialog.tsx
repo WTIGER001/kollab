@@ -57,7 +57,7 @@ export const CreateSpaceDialog: React.FC<CreateSpaceDialogProps> = ({
   // Set default team selection for project tab
   useEffect(() => {
     if (open) {
-      setTabIndex(initialTab);
+      setTabIndex(initialTab === 1 && teams.some(t => t.canCreatePage && !t.id.startsWith("personal_")) ? 1 : 0);
       setError(null);
       setTeamName("");
       setTeamAbbr("");
@@ -68,8 +68,8 @@ export const CreateSpaceDialog: React.FC<CreateSpaceDialogProps> = ({
       setProjectDesc("");
 
       // Exclude personal spaces from parent team selection
-      const actualTeams = teams.filter(t => !t.id.startsWith("personal_"));
-      if (activeTeamId && !activeTeamId.startsWith("personal_")) {
+      const actualTeams = teams.filter(t => t.canCreatePage && !t.id.startsWith("personal_"));
+      if (activeTeamId && actualTeams.some(team => team.id === activeTeamId)) {
         setSelectedTeamId(activeTeamId);
       } else if (actualTeams.length > 0) {
         setSelectedTeamId(actualTeams[0].id);
@@ -125,7 +125,7 @@ export const CreateSpaceDialog: React.FC<CreateSpaceDialogProps> = ({
     setProjectAbbr(val.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12));
   };
 
-  const actualTeams = teams.filter(t => !t.id.startsWith("personal_"));
+  const actualTeams = teams.filter(t => t.canCreatePage && !t.id.startsWith("personal_"));
 
   return (
     <Dialog
@@ -180,7 +180,7 @@ export const CreateSpaceDialog: React.FC<CreateSpaceDialogProps> = ({
           }}
         >
           <Tab label="Team Space" />
-          <Tab label="Project" />
+          {actualTeams.length > 0 && <Tab label="Project" />}
         </Tabs>
 
         <Box sx={{ p: 4 }}>

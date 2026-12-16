@@ -27,12 +27,14 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
   const { teamId, projectId, docId } = useParams();
   const location = useLocation();
   
-  const { data: teams = [] } = useTeams();
-  const { data: allProjects = [] } = useAllProjects();
+  const teamQuery = useTeams();
+  const { data: teams = [] } = teamQuery;
+  const projectQuery = useAllProjects();
+  const { data: allProjects = [] } = projectQuery;
   const { user, logout } = useSession();
   const { data: systemSettings } = useSystemSettings({ enabled: !!user?.isAdmin });
 
-  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [destination, setDestination] = useState<{teamId:string; projectId:string|null} | null>(null);
   const [pendingParentId, setPendingParentId] = useState<string | undefined>(undefined);
   
   // Resolve correct IDs from the route params
@@ -151,7 +153,7 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       void executeAddDoc(null, "Untitled Document", parentId || null).catch(() => undefined);
     } else {
       setPendingParentId(parentId);
-      setTemplateModalOpen(true);
+      if (actualTeamId) setDestination({teamId:actualTeamId,projectId:actualProjectId});
     }
   };
 
@@ -175,6 +177,8 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       if (!tId || (pId && !allProjects.some(p => p.id === pId && p.teamId === tId))) {
         throw new Error("Choose a project in the selected team.");
       }
+      const writable = pId ? allProjects.find(p=>p.id===pId && p.teamId===tId)?.canCreatePage : teams.find(t=>t.id===tId)?.canCreatePage;
+      if (!writable) throw new Error("You can’t create a page in this space.");
       const sameSpace = (pId || null) === actualProjectId && tId === actualTeamId;
       const parent = resolveDocumentParent(customParentId, sameSpace ? pendingParentId : undefined);
       
@@ -183,7 +187,7 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       
       const newDoc = await createDocument(title, pId || null, tId || "", parent, undefined, content);
       await queryClient.invalidateQueries({ queryKey: ['documents', pId || null, tId || null] });
-      setTemplateModalOpen(false);
+      setDestination(null);
       setCreatePageOpen(false);
       setPendingParentId(undefined);
       showToast("Page created.", "success");
@@ -302,6 +306,15 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
           <AdminSidebar authMode={authMode} onClose={isMobile ? closeMobileNavigation : undefined} />
         ) : (
           <Sidebar
+            key={JSON.stringify([user?.id,actualTeamId,actualProjectId])}
+            owner={user?.id ?? ""}
+            spacesLoading={teamQuery.isLoading || projectQuery.isLoading}
+            retrySpaces={teamQuery.isError || projectQuery.isError ? () => {void teamQuery.refetch();void projectQuery.refetch();} : undefined}
+            onCreateInSpace={(teamId,projectId) => {
+              closeMobileNavigation();
+              setPendingParentId(undefined);
+              setDestination({teamId,projectId});
+            }}
             documents={documentsTree}
             loadingTree={loadingTree}
             retryTree={treeError ? () => void refetchDocs() : undefined}
@@ -369,15 +382,15 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       </Box>
 
       <CreatePageWizardModal
-        open={templateModalOpen || createPageOpen}
+        open={!!destination || (createPageOpen && !!actualTeamId)}
         onClose={() => {
-          setTemplateModalOpen(false);
+          setDestination(null);
           setCreatePageOpen(false);
         }}
         teams={teams}
         projects={allProjects}
-        currentTeamId={actualTeamId}
-        currentProjectId={actualProjectId || null}
+        currentTeamId={destination ? destination.teamId : actualTeamId}
+        currentProjectId={destination ? destination.projectId : actualProjectId}
         onConfirm={executeAddDoc}
       />
     </Box>

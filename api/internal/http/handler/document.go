@@ -72,7 +72,12 @@ func (h *DocumentHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	visible := make([]*domain.Document, 0, len(docs))
+	w.Header().Set("Cache-Control", "private, no-store")
+	type documentSummary struct {
+		*domain.Document
+		CanWrite bool `json:"canWrite"`
+	}
+	visible := make([]documentSummary, 0, len(docs))
 	for _, item := range docs {
 		userID, _ := middleware.GetUserID(r.Context())
 		allowed, _, err := h.evaluator.EvaluateDocumentAccess(r.Context(), userID, item.ID, "read", "", "")
@@ -81,7 +86,8 @@ func (h *DocumentHandler) List(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if allowed {
-			visible = append(visible, item)
+			write, _, writeErr := h.evaluator.EvaluateDocumentAccess(r.Context(), userID, item.ID, "write", "", "")
+			visible = append(visible, documentSummary{item, writeErr == nil && write})
 		}
 	}
 	_ = json.NewEncoder(w).Encode(visible)

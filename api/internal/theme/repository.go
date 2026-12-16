@@ -2,6 +2,7 @@ package theme
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 
@@ -68,6 +69,7 @@ func (r *InMemoryThemeRepository) GetUserPreference(ctx context.Context, userID 
 	if !exists {
 		pref = domain.DefaultUserPreference(userID)
 	}
+	pref.PinnedSpaces = slices.Clone(pref.PinnedSpaces)
 	return &pref, nil
 }
 
@@ -84,10 +86,14 @@ func (r *InMemoryThemeRepository) SaveUserPreference(ctx context.Context, userID
 	if update.ThemePreset != nil {
 		pref.ThemePreset = *update.ThemePreset
 	}
+	if update.PinnedSpaces != nil {
+		pref.PinnedSpaces = slices.Clone(*update.PinnedSpaces)
+	}
 	if update.CompactPages != nil {
 		pref.CompactPages = *update.CompactPages
 	}
 	pref.UpdatedAt = time.Now().UTC()
 	r.preferences[userID] = pref
+	pref.PinnedSpaces = slices.Clone(pref.PinnedSpaces)
 	return &pref, nil
 }

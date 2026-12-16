@@ -139,7 +139,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
         {error && <Box role="alert">Pages unavailable. {documents.length > 0 && "Showing older results."}<Button onClick={() => void refetch()}>Retry</Button></Box>}
         {!error && documents.length === 1 && !setupDismissed && (
           <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-            <Button onClick={() => setCreatePageOpen(true)}>Create another page</Button>
+            {project.canCreatePage && <Button onClick={() => setCreatePageOpen(true)}>Create another page</Button>}
             <Button onClick={onManageMembers} startIcon={<UserPlus size={14} />}>Manage team members</Button>
             <Button aria-label="Dismiss project setup" onClick={() => setSetupDismissed(true)}><X size={16} /></Button>
           </Box>
@@ -212,8 +212,9 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
               <FileText size={20} />
             </Box>
             <Typography variant="h6" sx={{ color: "text.primary", mb: 1, fontWeight: 700, fontFamily: "var(--font-headings)" }}>
-              Your project is ready for its first page
+              {project.canCreatePage ? "Your project is ready for its first page" : "No pages to display"}
             </Typography>
+            {project.canCreatePage && <>
             <Typography variant="body2" sx={{ color: "text.secondary", mb: 2.5, maxWidth: 420, mx: "auto", lineHeight: 1.6 }}>
               Start from a blank page or choose a template. Your page will appear here and in the sidebar automatically.
             </Typography>
@@ -225,6 +226,7 @@ export const ProjectPortal: React.FC<ProjectPortalProps> = ({
             >
               Create your first page
             </Button>
+            </>}
           </Box>
         )}
       </Box>

@@ -1,6 +1,17 @@
 # Teams Directory
 
-The Teams Directory is your central hub for exploring the organization's collaborative spaces. You can access it by navigating to `/teams` or by selecting "Teams Directory" from the main navigation (if available).
+## Find a space
+
+Kollab opens **Recents**. The sidebar starts with your Personal Space, followed by any pinned spaces and the teams you can access. You’ll see the same navigator on Favorites, Tasks, Notifications and My Mentions. On a phone, use the menu button in the top bar.
+
+- Select the arrow beside a team to show its projects. Select the team or project name to open its pages.
+- Type a name or abbreviation in **Filter spaces**. Matching projects appear under their team. Press Escape or clear the filter to return to your previous view.
+- Select the pin beside a team or project to keep a shortcut in **Pinned**. Select the filled pin to remove it. Your pins follow your account across devices. Expanded sections are remembered in this browser.
+- Select **Browse all spaces** to open the directory. Use the **+** beside **Spaces** to create a team or, where allowed, a project.
+
+To start a page without leaving Recents, select the **+** beside a specific destination. Confirm the destination in the page creator before choosing **Finish**. The plus appears only where you can create a page.
+
+Opening a recent page switches the sidebar to its space and expands the path to that page. Select **All spaces** or **Recents** to return to the navigator.
 
 ## Exploring Teams
 
@@ -16,7 +27,7 @@ Underneath the team description, you'll see a list of **Projects** associated wi
 
 ## Creating a Team Page
 
-After opening a team space, use **New Page** in the sidebar. Choose a template or **Blank Page**, give the page a name, and select the team as the destination. Leave **New Parent Page** set to **Top Level (Root)** to add the page directly to the team space, or select an existing page to nest it beneath that page. Kollab confirms when the page is created and opens it automatically.
+After opening a team space, use **Create page** in the sidebar. Choose a template or **Blank Page**, give the page a name, and select the team as the destination. Leave **New Parent Page** set to **Top Level (Root)** to add the page directly to the team space, or select an existing page to nest it beneath that page. Kollab confirms when the page is created and opens it automatically.
 
 ## Visual Themes
 Directory cards follow the [theme and mode](theming.md) you select in **Settings → General**.

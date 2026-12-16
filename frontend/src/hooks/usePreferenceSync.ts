@@ -8,6 +8,7 @@ import { useUserPreferences } from "./queries";
 function applyPreferences(pref: UserPreference) {
   // Hydration must never send a write back to the account.
   useAppStore.setState({
+    pinnedSpaces: pref.pinnedSpaces ?? [],
     themeMode: pref.themeMode,
     activeThemeId: pref.themePreset,
     compactPages: pref.compactPages,
@@ -15,7 +16,7 @@ function applyPreferences(pref: UserPreference) {
   });
 }
 
-const defaults = { themeMode: "dark", activeThemeId: "default", compactPages: false } as const;
+const defaults = { pinnedSpaces: [] as string[], themeMode: "dark", activeThemeId: "default", compactPages: false } as const;
 
 // null means the account is still resolving. Only signed-out and mock sessions use undefined.
 export function usePreferenceSync(userId?: string | null) {

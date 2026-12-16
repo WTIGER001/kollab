@@ -205,8 +205,10 @@ export function PersonalPortalWrapper({ teams }: { teams: any[], projects: any[]
   const pages = data.filter(d => !d.deletedAt && d.id !== personalTeam.id && d.teamId === personalTeam.id && !d.projectId);
   return <Box sx={{ flex: 1, p: { xs: 2, md: 4 }, overflow: "auto", color: "var(--text-primary)" }}>
     <Typography variant="h4">Personal Space</Typography>
+    {personalTeam.canCreatePage && <>
     <Typography sx={{ my: 2 }}>Start a private page here. Check the destination before you finish.</Typography>
     <Button variant="contained" onClick={() => openWizard(true)}>Create a private page</Button>
+    </>}
     <Button onClick={() => navigate("/personal/_settings")}>Settings</Button>
     <Typography variant="h6" sx={{ mt: 4 }}>My pages</Typography>
     {isLoading ? "Loading…" : error ? <Box role="alert">Pages unavailable. <Button onClick={() => void refetch()}>Retry</Button></Box> : !pages.length && "No personal pages yet."}

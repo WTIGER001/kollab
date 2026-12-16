@@ -68,6 +68,24 @@ describe("account preferences", () => {
     expect(screen.getByRole("button", { name: /Select Editorial/ })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("saves pins independently and restores them for a fresh client", async () => {
+    let saved = initial;
+    vi.mocked(fetchUserPreferences).mockImplementation(async () => saved);
+    vi.mocked(updateUserPreferences).mockImplementation(async patch => saved = { ...saved, ...patch });
+    const first = openSettings();
+    await waitForSave();
+    act(() => useAppStore.getState().togglePin("project:abc"));
+    await waitForSave();
+    expect(updateUserPreferences).toHaveBeenCalledWith({pinnedSpaces:["project:abc"]});
+    first.unmount();
+    openSettings();
+    await waitForSave();
+    expect(useAppStore.getState().pinnedSpaces).toEqual(["project:abc"]);
+    act(() => useAppStore.getState().togglePin("project:abc"));
+    await waitForSave();
+    expect(saved.pinnedSpaces).toEqual([]);
+  });
+
   it("queues rapid edits without replacing newer selections with an earlier response", async () => {
     vi.mocked(fetchUserPreferences).mockResolvedValue(initial);
     let finish!: (value: UserPreference) => void;

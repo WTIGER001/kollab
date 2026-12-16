@@ -23,6 +23,17 @@ func NewTeamHandler(teamService domain.TeamService) *TeamHandler {
 	}
 }
 
+// Attach per-request capabilities without mutating shared repository objects.
+type teamSummary struct {
+	*domain.Team
+	CanCreatePage bool `json:"canCreatePage"`
+}
+
+type projectSummary struct {
+	*domain.Project
+	CanCreatePage bool `json:"canCreatePage"`
+}
+
 func (h *TeamHandler) ListTeams(w http.ResponseWriter, r *http.Request) {
 	userID, ok := middleware.GetUserID(r.Context())
 	if !ok {
@@ -37,7 +48,12 @@ func (h *TeamHandler) ListTeams(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(teams)
+	w.Header().Set("Cache-Control", "private, no-store")
+	result := make([]teamSummary, 0, len(teams))
+	for _, team := range teams {
+		result = append(result, teamSummary{team, permissions.CanAccessScope(r.Context(), userID, "team", team.ID, "write")})
+	}
+	_ = json.NewEncoder(w).Encode(result)
 }
 
 func (h *TeamHandler) ListProjects(w http.ResponseWriter, r *http.Request) {
@@ -51,10 +67,17 @@ func (h *TeamHandler) ListProjects(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	userID, _ := middleware.GetUserID(r.Context())
-	visible := make([]*domain.Project, 0, len(projects))
+	w.Header().Set("Cache-Control", "private, no-store")
+	visible := make([]projectSummary, 0, len(projects))
+	teamWrites := map[string]bool{}
 	for _, p := range projects {
 		if permissions.CanAccessScope(r.Context(), userID, "project", p.ID, "read") || permissions.CanAccessScope(r.Context(), userID, "team", p.TeamID, "read") {
-			visible = append(visible, p)
+			allowed, ok := teamWrites[p.TeamID]
+			if !ok {
+				allowed = permissions.CanAccessScope(r.Context(), userID, "team", p.TeamID, "write")
+				teamWrites[p.TeamID] = allowed
+			}
+			visible = append(visible, projectSummary{p, allowed || permissions.CanAccessScope(r.Context(), userID, "project", p.ID, "write")})
 		}
 	}
 	_ = json.NewEncoder(w).Encode(visible)

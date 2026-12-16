@@ -12,7 +12,7 @@ describe('CreateSpaceDialog', () => {
     onClose: mockOnClose,
     teams: [
       { id: 'personal_123', name: 'Personal', abbreviation: '', description: '' },
-      { id: 'team_1', name: 'Engineering', abbreviation: 'eng', description: '' }
+      { id: 'team_1', canCreatePage: true, name: 'Engineering', abbreviation: 'eng', description: '' }
     ],
     activeTeamId: 'team_1',
     onCreateTeam: mockOnCreateTeam,
@@ -70,17 +70,13 @@ describe('CreateSpaceDialog', () => {
     expect(mockOnClose).toHaveBeenCalled();
   });
 
-  it('validates project creation (missing parent team)', async () => {
-    render(<CreateSpaceDialog {...defaultProps} activeTeamId={null} teams={[{ id: 'personal_123', name: 'Personal', abbreviation: '', description: '' }]} />);
-    
-    fireEvent.click(screen.getByText('Project'));
-    
-    fireEvent.change(screen.getByLabelText('Project Name'), { target: { value: 'iOS App' } });
-    
-    const createBtn = screen.getByText('Create Project');
-    fireEvent.click(createBtn);
-    
-    expect(await screen.findByText('Please select a parent Team Space')).toBeInTheDocument();
+  it('hides project creation without a writable shared team', () => {
+    render(<CreateSpaceDialog {...defaultProps} initialTab={1} teams={[
+      {id:"personal_123",name:"Personal",canCreatePage:true},
+      {id:"team_1",name:"Read-only",canCreatePage:false},
+    ]} />);
+    expect(screen.queryByRole("tab",{name:"Project"})).toBeNull();
+    expect(screen.queryByText("Create Project")).toBeNull();
     expect(mockOnCreateProject).not.toHaveBeenCalled();
   });
 

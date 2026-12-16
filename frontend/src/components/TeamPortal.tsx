@@ -200,19 +200,19 @@ export const TeamPortal: React.FC<TeamPortalProps> = ({
             {projects.length === 0 && (
               <Box sx={{ p: { xs: 3, sm: 4 }, textAlign: "center", border: "1px dashed var(--border-color)", bgcolor: "var(--glass-bg)", gridColumn: "1 / -1", borderRadius: "var(--border-radius-card)" }}>
                 <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 700, fontFamily: '"Outfit", sans-serif', mb: 1 }}>
-                  Your team is ready for its first project
+                  {team.canCreatePage ? "Your team is ready for its first project" : "No projects to display"}
                 </Typography>
                 <Typography variant="body2" sx={{ color: "text.secondary", maxWidth: 420, mx: "auto", mb: 2.5, lineHeight: 1.6 }}>
                   Projects give an initiative its own pages, settings, and a clear home in the sidebar.
                 </Typography>
-                <Button
+                {team.canCreatePage && <Button
                   variant="contained"
                   startIcon={<Briefcase size={15} />}
                   onClick={() => openCreateSpace({ initialTab: 1, teamId: team.id })}
                   sx={{ textTransform: "none", fontFamily: '"Outfit", sans-serif', fontWeight: 700, borderRadius: "var(--border-radius-button)", boxShadow: "var(--shadow-button)" }}
                 >
                   Create a project
-                </Button>
+                </Button>}
               </Box>
             )}
           </Box>

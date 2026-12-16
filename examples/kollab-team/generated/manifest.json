@@ -294,7 +294,7 @@
     },
     {
       "type": "heading",
-      "count": 641,
+      "count": 642,
       "pages": [
         "architecture",
         "assessment",
@@ -464,7 +464,7 @@
     },
     {
       "type": "listItem",
-      "count": 812,
+      "count": 815,
       "pages": [
         "features-home",
         "macro-showcase",
@@ -961,7 +961,7 @@
     },
     {
       "type": "paragraph",
-      "count": 2130,
+      "count": 2136,
       "pages": [
         "architecture",
         "assessment",
@@ -1218,7 +1218,7 @@
     },
     {
       "type": "text",
-      "count": 6412,
+      "count": 6439,
       "pages": [
         "architecture",
         "assessment",
@@ -1363,8 +1363,8 @@
     "examples/kollab-team/pages/workshop-technical.md": "da2efac75529646bf9defa7e8f17d6a8efd61c491ee2df9dfff9bcb3ecf2571d",
     "examples/kollab-team/pages/assessment.md": "e51d499300b37262b613c9ffcac058c5fa5cae65d8dca63cd44fc2e34405d0e9",
     "user_guide/first_start.md": "93dbdcf01f98086a03206169909955c28b1d46a2b42cf7664af4341c923ebca6",
-    "user_guide/teams_directory.md": "4fe3158d676898b0c7200fda5cd084cd8af0743e21307be8ff012415b5fb635e",
-    "user_guide/project_portal.md": "8e0644a0acf7beb200bba5d9ec5dc7c607bb747a8cd88a666b05b07b56bc44dc",
+    "user_guide/teams_directory.md": "820a86dac0f5f8615a9c79f38b586fab18e51dfe72a562d902af0b18f67d1f0a",
+    "user_guide/project_portal.md": "bb5800d9a134eca5827bb276b51a4ee63511aa0391a7678996f67fe0b77cb84c",
     "user_guide/search.md": "77ce27784b7d51a081644902f95c13a3e8035efa1dfc4b252839cc3b6c9ca441",
     "user_guide/mobile.md": "1d1347d23f46014392b2e2f71af34f8c08c7cb087e64fa9fc64693d38e3ee26f",
     "user_guide/theming.md": "3120d03f70c60cc5db69f3aa45eb002826118daf88c44c97a90c3532df90b213",
@@ -1464,5 +1464,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "192cef76179319060a3c2855c40e933b368f96de6c952227174e17f43c80aaef"
+  "contentSha256": "18aec4acb4d9869812f1c34add8218099e7facc2bd5104985cb37105337b489d"
 }

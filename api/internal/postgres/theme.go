@@ -72,13 +72,13 @@ func (r *PostgresThemeRepository) SaveTheme(ctx context.Context, theme *domain.W
 
 func (r *PostgresThemeRepository) GetUserPreference(ctx context.Context, userID string) (*domain.UserPreference, error) {
 	row := r.db.QueryRow(ctx, `
-		SELECT user_id, theme_mode, theme_preset, compact_pages, updated_at
+		SELECT user_id, theme_mode, theme_preset, compact_pages, pinned_spaces, updated_at
 		FROM user_preferences
 		WHERE user_id = $1
 	`, userID)
 
 	var p domain.UserPreference
-	err := row.Scan(&p.UserID, &p.ThemeMode, &p.ThemePreset, &p.CompactPages, &p.UpdatedAt)
+	err := row.Scan(&p.UserID, &p.ThemeMode, &p.ThemePreset, &p.CompactPages, &p.PinnedSpaces, &p.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		pref := domain.DefaultUserPreference(userID)
 		return &pref, nil
@@ -93,16 +93,17 @@ func (r *PostgresThemeRepository) SaveUserPreference(ctx context.Context, userID
 	// Merge only submitted fields under the row lock, even when two devices save concurrently.
 	var p domain.UserPreference
 	err := r.db.QueryRow(ctx, `
-        INSERT INTO user_preferences (user_id, theme_mode, theme_preset, compact_pages)
-        VALUES ($1, COALESCE($2::text, 'dark'), COALESCE($3::text, 'default'), COALESCE($4::boolean, false))
+        INSERT INTO user_preferences (user_id, theme_mode, theme_preset, compact_pages, pinned_spaces)
+        VALUES ($1, COALESCE($2::text, 'dark'), COALESCE($3::text, 'default'), COALESCE($4::boolean, false), COALESCE($5::text[], '{}'))
         ON CONFLICT (user_id) DO UPDATE SET
             theme_mode = COALESCE($2, user_preferences.theme_mode),
             theme_preset = COALESCE($3, user_preferences.theme_preset),
             compact_pages = COALESCE($4, user_preferences.compact_pages),
+            pinned_spaces = COALESCE($5, user_preferences.pinned_spaces),
             updated_at = NOW()
-        RETURNING user_id, theme_mode, theme_preset, compact_pages, updated_at
-    `, userID, update.ThemeMode, update.ThemePreset, update.CompactPages).
-		Scan(&p.UserID, &p.ThemeMode, &p.ThemePreset, &p.CompactPages, &p.UpdatedAt)
+        RETURNING user_id, theme_mode, theme_preset, compact_pages, pinned_spaces, updated_at
+    `, userID, update.ThemeMode, update.ThemePreset, update.CompactPages, update.PinnedSpaces).
+		Scan(&p.UserID, &p.ThemeMode, &p.ThemePreset, &p.CompactPages, &p.PinnedSpaces, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}

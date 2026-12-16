@@ -135,13 +135,13 @@
 | detailsSummary | 10 |
 | doc | 119 |
 | excerpt | 4 |
-| heading | 641 |
+| heading | 642 |
 | horizontalRule | 86 |
 | inlineDate | 3 |
 | inlineStatus | 3 |
 | layoutColumn | 11 |
 | layoutSection | 5 |
-| listItem | 812 |
+| listItem | 815 |
 | macro:ai-content | 2 |
 | macro:assets | 1 |
 | macro:attachments-list | 2 |
@@ -177,7 +177,7 @@
 | mention | 2 |
 | noFormatPanel | 2 |
 | orderedList | 93 |
-| paragraph | 2130 |
+| paragraph | 2136 |
 | tabItem | 8 |
 | table | 17 |
 | tableCell | 278 |
@@ -187,4 +187,4 @@
 | tabsContainer | 3 |
 | taskItem | 32 |
 | taskList | 8 |
-| text | 6412 |
+| text | 6439 |

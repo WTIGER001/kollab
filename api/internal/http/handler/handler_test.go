@@ -453,6 +453,9 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	if code != http.StatusOK {
 		t.Fatalf("expected code 200 for teams, got %d", code)
 	}
+	if !strings.Contains(w.Body.String(), `"canCreatePage":`) || w.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatal("missing private navigation capability canCreatePage")
+	}
 	var teams []*domain.Team
 	if err := json.Unmarshal(w.Body.Bytes(), &teams); err != nil {
 		t.Fatalf("failed to parse teams: %v", err)
@@ -465,6 +468,9 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	w, code = sendReq("GET", "/api/projects?teamId=team_eng", nil, token)
 	if code != http.StatusOK {
 		t.Fatalf("expected code 200 for projects, got %d", code)
+	}
+	if !strings.Contains(w.Body.String(), `"canCreatePage":`) || w.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatal("missing private navigation capability canCreatePage")
 	}
 	var projects []*domain.Project
 	if err := json.Unmarshal(w.Body.Bytes(), &projects); err != nil {
@@ -484,6 +490,9 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	w, code = sendReq("GET", "/api/documents?projectId=proj_wiki", nil, token)
 	if code != http.StatusOK {
 		t.Fatalf("expected code 200 for document list, got %d", code)
+	}
+	if !strings.Contains(w.Body.String(), `"canWrite":`) || w.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatal("missing private navigation capability canWrite")
 	}
 	var docs []*domain.Document
 	if err := json.Unmarshal(w.Body.Bytes(), &docs); err != nil {
@@ -1409,6 +1418,14 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 		}
 	}
 
+	// Pins can be set and cleared independently of the other account settings.
+	for _, pins := range []string{`["team:eng","project:wiki"]`, `[]`, `["project:wiki"]`} {
+		w, status := sendReq("PUT", "/api/users/preferences", []byte(`{"pinnedSpaces":`+pins+`}`), token)
+		var got domain.UserPreference
+		if status != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &got) != nil || !strings.Contains(w.Body.String(), `"pinnedSpaces":`+pins) || got.ThemeMode != "light" {
+			t.Fatalf("saving pins %s returned %s", pins, w.Body.String())
+		}
+	}
 	// Independent devices can update only their changed fields, including an explicit false.
 	for _, payload := range []string{
 		`{"compactPages":true,"themePreset":"workbench"}`,
@@ -1425,7 +1442,7 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 		}
 	}
 	for _, invalid := range []string{
-		`{}`, `{"themeMode":"blue"}`, `{"themePreset":"other","compactPages":false}`,
+		`{"pinnedSpaces":["other:t"]}`, `{"pinnedSpaces":["team:t","team:t"]}`, `{"pinnedSpaces":["project:"]}`, `{}`, `{"themeMode":"blue"}`, `{"themePreset":"other","compactPages":false}`,
 		`{"compactPages":"false"}`, `{"userId":"other","compactPages":false}`,
 	} {
 		if _, status := sendReq("PUT", "/api/users/preferences", []byte(invalid), token); status != http.StatusBadRequest {
@@ -1469,7 +1486,7 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	}
 	var prefResUser2 domain.UserPreference
 	_ = json.Unmarshal(wPrefUser2.Body.Bytes(), &prefResUser2)
-	if prefResUser2.ThemeMode != "dark" || prefResUser2.ThemePreset != "default" || prefResUser2.CompactPages {
+	if len(prefResUser2.PinnedSpaces) != 0 || prefResUser2.ThemeMode != "dark" || prefResUser2.ThemePreset != "default" || prefResUser2.CompactPages {
 		t.Errorf("expected user 2 preference to remain 'dark', got '%s'", prefResUser2.ThemeMode)
 	}
 
@@ -1483,7 +1500,7 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	wPrefUser1Again, _ := sendReq("GET", "/api/users/preferences", nil, token)
 	var prefResUser1Again domain.UserPreference
 	_ = json.Unmarshal(wPrefUser1Again.Body.Bytes(), &prefResUser1Again)
-	if prefResUser1Again.ThemeMode != "light" || prefResUser1Again.ThemePreset != "workbench" || !prefResUser1Again.CompactPages {
+	if len(prefResUser1Again.PinnedSpaces) != 1 || prefResUser1Again.PinnedSpaces[0] != "project:wiki" || prefResUser1Again.ThemeMode != "light" || prefResUser1Again.ThemePreset != "workbench" || !prefResUser1Again.CompactPages {
 		t.Errorf("expected user 1 preference to remain isolated as 'light', got '%s'", prefResUser1Again.ThemeMode)
 	}
 

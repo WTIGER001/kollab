@@ -1,4 +1,5 @@
 export interface Team {
+  canCreatePage?: boolean;
   id: string;
   name: string;
   abbreviation?: string;
@@ -7,6 +8,7 @@ export interface Team {
 }
 
 export interface Project {
+  canCreatePage?: boolean;
   id: string;
   name: string;
   teamId: string;
@@ -16,6 +18,7 @@ export interface Project {
 }
 
 export interface Document {
+  canWrite?: boolean;
   checkpoint?: { id: string; changeSummary: string };
   publishedVersion?: number;
   parentTitle?: string;
@@ -70,6 +73,7 @@ export interface WorkspaceTheme {
 }
 
 export interface UserPreference {
+  pinnedSpaces?: string[];
   userId: string;
   themeMode: "light" | "dark";
   themePreset: string;
@@ -445,7 +449,7 @@ export const fetchUserPreferences = (): Promise<UserPreference> => {
   return request("/api/users/preferences");
 };
 
-export type PreferenceChange = Partial<Pick<UserPreference, "themeMode" | "themePreset" | "compactPages">>;
+export type PreferenceChange = Partial<Pick<UserPreference, "themeMode" | "themePreset" | "compactPages" | "pinnedSpaces">>;
 
 export const updateUserPreferences = (change: PreferenceChange): Promise<UserPreference> => {
   return request("/api/users/preferences", {

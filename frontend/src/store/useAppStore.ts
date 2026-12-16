@@ -7,6 +7,7 @@ import { themePresetIds } from "../theme/presets";
 const storageKeys = {
   themeMode: "kollab:theme-mode",
   themePreset: "kollab:theme-preset",
+  pinnedSpaces: "kollab:pinned-spaces",
   compactPages: "kollab:compact-project-pages",
 };
 
@@ -16,7 +17,13 @@ export function browserPreferences() {
     try { return globalThis.localStorage?.getItem(key); } catch { return null; }
   };
   const preset = read(storageKeys.themePreset);
+  let pinnedSpaces: string[] = [];
+  try {
+    const stored = JSON.parse(read(storageKeys.pinnedSpaces) || "[]");
+    if (Array.isArray(stored)) pinnedSpaces = stored.filter(value => typeof value === "string");
+  } catch { /* Ignore malformed browser settings. */ }
   return {
+    pinnedSpaces,
     themeMode: read(storageKeys.themeMode) === "light" ? "light" as const : "dark" as const,
     activeThemeId: preset && themePresetIds.has(preset) ? preset : "default",
     compactPages: read(storageKeys.compactPages) === "true",
@@ -27,7 +34,7 @@ export function saveBrowserPreferences(change: PreferenceChange) {
   for (const [field, key] of Object.entries(storageKeys)) {
     const value = change[field as keyof PreferenceChange];
     if (value === undefined) continue;
-    try { globalThis.localStorage?.setItem(key, String(value)); } catch { /* Storage is optional. */ }
+    try { globalThis.localStorage?.setItem(key, Array.isArray(value) ? JSON.stringify(value) : String(value)); } catch { /* Storage is optional. */ }
   }
 }
 
@@ -35,6 +42,8 @@ interface AppState {
   sidebarOpen: boolean;
   themeMode: "light" | "dark";
   activeThemeId: string;
+  pinnedSpaces: string[];
+  togglePin: (key: string) => void;
   compactPages: boolean;
   setCompactPages: (compact: boolean) => void;
   savePreferences: (change: PreferenceChange) => void;
@@ -84,6 +93,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!themePresetIds.has(id)) return;
     set({ activeThemeId: id });
     get().savePreferences({ themePreset: id });
+  },
+  togglePin: key => {
+    const current = get().pinnedSpaces;
+    const pinnedSpaces = current.includes(key) ? current.filter(k => k !== key) : [...current, key];
+    set({ pinnedSpaces });
+    get().savePreferences({ pinnedSpaces });
   },
   setCompactPages: (compactPages) => {
     set({ compactPages });

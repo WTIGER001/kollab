@@ -10,6 +10,7 @@ export const buildDocumentTree = (flatDocs: Document[]): DocumentItem[] => {
   flatDocs.forEach(doc => {
     map[doc.id] = {
       id: doc.id,
+      canWrite: doc.canWrite,
       title: doc.title,
       isFolder: false,
       content: doc.content,

@@ -3,6 +3,7 @@ package theme
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"kollab/api/internal/domain"
 )
@@ -51,6 +52,19 @@ func (s *ThemeService) UpdateUserPreference(ctx context.Context, userID string, 
 		case "default", "fjord", "editorial", "grove", "neobrutal", "iris", "workbench", "bordeaux", "cobalt", "dune":
 		default:
 			return nil, errors.New("invalid themePreset")
+		}
+	}
+	if pins := update.PinnedSpaces; pins != nil {
+		if len(*pins) > 500 {
+			return nil, errors.New("too many pinned spaces")
+		}
+		seen := make(map[string]bool, len(*pins))
+		for _, key := range *pins {
+			kind, id, _ := strings.Cut(key, ":")
+			if (kind != "team" && kind != "project") || id == "" || len(id) > 256 || strings.ContainsAny(id, " /:\x00\r\n\t") || seen[key] {
+				return nil, errors.New("invalid pinnedSpaces")
+			}
+			seen[key] = true
 		}
 	}
 	return s.repo.SaveUserPreference(ctx, userID, update)
