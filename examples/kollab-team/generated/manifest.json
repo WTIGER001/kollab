@@ -224,7 +224,7 @@
     },
     {
       "type": "heading",
-      "count": 424,
+      "count": 425,
       "pages": [
         "architecture",
         "assessment",
@@ -686,7 +686,7 @@
     },
     {
       "type": "paragraph",
-      "count": 1729,
+      "count": 1731,
       "pages": [
         "architecture",
         "assessment",
@@ -878,7 +878,7 @@
     },
     {
       "type": "text",
-      "count": 5096,
+      "count": 5107,
       "pages": [
         "architecture",
         "assessment",
@@ -1015,7 +1015,7 @@
     "design/11_enterprise_publishing_and_templates.md": "a21e59002d131dce48b11c9e456a3bb4d5b5d1f323c10d21a9e18791696b9366",
     "design/multi_instance_sync.md": "645370f84a1207bf821ac6b97988d8534f3047046d14dc6ff56c4e1fde408da0",
     "design/23_database_migrations.md": "6f4cddcca3cebad3bc2a312b9b1ab2615f9282dda121000f0bdf9ed2d76d9bb9",
-    "design/container_releases.md": "915238b9eea3eb7758c78d9c8c7870f6e932d6fbbd7895aa49bfe14644e20aaf",
+    "design/container_releases.md": "9e31f0c8b1cadf6499b4bc8c1bebb3304425594075a1c318280d47483541d6a0",
     "design/responsive_authoring.md": "07701ce6568f41591e42c070c7c3471eb066d956c9725deab93a9dfb1fcaea51",
     "design/28_admin_settings_navigation.md": "f27b4c2695b246e512a3d3c40339508f54303e6fe58eb479da0063574e2938c9",
     "design/production_readiness.md": "aa45e6bde44f493e5c6234d88f09dee223701942cce1f175bb50e564feb1864a",
@@ -1055,5 +1055,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "a38b7dd381da4ab1a56d53ac468727520883e2429506e0db5c2089f067c330b3"
+  "contentSha256": "2a4d53bc5d1d292e7dbfc39e6613e4f3e6fc75d82e5e529be33463a33fb18018"
 }
