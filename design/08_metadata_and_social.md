@@ -42,21 +42,17 @@ CREATE TABLE IF NOT EXISTS comments (
 
 ## 2. Task Synchronization & Dashboard
 
-> [!NOTE]
-> **Status:** ⚪ Planned
+### 2.1 Assignment on save
 
-Operates on a **split-state synchronization model**: the ProseMirror document is the source of truth, while a background process parses tasks into a relational database for dashboard aggregation.
+The [document service](../api/internal/document/service.go) calls `indexFields` inside the document write on creation, changed saves and version restores. `SyncDocumentTasks` replaces the document's task rows in the same PostgreSQL transaction. Removing the only assignment drops the row on the next save. The task ID is derived from the document ID and the checklist item's ordinal, including unassigned items.
 
-### 2.1 Backend Parsing Pipeline (AST Walk)
-When a document is saved:
-1. Traverses the ProseMirror JSON searching for `taskItem` nodes.
-2. Accumulates text and `inlineDate` nodes.
-3. Extracts `@username` mentions via regex.
-4. Re-syncs the `tasks` table for that `document_id`.
+`extractTasks` visits each `taskItem` independently. `extractTaskFields` skips nested tasks, collects the display text and last inline date, and takes the first nonempty `mention.attrs.username` as the assignee. For example, inserting `{"type":"mention","attrs":{"id":"u1","username":"alice"}}` before a period produces display text ending in `@alice.` and assignee `alice`. Reading the attribute directly preserves usernames containing spaces or email addresses. Only items without a picker selection use the first typed `@username` token, excluding embedded email addresses and trailing periods.
 
-### 2.2 My Tasks Dashboard
-- Queries `GET /api/tasks?username=...` for the current user's checklist items across all documents.
-- Groups tasks by document and displays urgency badges (Overdue, Due Today, Future).
+### 2.2 My Tasks dashboard
+
+[TasksView](../frontend/src/components/TasksView.tsx) requests `GET /api/tasks?username=...` and groups results by document. The [handler](../api/internal/http/handler/document.go) checks read access to each source document. A mention grants no extra access.
+
+Leaving the editor flushes its debounced save. The dashboard's initial GET can finish before that write commits. After a successful save, [savePage](../frontend/src/services/api.ts) dispatches `kollab:page-saved` in the same window. A mounted dashboard requests the list again through `useRemoteList`, which ignores superseded responses. This refresh requires no WebSocket message.
 
 ---
 

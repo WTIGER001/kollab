@@ -759,7 +759,10 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	}
 
 	// Structured mentions must survive creation, editing and the date parser.
-	bodyTask := `{"type":"doc","content":[{"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[{"type":"text","text":"Ship "},{"type":"mention","attrs":{"id":"alice-id","username":"taskcheck"}},{"type":"inlineDate","attrs":{"date":"2026-10-01"}}]}]}]}]}`
+	taskBody := func(inline string) string {
+		return `{"type":"doc","content":[{"type":"taskList","content":[{"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[` + inline + `,{"type":"inlineDate","attrs":{"date":"2026-10-01"}}]}]}]}]}`
+	}
+	bodyTask := taskBody(`{"type":"text","text":"Ship "},{"type":"mention","attrs":{"id":"alice-id","username":"taskcheck"}}`)
 	pickerPayload, _ := json.Marshal(map[string]string{"title": "Assignment", "projectId": "proj_wiki", "content": bodyTask})
 	created, statusTask := sendReq("POST", "/api/documents", pickerPayload, token)
 	var assignment domain.Document
@@ -779,6 +782,27 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 			t.Fatalf("picker assignment missing or changed: %+v %v", found, err)
 		}
 		taskID = found[0].ID
+	}
+	// Return to an existing checklist and insert a picker mention before the period.
+	plainTask := taskBody(`{"type":"text","text":"Ship."}`)
+	selfTask := taskBody(fmt.Sprintf(`{"type":"text","text":"Ship "},{"type":"mention","attrs":{"id":%q,"username":"testuser"}},{"type":"text","text":"."}`, regRes.ID))
+	for _, body := range []string{plainTask, selfTask, plainTask} {
+		edit, _ := json.Marshal(map[string]string{"title": "Revised", "content": body})
+		if w, status := sendReq("PUT", "/api/documents/"+assignment.ID, edit, token); status != http.StatusOK {
+			t.Fatalf("edit checklist: %s", w.Body.String())
+		}
+		w, status := sendReq("GET", "/api/tasks?username=testuser", nil, token)
+		var mine []domain.Task
+		if status != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &mine) != nil {
+			t.Fatalf("read my tasks: %s", w.Body.String())
+		}
+		if body == plainTask {
+			if len(mine) != 0 {
+				t.Fatalf("unexpected assignment without a mention: %s", w.Body.String())
+			}
+		} else if len(mine) != 1 || mine[0].ID != taskID || mine[0].Content != "Ship @testuser." || mine[0].Assignee != "testuser" {
+			t.Fatalf("missing self-assignment after edit: %s", w.Body.String())
+		}
 	}
 	_, _ = sendReq("DELETE", "/api/documents/"+assignment.ID, nil, token)
 	recentAfterDelete, errRecent := docRepo.GetRecent(ctxWrite, regRes.ID, "edits")

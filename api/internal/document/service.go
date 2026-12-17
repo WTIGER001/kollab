@@ -983,6 +983,8 @@ type prosemirrorNode struct {
 	Text    string             `json:"text,omitempty"`
 }
 
+var typedTaskAssignee = regexp.MustCompile(`(?:^|[^\p{L}\p{N}_.+-])@([a-zA-Z0-9_.-]+)`)
+
 func extractTasks(docID, contentJSON string) []*domain.Task {
 	var root prosemirrorNode
 	if json.Unmarshal([]byte(contentJSON), &root) != nil {
@@ -993,40 +995,25 @@ func extractTasks(docID, contentJSON string) []*domain.Task {
 
 	var tasks []*domain.Task
 	now := time.Now()
-	assigneeRegex := regexp.MustCompile(`@([a-zA-Z0-9_.-]+)`)
 
 	for index, node := range taskNodes {
-		var textBuilder strings.Builder
-		var dueDate *string
+		var text strings.Builder
+		task := &domain.Task{DocumentID: docID, CreatedAt: now, UpdatedAt: now}
+		extractTaskFields(node, &text, task)
+		task.Content = strings.TrimSpace(text.String())
 
-		// Recursively extract text and due date
-		extractTaskTextAndDate(node, &textBuilder, &dueDate)
-
-		fullText := textBuilder.String()
-		matches := assigneeRegex.FindStringSubmatch(fullText)
-		if len(matches) > 1 {
-			assignee := matches[1]
-
-			completed := false
-			if node.Attrs != nil {
-				if checked, ok := node.Attrs["checked"].(bool); ok {
-					completed = checked
-				}
+		// A picker selection has an exact username. Only parse free text as a fallback.
+		if task.Assignee == "" {
+			if match := typedTaskAssignee.FindStringSubmatch(task.Content); match != nil {
+				task.Assignee = strings.TrimRight(match[1], ".")
 			}
-
-			content := strings.TrimSpace(fullText)
-
-			tasks = append(tasks, &domain.Task{
-				ID:         uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s:%d", docID, index))).String(),
-				DocumentID: docID,
-				Content:    content,
-				Assignee:   assignee,
-				DueDate:    dueDate,
-				Completed:  completed,
-				CreatedAt:  now,
-				UpdatedAt:  now,
-			})
 		}
+		if task.Assignee == "" {
+			continue
+		}
+		task.ID = uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s:%d", docID, index))).String()
+		task.Completed, _ = node.Attrs["checked"].(bool)
+		tasks = append(tasks, task)
 	}
 
 	return tasks
@@ -1044,26 +1031,26 @@ func findTaskNodes(node *prosemirrorNode, taskNodes *[]*prosemirrorNode) {
 	}
 }
 
-func extractTaskTextAndDate(node *prosemirrorNode, textBuilder *strings.Builder, dueDate **string) {
-	if node == nil {
-		return
-	}
-	if node.Type == "text" {
-		textBuilder.WriteString(node.Text)
-	} else if node.Type == "mention" {
-		if username, ok := node.Attrs["username"].(string); ok && username != "" {
-			textBuilder.WriteString("@" + strings.TrimPrefix(username, "@"))
-		}
-	} else if node.Type == "inlineDate" {
-		if node.Attrs != nil {
-			if dateVal, ok := node.Attrs["date"].(string); ok {
-				*dueDate = &dateVal
+func extractTaskFields(node *prosemirrorNode, text *strings.Builder, task *domain.Task) {
+	switch node.Type {
+	case "text":
+		text.WriteString(node.Text)
+	case "mention":
+		username, _ := node.Attrs["username"].(string)
+		if username = strings.TrimPrefix(username, "@"); username != "" {
+			if task.Assignee == "" {
+				task.Assignee = username
 			}
+			text.WriteString("@" + username)
+		}
+	case "inlineDate":
+		if date, ok := node.Attrs["date"].(string); ok {
+			task.DueDate = &date
 		}
 	}
 	for _, child := range node.Content {
 		if child != nil && child.Type != "taskItem" {
-			extractTaskTextAndDate(child, textBuilder, dueDate)
+			extractTaskFields(child, text, task)
 		}
 	}
 }

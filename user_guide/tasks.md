@@ -5,17 +5,17 @@ The **My Tasks** dashboard is a centralized space where you can review, track, a
 ---
 
 ## 👤 Accessing My Tasks
-1. Click on your **User Profile** dropdown in the top-right corner of the navigation bar.
-2. Select **My Tasks** from the menu.
-3. The editor view will switch to show your tasks dashboard.
+Choose **Tasks** in the left sidebar or **My Tasks** from your profile menu in the top-right corner.
 
 ---
 
-## 📋 How Task Assignments Work
-When editing any document in the workspace:
-- Creating a checklist item and typing **`@username`** (e.g. `@jbauer`) assigns that specific task item to the user.
-- Typing **`//`** allows you to assign a due date to that checklist item.
-- When the document is saved, the system automatically parses these tags and updates the dashboard index.
+## 📋 Assign a new or existing task to yourself
+
+1. Open the page and select **Edit**. Click in the checklist item you want to assign.
+2. Type `@` at the start of the item or after a space. Choose your username from the menu. You can add a deadline with `//` in the same item.
+3. Open **Tasks** in the sidebar. If the page is still saving, the list refreshes when the save finishes.
+
+Each item has one assignee. The first person mentioned using the menu gets the task, even if the text also contains a typed name. If you don't use the menu, Kollab looks for a typed username such as `@alice`. To reassign the item, replace the existing mention.
 
 ---
 
@@ -33,5 +33,3 @@ The dashboard automatically calculates deadline urgency and styles due dates wit
 ### 3. Open a task
 
 Choose **Open in page** beside the task. Kollab highlights the first checklist entry matching the task text. If the wording changed, check the current list. Select **Edit** on the page to mark the item complete. The dashboard shows its status.
-
-You can assign a task by typing a username such as `@alice` or choosing the person from the mention menu. Add a date in the same item for a deadline.

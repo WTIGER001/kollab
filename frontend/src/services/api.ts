@@ -323,11 +323,14 @@ export const createDocument = (
 export const recordDocumentView = (id: string): Promise<void> =>
   request('/api/documents/' + encodeURIComponent(id) + '/views', { method: 'POST' });
 
+export const PAGE_SAVED_EVENT = "kollab:page-saved";
+
 export const savePage = async (id: string, title: string, content: string, summary?: string) => {
   const saved = await updateDocument(id, title, content, summary);
   if (summary && (!saved.checkpoint?.id || saved.checkpoint.changeSummary !== summary)) {
     throw new Error("Checkpoint could not be confirmed");
   }
+  window.dispatchEvent(new Event(PAGE_SAVED_EVENT));
   return saved;
 };
 

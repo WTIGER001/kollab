@@ -619,3 +619,22 @@ func TestGuardedExcerptPublication(t *testing.T) {
 		t.Fatal("duplicate", err)
 	}
 }
+
+func TestTaskAssignmentUsesPickerBeforeFreeText(t *testing.T) {
+	content := `{"type":"doc","content":[{"type":"taskList","content":[
+		{"type":"taskItem","content":[{"type":"paragraph","content":[
+			{"type":"text","text":"Ask @support about "},
+			{"type":"mention","attrs":{"username":"alex+ops@example.com"}},
+			{"type":"text","text":" and "},{"type":"mention","attrs":{"username":"sam"}}
+		]}]},
+		{"type":"taskItem","content":[{"type":"paragraph","content":[{"type":"text","text":"Email help@example.com"}]},
+			{"type":"taskList","content":[{"type":"taskItem","content":[
+				{"type":"paragraph","content":[{"type":"text","text":"Notify @j.smith."}]}
+			]}]}
+		]}
+	]}]}`
+	tasks := extractTasks("page", content)
+	if len(tasks) != 2 || tasks[0].Assignee != "alex+ops@example.com" || tasks[0].Content != "Ask @support about @alex+ops@example.com and @sam" || tasks[1].Assignee != "j.smith" {
+		t.Fatalf("unexpected task assignments: %+v", tasks)
+	}
+}

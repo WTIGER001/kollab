@@ -12,7 +12,7 @@ import {
   Divider
 } from "@mui/material";
 import { Calendar, ExternalLink, ListTodo, AlertTriangle } from "lucide-react";
-import { fetchTasks } from "../services/api";
+import { fetchTasks, PAGE_SAVED_EVENT } from "../services/api";
 import type { Task } from "../services/api";
 
 interface TasksViewProps {
@@ -23,6 +23,12 @@ interface TasksViewProps {
 export const TasksView: React.FC<TasksViewProps> = ({ username, onNavigate }) => {
   const { items: tasks, loading, failure, retry } = useRemoteList(username, () =>
     username ? fetchTasks(username) : Promise.resolve([]));
+
+  // Navigating here flushes the editor's pending save, which can finish after our first GET.
+  React.useEffect(() => {
+    window.addEventListener(PAGE_SAVED_EVENT, retry);
+    return () => window.removeEventListener(PAGE_SAVED_EVENT, retry);
+  }, [retry]);
 
   const handleTaskClick = (task: Task) => {
     const teamArg = task.teamId.startsWith("personal_") ? "personal" : task.teamId;
