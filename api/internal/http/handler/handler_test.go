@@ -2237,6 +2237,13 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 			t.Fatal("missing admin directory")
 		}
 
+		t.Setenv("OPENAI_API_KEY", "")
+		t.Setenv("OPENAI_KEY", "")
+		aiClient.lastPrompt = "untouched"
+		call("POST", "admin/ai/test?provider=openai", nil, 409)
+		if aiClient.lastPrompt != "untouched" {
+			t.Fatal("OpenAI test dispatched to a fallback provider")
+		}
 		call("POST", "admin/ai/test", nil, 200)
 		page := map[string]string{"title": "Upgrade", "projectId": "proj_wiki", "content": `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Require Java 17"}]}]}`}
 		var target domain.Document
@@ -2304,8 +2311,21 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 		if bytes.Contains(res, []byte(key)) || bytes.Contains(call("GET", "system/settings", nil, 200), []byte(key)) {
 			t.Fatal("credential echoed")
 		}
+		checkSource := func(data []byte, want string) {
+			t.Helper()
+			var result domain.SystemSettings
+			if json.Unmarshal(data, &result) != nil || result.OpenAIKeySource != want || result.OpenAIAPIKeyConfigured != (want != "") || result.OpenAIAPIKey != "" {
+				t.Fatalf("expected key source %q", want)
+			}
+		}
+		checkSource(res, "saved")
+		checkSource(call("PATCH", "system/settings", map[string]string{"openaiModel": "gpt-6.2-sol"}, 200), "saved")
 		call("PATCH", "system/settings", map[string]string{"openaiBaseUrl": "https://example.com/v1"}, 400)
-		call("PATCH", "system/settings", map[string]bool{"clearOpenaiKey": true}, 200)
+		t.Setenv("OPENAI_KEY", "synthetic")
+		checkSource(call("GET", "system/settings", nil, 200), "saved")
+		checkSource(call("PATCH", "system/settings", map[string]bool{"clearOpenaiKey": true}, 200), "environment")
+		t.Setenv("OPENAI_KEY", "")
+		checkSource(call("GET", "system/settings", nil, 200), "")
 	})
 	runScopeTransferEndpoints(t, router, token, regRes.ID)
 	t.Run("Confluence pilot", func(t *testing.T) { pilotFixture(t, router, token, db != nil) })

@@ -14,7 +14,7 @@ This page covers the existing assistant. The [maintenance release](37_ai_mainten
 
 ## Write-only administrator configuration
 
-**Server Settings → AI Capabilities** accepts `openaiApiKey`, `openaiBaseUrl`, and `openaiModel`. The API key is accepted only on update; it is encrypted with AES-256-GCM before persistence as `openai_api_key_ciphertext` and is excluded from JSON responses. Reads return only `openaiApiKeyConfigured`. An empty key update retains the current ciphertext.
+**Server Settings → AI Capabilities** accepts `openaiApiKey`, `openaiBaseUrl`, and `openaiModel`. The API key is accepted only on update; it is encrypted with AES-256-GCM before persistence as `openai_api_key_ciphertext` and is excluded from JSON responses. Admin settings reads and writes return `openaiApiKeyConfigured` and optional `openaiKeySource` (`saved` before `environment`, omitted if absent). The handler computes both on output and strips both key fields. OpenAIKeyBadge uses the server result, independent of unsaved password input or the last connection test. An empty key update retains the current ciphertext.
 
 `KOLLAB_SETTINGS_ENCRYPTION_KEY` supplies the shared encryption secret for all API replicas. When it is absent, startup derives the setting key from the shared `JWT_SECRET`. `AIHandler` decrypts the ciphertext only while creating the server-side OpenAI client for a request. The browser never receives a plaintext or encrypted API key.
 
@@ -26,6 +26,10 @@ flowchart LR
   G -- yes --> Gemini[GeminiClient]
   G -- no --> Ollama[OllamaClient]
 ```
+
+## Connection checks
+
+AIStatus disables the OpenAI test while settings are dirty, the key is absent or the processing policy disallows OpenAI. The administrator-only `POST /api/admin/ai/test?provider=openai` checks the resolved client type before dispatch and returns HTTP 409 if the provider changed or is unavailable. This prevents a stale browser from inadvertently testing Ollama or Gemini. The generic endpoint remains available via the routing panel for other active providers. A presence badge does not imply successful decryption or account access.
 
 ## Contextual generation API
 

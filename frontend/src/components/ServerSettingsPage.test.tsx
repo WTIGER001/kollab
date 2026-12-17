@@ -8,6 +8,7 @@ vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual as any,
+    request: vi.fn(),
     downloadBackup: vi.fn().mockResolvedValue(new Blob(['dummy backup'])),
     downloadSyncExport: vi.fn().mockResolvedValue(new Blob(['dummy sync'])),
     restoreBackup: vi.fn().mockResolvedValue({ message: 'Success' }),
@@ -147,6 +148,47 @@ describe('ServerSettingsPage', () => {
     await waitFor(()=>expect(mockOnSaveSettings).toHaveBeenCalledWith({aiCapabilities:{
       server:{assistant:"block"},"team:eng":{reviews:"on"},"project:run":{reviews:"off"}
     }}));
+  });
+
+  it('shows saved status separately from unsaved input and guards the OpenAI test', async () => {
+    const settings = defaultProps.systemSettings;
+    const view = render(<ServerSettingsPage {...defaultProps} section="ai" />);
+    const testButton = () => screen.getByRole('button', { name: 'Test OpenAI connection' });
+    expect(screen.getByText('No OpenAI key')).toBeInTheDocument();
+    expect(testButton()).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('OpenAI API key'), { target: { value: 'synthetic' } });
+    expect(screen.getByText('No OpenAI key')).toBeInTheDocument();
+    expect(screen.getByText(/New key entered/)).toBeInTheDocument();
+    expect(testButton()).toBeDisabled();
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(mockOnSaveSettings).toHaveBeenCalledWith({ openaiApiKey: 'synthetic' }));
+    view.rerender(<ServerSettingsPage {...defaultProps} section="ai" systemSettings={{
+      ...settings, openaiApiKeyConfigured: true, openaiKeySource: 'saved',
+    }} />);
+    expect(screen.getByText('OpenAI key configured · Saved')).toBeInTheDocument();
+    expect(screen.getByLabelText('Replace OpenAI API key')).toHaveValue('');
+    vi.mocked(api.request).mockResolvedValueOnce({ interactive: 'OpenAI', usage: {} });
+    fireEvent.click(testButton());
+    expect(await screen.findByText('OpenAI connection successful.')).toBeInTheDocument();
+    expect(api.request).toHaveBeenCalledWith('/api/admin/ai/test?provider=openai', { method: 'POST' });
+    fireEvent.click(screen.getByLabelText(/Remove saved key/));
+    expect(testButton()).toBeDisabled();
+    expect(screen.queryByText('OpenAI connection successful.')).not.toBeInTheDocument();
+    expect(screen.getByText(/Removal pending/)).toBeInTheDocument();
+    view.rerender(<ServerSettingsPage {...defaultProps} section="ai" systemSettings={{
+      ...settings, openaiApiKeyConfigured: true, openaiKeySource: 'environment',
+    }} />);
+    expect(screen.getByText('OpenAI key configured · Environment')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Remove saved key/)).not.toBeInTheDocument();
+  });
+
+  it('keeps a configured key visible while local policy blocks OpenAI tests', () => {
+    render(<ServerSettingsPage {...defaultProps} section="ai" systemSettings={{
+      ...defaultProps.systemSettings, openaiApiKeyConfigured: true, openaiKeySource: 'saved', aiPolicy: 'local',
+    }} />);
+    expect(screen.getByText('OpenAI key configured · Saved')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test OpenAI connection' })).toBeDisabled();
+    expect(screen.getByText(/OpenAI is inactive/)).toBeInTheDocument();
   });
 
   it('submits a replacement OpenAI key without rendering a saved key', async () => {

@@ -10,7 +10,17 @@ Review the suggestion alongside **Original passage**. Choose **Replace** to rewr
 2. Choose **Configured providers**, **Local Ollama only** or **Disabled** under **AI processing**. The local option requires an Ollama endpoint on the API server's loopback interface. It blocks external reference fetching and any nonlocal background provider.
 3. Under **Feature access**, select **Server defaults**. Writing, public URL references, checkpoint summaries and indexing start on. Reviews, cited answers, structured authoring and discussion tools start off. Each dropdown has three choices. **On** enables the feature. **Off** disables it but allows a space to opt in. **Blocked** prevents exceptions.
 4. Choose a team, personal space or project under **Settings scope**. Select **Include spaces I haven’t joined** to see the full directory. Spaces have a fourth choice, **Inherit**, which follows the parent. A locked dropdown shows **Blocked** and indicates which policy prevents changes. If the block is lifted, the previous choice applies again. A project inherits its team's choice before applying its own. Use **Reset space to inherited** to remove all exceptions for that space.
-5. Choose **Save Changes** to save all scopes together. **Show routing and usage** shows the saved destinations and request counts since the current API replica started. **Test saved connection** sends a short synthetic prompt and may incur a charge.
+5. Choose **Save Changes** to save all scopes together. **Show routing and usage** shows the saved destinations and request counts since the current API replica started. **Test OpenAI connection** sends a short sample to OpenAI or your configured gateway and may incur a charge.
+
+### Check whether a key is set
+
+Look beside **OpenAI connection**. The badge reflects the last saved configuration. A checkmark confirms a key is present. Use **Test OpenAI connection** to check that the key and model work together.
+
+- **OpenAI key configured · Saved** means Kollab holds an encrypted key. Leave the password field empty to keep it. A replacement or removal takes effect after **Save Changes**.
+- **OpenAI key configured · Environment** means the server supplies the key. A saved key takes precedence. Removing a saved key restores the environment key if one exists.
+- **No OpenAI key** means selecting a model alone will not enable OpenAI. Enter a key and save before testing.
+
+If the test is unavailable, check for unsaved changes and make sure **AI processing** allows configured providers. To test a different active provider when OpenAI is unavailable, open **Show routing and usage** and check its name before testing.
 
 For a limited pilot, leave page reviews off at the server and enable them in just one project. See [AI reviews and multi-page maintenance](ai_maintenance.md) for the workflow.
 

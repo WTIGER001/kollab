@@ -45,6 +45,14 @@ func (h *AIHandler) Status(w http.ResponseWriter, r *http.Request) {
 		name = ai.Destination(client, false)
 	}
 	if r.Method == "POST" {
+		// An OpenAI-specific test must not dispatch to an alternate provider
+		// if the key or processing policy changed since the page loaded.
+		if r.URL.Query().Get("provider") == "openai" {
+			if _, ok := client.(*ai.OpenAIClient); !ok || err != nil {
+				http.Error(w, "OpenAI is unavailable. Check the saved key and AI processing policy, then refresh.", 409)
+				return
+			}
+		}
 		if err != nil || !h.allow(user, s.AIRateLimit) {
 			http.Error(w, "Check the policy, request limit and saved settings.", 409)
 			return

@@ -14,7 +14,7 @@ import {
 import type { ColorScheme, WorkspaceTheme, SystemSettings } from "../services/api";
 import { AICapabilities } from "./AICapabilities";
 import type { Team, Project, CapabilityRules } from "../services/api";
-import { AIStatus } from "./AIStatus";
+import { AIStatus, OpenAIKeyBadge } from "./AIStatus";
 import { downloadBackup, restoreBackup } from "../services/api";
 import { IntegrationsManager } from "./IntegrationsManager";
 import { useAppStore } from "../store/useAppStore";
@@ -85,7 +85,9 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState("");
   const [openaiModel, setOpenaiModel] = useState("gpt-5.6-sol");
-  const [openaiApiKeyConfigured, setOpenaiApiKeyConfigured] = useState(false);
+  const openaiApiKeyConfigured = !!systemSettings?.openaiApiKeyConfigured;
+  const environmentKey = systemSettings?.openaiKeySource === "environment";
+  const hasNewKey = !!openaiApiKey.trim();
   const [asposeEnabled, setAsposeEnabled] = useState(true);
   const [asposeLicense, setAsposeLicense] = useState("");
   const [classificationBannerEnabled, setClassificationBannerEnabled] = useState(false);
@@ -127,7 +129,6 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
       setOpenaiApiKey("");
       setOpenaiBaseUrl(systemSettings.openaiBaseUrl || "");
       setOpenaiModel(systemSettings.openaiModel || "gpt-5.6-sol");
-      setOpenaiApiKeyConfigured(!!systemSettings.openaiApiKeyConfigured);
       setAsposeEnabled(systemSettings.asposeEnabled !== false);
       setAsposeLicense(systemSettings.asposeLicense || "");
       setClassificationBannerEnabled(!!systemSettings.classificationBannerEnabled);
@@ -144,7 +145,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
     welcomeTitle, welcomeText, authLogoUrl, authLogoSize, authLegalDisclaimer, authLoginButtonText,
   } : section === "previews" ? { asposeEnabled, asposeLicense } : section === "ai" ? {
     aiCapabilities: JSON.stringify(rules)===JSON.stringify(systemSettings?.aiCapabilities||{})?undefined:rules,
-    aiRateLimit, aiPolicy, clearOpenaiKey:clearOpenaiKey || undefined, openaiApiKey: clearOpenaiKey ? undefined : openaiApiKey || undefined, openaiBaseUrl, openaiModel,
+    aiRateLimit, aiPolicy, clearOpenaiKey:clearOpenaiKey || undefined, openaiApiKey: clearOpenaiKey ? undefined : openaiApiKey.trim() || undefined, openaiBaseUrl, openaiModel,
   } : section === "general" ? {
     aiRateLimit, classificationBannerEnabled, classificationBannerText,
     classificationBannerBgColor: effectiveBannerBgColor, classificationBannerTextColor: effectiveBannerTextColor,
@@ -178,7 +179,6 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
         await onSaveSettings(patch);
         if (patch.openaiApiKey) {
           setOpenaiApiKey("");
-          setOpenaiApiKeyConfigured(true);
         }
       }
       showToast("Server settings saved successfully", "success");
@@ -311,9 +311,12 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
 
             <Box sx={{ p: 3, border: "1px solid var(--border-color)", borderRadius: "var(--border-radius-card)", bgcolor: "var(--glass-bg)", display: "flex", flexDirection: "column", gap: 2 }}>
               <Box>
-                <Typography variant="subtitle1" sx={{ color: "var(--text-primary)", fontWeight: 700 }}>
-                  OpenAI connection
-                </Typography>
+                <Box sx={{display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1}}>
+                  <Typography variant="subtitle1" sx={{ color: "var(--text-primary)", fontWeight: 700 }}>
+                    OpenAI connection
+                  </Typography>
+                  <OpenAIKeyBadge settings={systemSettings} />
+                </Box>
                 <Typography variant="body2" sx={{ color: "var(--text-secondary)" }}>
                   The API key is encrypted on the server and is never shown after saving.
                 </Typography>
@@ -325,7 +328,13 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                 value={openaiApiKey}
                 onChange={(e) => setOpenaiApiKey(e.target.value)}
                 placeholder={openaiApiKeyConfigured ? "A key is already configured" : "sk-..."}
-                helperText={openaiApiKeyConfigured ? "Leave blank to keep the saved key." : "Required unless the server environment already provides OPENAI_API_KEY."}
+                helperText={
+                  clearOpenaiKey ? "Removal pending. Save changes to remove the saved key." :
+                  hasNewKey ? "New key entered. Save changes to use it." :
+                  environmentKey ? "A saved key takes precedence over the server environment." :
+                  openaiApiKeyConfigured ? "Leave blank to keep the saved key." :
+                  "Enter a key and save changes to enable OpenAI."
+                }
                 autoComplete="new-password"
                 fullWidth
               />
@@ -345,7 +354,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                 helperText="Choose a Chat Completions model available to your account."
                 fullWidth
               />
-              {openaiApiKeyConfigured && <label><Switch checked={clearOpenaiKey} onChange={e=>setClearKey(e.target.checked)}/>Remove saved key and reset its endpoint on save. Environment keys remain active.</label>}
+              {openaiApiKeyConfigured && !environmentKey && <label><Switch checked={clearOpenaiKey} onChange={e=>setClearKey(e.target.checked)}/>Remove saved key and reset its endpoint on save. Environment keys remain active.</label>}
               <FormControl fullWidth>
                 <InputLabel shrink id="ai-policy">AI processing</InputLabel>
                 <Select displayEmpty labelId="ai-policy" label="AI processing" value={aiPolicy} onChange={e=>setAIPolicy(e.target.value)}>
@@ -355,7 +364,12 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                 </Select>
               </FormControl>
 
-              <AIStatus/>
+              <AIStatus
+                key={JSON.stringify([openaiApiKeyConfigured, aiPolicy, openaiBaseUrl, openaiModel, hasNewKey, clearOpenaiKey])}
+                ready={!!systemSettings && !isSaving && !hasChanges}
+                configured={openaiApiKeyConfigured}
+                policy={aiPolicy}
+              />
             </Box>
 
         </Box>}

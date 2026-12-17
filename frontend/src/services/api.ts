@@ -717,6 +717,7 @@ export interface SystemSettings {
   classificationBannerTextColor?: string;
   openaiApiKey?: string;
   openaiApiKeyConfigured?: boolean;
+  openaiKeySource?: "saved" | "environment";
   openaiBaseUrl?: string;
   openaiModel?: string;
 }

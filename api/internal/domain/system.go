@@ -31,6 +31,7 @@ type SystemSettings struct {
 	OpenAIAPIKey                  string `json:"openaiApiKey,omitempty"`
 	OpenAIAPIKeyCiphertext        string `json:"-"`
 	OpenAIAPIKeyConfigured        bool   `json:"openaiApiKeyConfigured"`
+	OpenAIKeySource               string `json:"openaiKeySource,omitempty"`
 	OpenAIBaseURL                 string `json:"openaiBaseUrl"`
 	OpenAIModel                   string `json:"openaiModel"`
 }

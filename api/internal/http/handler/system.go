@@ -12,12 +12,12 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
 	goperm "github.com/wtiger001/go-permissions"
 
+	"kollab/api/internal/ai"
 	"kollab/api/internal/domain"
 	"kollab/api/internal/http/middleware"
 	"kollab/api/internal/permissions"
@@ -44,6 +44,19 @@ func NewSystemHandler(systemService domain.SystemService, attachmentService doma
 	}
 }
 
+// Report only credential presence, never the secret or its ciphertext.
+func describeOpenAIKey(s *domain.SystemSettings) {
+	s.OpenAIKeySource = ""
+	if s.OpenAIAPIKeyCiphertext != "" {
+		s.OpenAIKeySource = "saved"
+	} else if ai.EnvironmentKey() != "" {
+		s.OpenAIKeySource = "environment"
+	}
+	s.OpenAIAPIKeyConfigured = s.OpenAIKeySource != ""
+	s.OpenAIAPIKeyCiphertext = ""
+	s.OpenAIAPIKey = ""
+}
+
 func (h *SystemHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 	userID, ok := middleware.GetUserID(r.Context())
 	if !ok || userID == "" {
@@ -68,9 +81,7 @@ func (h *SystemHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		settings.AsposeEnabled = config.AsposeEnabled
 		settings.AsposeLicense = config.AsposeLicense
 	}
-	settings.OpenAIAPIKeyConfigured = settings.OpenAIAPIKeyCiphertext != "" || os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("OPENAI_KEY") != ""
-	settings.OpenAIAPIKeyCiphertext = ""
-	settings.OpenAIAPIKey = ""
+	describeOpenAIKey(settings)
 	settings.OpenAIBaseURL = strings.TrimSpace(settings.OpenAIBaseURL)
 	settings.OpenAIModel = strings.TrimSpace(settings.OpenAIModel)
 	if settings.OpenAIBaseURL != "" {
@@ -158,6 +169,8 @@ func (h *SystemHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		settings.OpenAIAPIKeyCiphertext = existing.OpenAIAPIKeyCiphertext
 	}
 	settings.OpenAIAPIKey = ""
+	settings.OpenAIKeySource = ""
+	settings.OpenAIAPIKeyConfigured = false
 
 	// Basic validation on policy
 	validPolicies := map[string]bool{
@@ -202,8 +215,7 @@ func (h *SystemHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	settings.OpenAIAPIKeyConfigured = settings.OpenAIAPIKeyCiphertext != "" || os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("OPENAI_KEY") != ""
-	settings.OpenAIAPIKeyCiphertext = ""
+	describeOpenAIKey(&settings)
 
 	// Update Aspose settings on the media-preview container
 	if r.Method != http.MethodPatch || settings.AsposeEnabled != existing.AsposeEnabled || settings.AsposeLicense != existing.AsposeLicense {
