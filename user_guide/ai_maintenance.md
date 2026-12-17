@@ -16,6 +16,14 @@ Choose **Review**. Select a reviewer, then check the full page, changes since it
 
 For example, try “Update installation requirements to Java 21. Preserve historical notes and flag unverified image names.” A review sends one request per target, up to ten targets at a time. Use **Stop** to interrupt the run. A provider may charge for work already started.
 
+### Follow a review
+
+When you start, the page list and form give way to full-width results. The progress bar counts pages that have returned a result or an error. The timer shows elapsed time. The current page is marked **Reviewing** and later pages are **Queued**. If you stop, finished pages stay available and remaining pages show **Unfinished**. A failed page shows the reason beside its name.
+
+Expand a page by clicking its title or pressing Enter on its row. When the run finishes, the first page with findings opens. Compare the original passage with the proposed text under each finding. On narrow screens the two versions stack vertically. **Back to setup** restores your page selection and instructions. Unsaved edits and checkmarks are discarded when you leave results.
+
+Use **Filter findings** to focus on a severity. **Select visible edits** selects only the filtered proposals. If an earlier selection becomes hidden, show all severities or clear the selection before applying anything.
+
 Check the severity, passage and explanation. Dismissal is temporary. For reviews without a separate reference you can draft a page comment and edit it before posting. Check all claims yourself. The model cannot approve a page.
 
 ## Replace text without AI

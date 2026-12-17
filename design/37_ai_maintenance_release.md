@@ -70,6 +70,14 @@ sequenceDiagram
 - `GET /api/maintenance/history` rechecks access. Revert creates a separate inverse preview for unchanged passages and headings. Later conflicting edits require manual comparison in History. Existing publication pointers remain in place. A never-approved page may expose edits immediately. Authors must check the audience before copying material between pages.
 - `GET` and `POST /api/maintenance/collections` list and create private saved selections or filters. `DELETE /api/maintenance/collections/{id}` removes a collection. The browser resolves filters and iterates the selected pages. Stopping the queue preserves committed results.
 
+## Review progress and results
+
+MaintenancePage snapshots the ordered target IDs and titles after excluding the reference. A browser-local Batch has a UUID, phase (running, finished or history), objective, review flag and errors keyed by page ID. ReviewResults replaces the setup columns for previews, including reopens and reverts. Closing preserves the setup form state. No new server job or WebSocket event is created.
+
+The sequential loop derives processed count from successful responses plus failures. The next index identifies the active request. Aborting leaves the active page and remaining queue unfinished. A provider may still finish an interrupted request. Check history before repeating work. The elapsed timer is local and the progress bar measures page responses only.
+
+Native details elements group results by document. Findings and proposals share the passage ID within a single document. Original and proposed text stack below the container breakpoint. A severity filter scopes bulk selection and disables application while any accepted edit is hidden by that filter. Local draft changes still clear acceptance. Approval, authorization and commit checks stay in the existing API.
+
 ## Answers and drafts
 
 `POST /api/ai/answers` checks access and capability per source. Readers use the approved snapshot when available. The handler ranks eligible passages lexically, bounds the evidence and rechecks it before returning excerpts. It accepts up to 20 explicit pages and limits the prompt to 32 passages and 30,000 passage bytes. Valid source IDs establish provenance but cannot establish that a claim follows from the text.

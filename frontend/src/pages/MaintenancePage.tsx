@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  createComment,
   fetchAllDocumentTags,
   fetchDocument,
   fetchDocuments,
@@ -11,32 +10,17 @@ import {
   request,
   searchDocuments,
 } from "../services/api";
-import type { Document, DocumentVersion } from "../services/api";
+import type { DocumentVersion } from "../services/api";
 import { useAllProjects } from "../hooks/queries";
 import { useRemoteList } from "../hooks/useRemoteList";
+import {
+  ReviewResults,
+  type Page,
+  type Item,
+  type Batch,
+} from "./ReviewResults";
 import "./maintenance.css";
 
-type Page = Pick<Document, "id" | "title">;
-type Edit = { id: number; before: string; after: string; accept?: boolean };
-interface Item {
-  documentId: string;
-  title: string;
-  set: string;
-  base: string;
-  objective: string;
-  reference?: string;
-  created: string;
-  findings: {
-    id: number;
-    severity: string;
-    reason: string;
-    passage?: string;
-  }[];
-  edits: Edit[];
-  published: boolean;
-  applied: boolean;
-  error?: string;
-}
 interface Group {
   name: string;
   id: string;
@@ -137,53 +121,6 @@ async function candidates(
     )
     .map(({ id, title }) => ({ id, title }));
 }
-function FindingActions({ item, reason }: { item: Item; reason: string }) {
-  const [draft, setDraft] = useState(reason);
-  const [state, setState] = useState<
-    "idle" | "editing" | "sending" | "posted" | "dismissed" | "error"
-  >("idle");
-  if (state === "posted") return <p>Posted to page comments.</p>;
-  if (state === "dismissed")
-    return <button onClick={() => setState("idle")}>Undo dismissal</button>;
-  if (state === "idle")
-    return (
-      <div className="row">
-        {!item.reference && (
-          <button onClick={() => setState("editing")}>
-            Draft page comment
-          </button>
-        )}
-        <button onClick={() => setState("dismissed")}>Dismiss for now</button>
-      </div>
-    );
-  return (
-    <>
-      <textarea
-        aria-label="Comment draft"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-      />
-      {state === "error" && <p role="alert">Could not post this comment.</p>}
-      <button
-        disabled={!draft.trim() || state === "sending"}
-        onClick={async () => {
-          setState("sending");
-          try {
-            await createComment(item.documentId, null, draft);
-            setState("posted");
-          } catch {
-            setState("error");
-          }
-        }}
-      >
-        Post comment
-      </button>
-      <button disabled={state === "sending"} onClick={() => setState("idle")}>
-        Cancel
-      </button>
-    </>
-  );
-}
 export default function MaintenancePage({ onNavigate }: Props) {
   const { view = "review" } = useParams();
   const [params] = useSearchParams();
@@ -218,7 +155,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
   const [answer, setAnswer] = useState<Answer>();
   const [items, setItems] = useState<Item[]>([]);
   const [history, setHistory] = useState<Item[]>([]);
-  const [severity, setSeverity] = useState("");
+  const [batch, setBatch] = useState<Batch>();
   const [busy, setBusy] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const stop = useRef<AbortController | null>(null);
@@ -305,11 +242,21 @@ export default function MaintenancePage({ onNavigate }: Props) {
   function plan(targets: Page[], revert?: string) {
     void perform("Preparing preview", async (signal) => {
       setItems([]);
-      setSeverity("");
       const set = crypto.randomUUID();
-      for (const [index, page] of targets.entries()) {
+      setBatch({
+        set,
+        phase: "running",
+        targets,
+        failed: {},
+        review: !revert && view === "review",
+        objective: revert
+          ? "Revert changes"
+          : view === "review"
+            ? instruction || profile
+            : "Replace " + find,
+      });
+      for (const page of targets) {
         if (signal.aborted) break;
-        setBusy("Previewing " + (index + 1) + " of " + targets.length);
         try {
           const item: Item = await post(
             "maintenance/preview",
@@ -332,9 +279,22 @@ export default function MaintenancePage({ onNavigate }: Props) {
           );
           setItems((prev) => [...prev, item]);
         } catch (e) {
-          setErrors((prev) => [...prev, page.title + " · " + message(e)]);
+          if (signal.aborted) break;
+          setBatch(
+            (prev) =>
+              prev && {
+                ...prev,
+                failed: {
+                  ...prev.failed,
+                  [page.id]: message(e) || "Preview unavailable.",
+                },
+              },
+          );
         }
       }
+      setBatch((prev) =>
+        prev?.set === set ? { ...prev, phase: "finished" } : prev,
+      );
     });
   }
   function update(id: string, fn: (p: Item) => Item) {
@@ -347,7 +307,14 @@ export default function MaintenancePage({ onNavigate }: Props) {
     void perform("Applying selected edits", async (signal) => {
       for (const [index, item] of pending.entries()) {
         if (signal.aborted) break;
-        setBusy("Applying " + (index + 1) + " of " + pending.length);
+        setBusy(
+          "Applying " +
+            (index + 1) +
+            " of " +
+            pending.length +
+            " · " +
+            item.title,
+        );
         try {
           await post(
             "maintenance/apply",
@@ -376,6 +343,12 @@ export default function MaintenancePage({ onNavigate }: Props) {
             queryKey: ["document", item.documentId],
           });
         } catch (e) {
+          if (signal.aborted) {
+            setErrors([
+              "Stopped. Check Change Sets to confirm whether the last page was saved.",
+            ]);
+            break;
+          }
           update(item.documentId, (p) => ({ ...p, error: message(e) }));
         }
       }
@@ -390,171 +363,11 @@ export default function MaintenancePage({ onNavigate }: Props) {
       return sets;
     }, {}),
   );
-  const diff = (
-    <>
-      {items.length > 0 && (
-        <section aria-label="Change preview">
-          <div className="row">
-            <h2>Change preview</h2>
-            <span>
-              {items.length} pages · {items.filter((p) => p.applied).length}{" "}
-              applied
-            </span>
-          </div>
-          <p>
-            {items[0].objective || "Review suggestions"} · Set{" "}
-            {items[0].set.slice(0, 8)}
-          </p>
-          <div className="note">
-            Applying edits changes live pages. Pages without an approved copy
-            may change immediately for shared readers. Existing approvals stay
-            in place.
-          </div>
-          <div className="row">
-            <button
-              disabled={!!busy}
-              onClick={() =>
-                setItems(
-                  items.map((p) =>
-                    p.applied
-                      ? p
-                      : {
-                          ...p,
-                          edits: p.edits.map((e) => ({ ...e, accept: true })),
-                        },
-                  ),
-                )
-              }
-            >
-              Select all edits
-            </button>
-            <button
-              disabled={!!busy}
-              onClick={() =>
-                setItems(
-                  items.map((p) => ({
-                    ...p,
-                    edits: p.edits.map((e) => ({ ...e, accept: false })),
-                  })),
-                )
-              }
-            >
-              Clear edits
-            </button>
-            <button
-              className="primary push"
-              disabled={
-                !!busy ||
-                !pending.length ||
-                pending.some((p) =>
-                  p.edits.some((e) => e.accept && !e.after.trim()),
-                )
-              }
-              onClick={apply}
-            >
-              Apply selected ({pending.length} pages)
-            </button>
-          </div>
-          {items.some((p) => p.findings.length > 0) && (
-            <label>
-              Filter findings
-              <select
-                value={severity}
-                onChange={(e) => setSeverity(e.target.value)}
-              >
-                <option value="">All severities</option>
-                {["critical", "major", "warning", "suggestion", "question"].map(
-                  (s) => (
-                    <option key={s}>{s}</option>
-                  ),
-                )}
-              </select>
-            </label>
-          )}
-          {items.map((p) => (
-            <article key={p.documentId}>
-              <div className="row">
-                <strong>{p.title}</strong>
-                <span className="push">
-                  {p.applied
-                    ? "Applied"
-                    : p.published
-                      ? "Approved copy preserved"
-                      : "No approved copy"}
-                </span>
-              </div>
-              {p.error && (
-                <div className="note" role="alert">
-                  {p.error}
-                </div>
-              )}
-              {!p.edits.length && !p.findings.length && (
-                <p>No changes proposed in supported passages.</p>
-              )}
-              {p.findings
-                .filter((f) => !severity || severity === f.severity)
-                .map((f) => (
-                  <div key={f.id} className="note">
-                    <strong>
-                      {f.severity} · passage {f.id}
-                    </strong>
-                    {f.passage && <p>{f.passage}</p>}
-                    <div>{f.reason}</div>
-                    <FindingActions
-                      key={p.set + f.id}
-                      item={p}
-                      reason={f.reason}
-                    />
-                  </div>
-                ))}
-              {!p.applied &&
-                p.edits.map((e) => {
-                  function edit(change: Partial<Edit>) {
-                    update(p.documentId, (row) => ({
-                      ...row,
-                      edits: row.edits.map((x) =>
-                        x.id === e.id ? { ...x, ...change } : x,
-                      ),
-                    }));
-                  }
-                  return (
-                    <div key={e.id}>
-                      <label>
-                        <input
-                          type="checkbox"
-                          disabled={!!busy}
-                          checked={!!e.accept}
-                          onChange={(ev) => edit({ accept: ev.target.checked })}
-                        />{" "}
-                        Accept passage {e.id}
-                      </label>
-                      <div className="diff">
-                        <div>
-                          Original<p className="prose">{e.before}</p>
-                        </div>
-                        <label>
-                          Proposed text
-                          <textarea
-                            disabled={!!busy}
-                            value={e.after}
-                            onChange={(ev) =>
-                              edit({ after: ev.target.value, accept: false })
-                            }
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  );
-                })}
-            </article>
-          ))}
-          <button disabled={!!busy} onClick={() => setItems([])}>
-            Close preview
-          </button>
-        </section>
-      )}
-    </>
-  );
+  function closeResults() {
+    setBatch(undefined);
+    setItems([]);
+    setErrors([]);
+  }
   return (
     <div className="maintenance">
       <main>
@@ -576,8 +389,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
               onClick={(e) => {
                 if (busy) e.preventDefault();
                 else {
-                  setItems([]);
-                  setErrors([]);
+                  closeResults();
                   setAnswer(undefined);
                 }
               }}
@@ -586,7 +398,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
             </Link>
           ))}
         </nav>
-        {busy && (
+        {busy && !batch && (
           <div className="row" role="status">
             {busy}… <button onClick={() => stop.current?.abort()}>Stop</button>
           </div>
@@ -596,9 +408,20 @@ export default function MaintenancePage({ onNavigate }: Props) {
             {error}
           </div>
         ))}
-        {view === "history" ? (
+        {batch ? (
+          <ReviewResults
+            key={batch.set}
+            batch={batch}
+            items={items}
+            setItems={setItems}
+            busy={busy}
+            pending={pending}
+            apply={apply}
+            close={closeResults}
+            stop={() => stop.current?.abort()}
+          />
+        ) : view === "history" ? (
           <div className="stack">
-            {diff}
             <section>
               <h2>My Change Sets</h2>
               <p>
@@ -623,7 +446,17 @@ export default function MaintenancePage({ onNavigate }: Props) {
                         disabled={!!busy}
                         onClick={() => {
                           setItems(list);
-                          setSeverity("");
+                          setBatch({
+                            set,
+                            phase: "history",
+                            targets: list.map((p) => ({
+                              id: p.documentId,
+                              title: p.title,
+                            })),
+                            failed: {},
+                            review: list.some((p) => p.findings.length > 0),
+                            objective: list[0].objective,
+                          });
                         }}
                       >
                         Open preview
@@ -1064,7 +897,6 @@ export default function MaintenancePage({ onNavigate }: Props) {
                   </>
                 )}
               </section>
-              {diff}
             </div>
           </div>
         )}
