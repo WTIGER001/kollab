@@ -294,7 +294,7 @@
     },
     {
       "type": "heading",
-      "count": 642,
+      "count": 643,
       "pages": [
         "architecture",
         "assessment",
@@ -464,7 +464,7 @@
     },
     {
       "type": "listItem",
-      "count": 815,
+      "count": 819,
       "pages": [
         "features-home",
         "macro-showcase",
@@ -480,6 +480,7 @@
         "ref-design-23_database_migrations",
         "ref-design-26_confluence_style_permissions",
         "ref-design-28_admin_settings_navigation",
+        "ref-design-container_releases",
         "ref-design-production_readiness",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
@@ -919,7 +920,7 @@
     },
     {
       "type": "orderedList",
-      "count": 93,
+      "count": 94,
       "pages": [
         "features-home",
         "maintenance",
@@ -931,6 +932,7 @@
         "ref-design-08_metadata_and_social",
         "ref-design-11_enterprise_publishing_and_templates",
         "ref-design-12_page_routing_and_slugs",
+        "ref-design-container_releases",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -961,7 +963,7 @@
     },
     {
       "type": "paragraph",
-      "count": 2136,
+      "count": 2142,
       "pages": [
         "architecture",
         "assessment",
@@ -1218,7 +1220,7 @@
     },
     {
       "type": "text",
-      "count": 6439,
+      "count": 6483,
       "pages": [
         "architecture",
         "assessment",
@@ -1404,7 +1406,7 @@
     "design/11_enterprise_publishing_and_templates.md": "a21e59002d131dce48b11c9e456a3bb4d5b5d1f323c10d21a9e18791696b9366",
     "design/multi_instance_sync.md": "645370f84a1207bf821ac6b97988d8534f3047046d14dc6ff56c4e1fde408da0",
     "design/23_database_migrations.md": "6f4cddcca3cebad3bc2a312b9b1ab2615f9282dda121000f0bdf9ed2d76d9bb9",
-    "design/container_releases.md": "9e31f0c8b1cadf6499b4bc8c1bebb3304425594075a1c318280d47483541d6a0",
+    "design/container_releases.md": "f6cd8f0b8779fce07198749b550a4d37176a215108c41bf488cbf5e93f1ca68d",
     "design/responsive_authoring.md": "07701ce6568f41591e42c070c7c3471eb066d956c9725deab93a9dfb1fcaea51",
     "design/28_admin_settings_navigation.md": "f27b4c2695b246e512a3d3c40339508f54303e6fe58eb479da0063574e2938c9",
     "design/production_readiness.md": "1c44496f7159c9b83b8703976a3634dd5d4260b8f63d7e8f1a3ee1f35c646a25",
@@ -1464,5 +1466,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "18aec4acb4d9869812f1c34add8218099e7facc2bd5104985cb37105337b489d"
+  "contentSha256": "9e3aaf753875622db18eacf395d2ddff7ebd4d359800ccdca1f1383a618c44ac"
 }
