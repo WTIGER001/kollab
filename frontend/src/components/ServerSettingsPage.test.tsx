@@ -127,8 +127,26 @@ describe('ServerSettingsPage', () => {
     });
   });
 
+  it("saves space overrides separately from provider credentials and respects parent blocks", async () => {
+    render(<ServerSettingsPage {...defaultProps} section="ai"
+      teams={[{id:"eng",name:"Engineering"}]}
+      projects={[{id:"run",name:"Runbooks",teamId:"eng",abbreviation:"RB",logoUrl:"",description:""}]} />);
+    const scope=screen.getByLabelText("Settings scope");
+    fireEvent.change(screen.getByLabelText("Writing assistant"),{target:{value:"block"}});
+    fireEvent.change(scope,{target:{value:"team:eng"}});
+    expect(screen.getByLabelText("Writing assistant")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Page and bulk reviews"),{target:{value:"on"}});
+    fireEvent.change(scope,{target:{value:"project:run"}});
+    expect(screen.getByLabelText("Page and bulk reviews")).toHaveDisplayValue("Inherit (on)");
+    fireEvent.change(screen.getByLabelText("Page and bulk reviews"),{target:{value:"off"}});
+    fireEvent.click(screen.getByText("Save Changes"));
+    await waitFor(()=>expect(mockOnSaveSettings).toHaveBeenCalledWith({aiCapabilities:{
+      server:{assistant:"block"},"team:eng":{reviews:"on"},"project:run":{reviews:"off"}
+    }}));
+  });
+
   it('submits a replacement OpenAI key without rendering a saved key', async () => {
-    render(<ServerSettingsPage {...defaultProps} systemSettings={{ ...defaultProps.systemSettings, openaiApiKeyConfigured: true, openaiBaseUrl: 'https://gateway.example/v1', openaiModel: 'gateway-model' }} />);
+    render(<ServerSettingsPage {...defaultProps} section="ai" systemSettings={{ ...defaultProps.systemSettings, openaiApiKeyConfigured: true, openaiBaseUrl: 'https://gateway.example/v1', openaiModel: 'gateway-model' }} />);
 
     expect(screen.queryByDisplayValue('sk-saved-secret')).not.toBeInTheDocument();
     const keyInput = screen.getByLabelText('Replace OpenAI API key');

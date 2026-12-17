@@ -692,6 +692,7 @@ export const fetchRecentDocuments = (type: "views" | "edits" | "both" = "both"):
   return request(`/api/documents/recent?type=${encodeURIComponent(type)}`);
 };
 
+export type CapabilityRules = Record<string, Record<string,string>>;
 export interface SystemSettings {
   auditRetentionPolicy: string;
   auditRetentionCustomDays: number;
@@ -705,6 +706,9 @@ export interface SystemSettings {
   authLegalDisclaimer: string;
   authLoginButtonText: string;
   aiRateLimit: number;
+  aiCapabilities?: CapabilityRules;
+  aiPolicy?: string;
+  clearOpenaiKey?: boolean;
   asposeEnabled: boolean;
   asposeLicense: string;
   classificationBannerEnabled?: boolean;
@@ -738,10 +742,10 @@ export const updateSystemSettings = (settings: Partial<SystemSettings>): Promise
   });
 };
 
-export const generateAIContent = (prompt: string, documentId?: string, selection?: string): Promise<{ text: string }> => {
+export const generateAIContent = (prompt: string, documentId?: string, selection?: string, feature?: "authoring"|"discussion"): Promise<{ text: string }> => {
   return request("/api/ai/generate", {
     method: "POST",
-    body: JSON.stringify({ prompt, documentId, selection }),
+    body: JSON.stringify({ prompt, documentId, selection, feature }),
   });
 };
 

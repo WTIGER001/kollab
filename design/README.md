@@ -9,6 +9,15 @@ This directory contains the hierarchical technical specifications of Project Kol
 ### 🖥️ [1. System Architecture Overview](01_system_overview.md)
 *High-level architecture, technology stack details, database indexing strategy, and Gantt charts.*
 
+### [37. AI Capabilities and maintenance release](37_ai_maintenance_release.md)
+*Implemented endpoints, space policies, review and Change Set safeguards and outstanding work.*
+
+### [36. Phased AI implementation plan](36_ai_implementation_plan.md)
+*Proposed OpenAI pilot, Google Gemini and Anthropic milestones, feature backlog and release tests.*
+
+### [35. AI reviews, knowledge discovery and multi-page maintenance](35_ai_and_page_maintenance.md)
+*Proposed provider controls, cited answers, review findings, collections and reversible Change Sets.*
+
 ### [34. Editor fix and plugin audit follow-up](34_plugin_extensions.md)
 *Edit-mode regression, reuse decisions, API changes and remaining compatibility work.*
 

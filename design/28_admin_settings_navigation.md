@@ -9,6 +9,7 @@ Implemented. Server administration uses route-backed navigation instead of horiz
 | Navigation item | Route | Content owner |
 | --- | --- | --- |
 | General | `/_admin/settings` | `ServerSettingsPage` (`general`) |
+| [AI Capabilities](ai_assistant.md) | `/_admin/settings/ai` | `ServerSettingsPage` (`ai`) and `AICapabilities` |
 | Appearance | `/_admin/settings/appearance` | `ServerSettingsPage` (`appearance`) |
 | Authentication | `/_admin/settings/authentication` | `ServerSettingsPage` (`authentication`) |
 | Local users | `/_admin/users` | `AdminLocalUsersPage` |

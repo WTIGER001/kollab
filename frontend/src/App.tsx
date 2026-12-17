@@ -51,6 +51,8 @@ interface AppProps {
   onLocalToken?: (token: string | null) => void;
 }
 
+const MaintenancePage = lazy(() => import("./pages/MaintenancePage"));
+
 export default function App({ isMockMode = false, welcomeTitle, welcomeText, authLogoUrl, authLogoSize, legalDisclaimer, authLoginButtonText, authMode = "local", localSetupRequired = false, localToken = null, onLocalToken }: AppProps) {
 	const auth = useAuth();
   
@@ -186,6 +188,7 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
           <Route path="/" element={<MainLayout isMockMode={isMockMode} authMode={authMode} />}>
             <Route index element={<Navigate to="/my/recents" replace />} />
             
+            <Route path="maintenance/:view?" element={<MaintenancePage onNavigate={handleGlobalNavigate} />} />
             <Route path="search" element={<SearchPage onNavigate={handleGlobalNavigate} />} />
             
             <Route
@@ -238,6 +241,7 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
             <Route path="teams/:teamId/p/:projectId/docs/:docId/viewers" element={<PageAuditRoute />} />
             
             <Route path="_admin/settings" element={<ServerSettingsPage currentTheme={workspaceConfig?.theme || null} onSave={async (name, logoUrl, lightMode, darkMode) => { await updateWorkspaceTheme(name, logoUrl, lightMode, darkMode); queryClient.invalidateQueries({ queryKey: ["oidcConfig"] }); }} systemSettings={systemSettings!} onSaveSettings={async (settings) => { await updateSystemSettings(settings); queryClient.invalidateQueries({ queryKey: ['systemSettings'] }); }} onBack={() => navigate('/my/recents')} showToast={showToast} />} />
+            <Route path="_admin/settings/ai" element={<ServerSettingsPage section="ai" teams={teams} projects={projects} currentTheme={workspaceConfig?.theme || null} onSave={async (name, logoUrl, lightMode, darkMode) => { await updateWorkspaceTheme(name, logoUrl, lightMode, darkMode); queryClient.invalidateQueries({ queryKey: ["oidcConfig"] }); }} systemSettings={systemSettings!} onSaveSettings={async (settings) => { await updateSystemSettings(settings); queryClient.invalidateQueries({ queryKey: ['systemSettings'] }); }} onBack={() => navigate('/my/recents')} showToast={showToast} />} />
             <Route path="_admin/settings/appearance" element={<ServerSettingsPage section="appearance" currentTheme={workspaceConfig?.theme || null} onSave={async (name, logoUrl, lightMode, darkMode) => { await updateWorkspaceTheme(name, logoUrl, lightMode, darkMode); queryClient.invalidateQueries({ queryKey: ["oidcConfig"] }); }} systemSettings={systemSettings!} onSaveSettings={async (settings) => { await updateSystemSettings(settings); queryClient.invalidateQueries({ queryKey: ['systemSettings'] }); }} onBack={() => navigate('/my/recents')} showToast={showToast} />} />
             <Route path="_admin/settings/authentication" element={<ServerSettingsPage section="authentication" currentTheme={workspaceConfig?.theme || null} onSave={async (name, logoUrl, lightMode, darkMode) => { await updateWorkspaceTheme(name, logoUrl, lightMode, darkMode); queryClient.invalidateQueries({ queryKey: ["oidcConfig"] }); }} systemSettings={systemSettings!} onSaveSettings={async (settings) => { await updateSystemSettings(settings); queryClient.invalidateQueries({ queryKey: ['systemSettings'] }); }} onBack={() => navigate('/my/recents')} showToast={showToast} />} />
             <Route path="_admin/settings/retention" element={<ServerSettingsPage section="retention" currentTheme={workspaceConfig?.theme || null} onSave={async (name, logoUrl, lightMode, darkMode) => { await updateWorkspaceTheme(name, logoUrl, lightMode, darkMode); queryClient.invalidateQueries({ queryKey: ["oidcConfig"] }); }} systemSettings={systemSettings!} onSaveSettings={async (settings) => { await updateSystemSettings(settings); queryClient.invalidateQueries({ queryKey: ['systemSettings'] }); }} onBack={() => navigate('/my/recents')} showToast={showToast} />} />

@@ -4,9 +4,19 @@ Use **Ask AI Assistant** from the sparkle button in an editable page toolbar, or
 
 Review the suggestion alongside **Original passage**. Choose **Replace** to rewrite your selection or **Insert** to add text at the cursor. **Regen** requests a new suggestion. **Discard** and **Cancel** leave the page unchanged. If somebody edited the page while you waited, copy the suggestion or select the passage again.
 
-## Configure OpenAI
+## AI Capabilities for administrators
 
-Administrators can open **Server Settings → General** and use the **OpenAI assistant** section to paste an API key, select a model, and set an optional API-compatible base URL. After you save, the key is not shown again; leave that field empty later to keep the saved key. Kollab uses OpenAI before Gemini when both keys are configured, and defaults to `gpt-5.6-sol`.
+1. Open **Server Settings → AI Capabilities**. Under **OpenAI connection**, enter your API key and a Chat Completions model available to your account. The default is `gpt-5.6-sol`. Leave the optional endpoint blank for OpenAI. Changing a gateway requires a new key and an HTTPS address.
+2. Choose **Configured providers**, **Local Ollama only** or **Disabled** under **AI processing**. The local option requires an Ollama endpoint on the API server's loopback interface. It blocks external reference fetching and any nonlocal background provider.
+3. Under **Feature access**, select **Server defaults**. Writing, public URL references, checkpoint summaries and indexing start on. Reviews, cited answers, structured authoring and discussion tools start off. Set each feature separately.
+4. Choose a team, personal space or project under **Settings scope**. Select **Include spaces I haven’t joined** to see the full directory. **Inherit** follows the parent. **Off** allows an exception below it. **Blocked** prevents exceptions. A project inherits its team's choice before applying its own. Use **Reset space to inherited** to remove all exceptions for that space.
+5. Choose **Save Changes** to save all scopes together. **Show routing and usage** shows the saved destinations and request counts since the current API replica started. **Test saved connection** sends a short synthetic prompt and may incur a charge.
+
+For a limited pilot, leave page reviews off at the server and enable them in just one project. See [AI reviews and multi-page maintenance](ai_maintenance.md) for the workflow.
+
+Keys are shared across the installation. Only server administrators can manage them and the space overrides. Blank key input keeps the saved key. Removing it resets its endpoint. An environment key may still be active. Saving a key for the assistant does not switch the background provider used for checkpoint summaries and indexing. Disabling indexing stops new embedding requests for the space and retains old vectors.
+
+## OpenAI environment settings
 
 | Setting | When to use it |
 | --- | --- |

@@ -1139,3 +1139,23 @@ func portalDocumentContent(name string) string {
 	content, _ := json.Marshal(map[string]any{"type": "doc", "content": []any{map[string]any{"type": "heading", "attrs": map[string]any{"level": 1}, "content": []any{map[string]any{"type": "text", "text": name}}}}})
 	return string(content)
 }
+
+// Called under the maintenance gate and the document transaction. Only
+// invalidate a CRDT projection if it matches the last explicit save.
+func (r *PostgresDocumentRepository) PrepareMaintenance(ctx context.Context, id, expected string) error {
+	var safe bool
+	if err := r.db.QueryRow(ctx, `SELECT content=$2 AND NOT EXISTS(
+ SELECT 1 FROM cluster_presence WHERE document_id=$1 AND seen_at>now()-interval '15 seconds')
+ AND NOT EXISTS(SELECT 1 FROM collaborative_states WHERE document_id=$1 AND content IS DISTINCT FROM $2)
+ FROM documents WHERE id=$1`, id, expected).Scan(&safe); err != nil {
+		return err
+	}
+	if !safe {
+		return errors.New("active or unsaved document")
+	}
+	if _, err := r.db.Exec(ctx, "DELETE FROM collaborative_states WHERE document_id=$1", id); err != nil {
+		return err
+	}
+	_, err := r.db.Exec(ctx, "UPDATE cluster_control SET tree_version=tree_version+1 WHERE id")
+	return err
+}

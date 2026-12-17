@@ -1,5 +1,5 @@
 import { Box, Button, Divider, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
-import { ArrowLeft, ArchiveRestore, BadgeCheck, BookOpen, DatabaseBackup, FileArchive, FileText, Image, LogIn, Paintbrush, Plug, Settings2, ShieldCheck, Users, X } from "lucide-react";
+import { Sparkles, ArrowLeft, ArchiveRestore, BadgeCheck, BookOpen, DatabaseBackup, FileArchive, FileText, Image, LogIn, Paintbrush, Plug, Settings2, ShieldCheck, Users, X } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 interface AdminSidebarProps {
@@ -15,6 +15,7 @@ interface AdminNavItem {
 const settingsItems: AdminNavItem[] = [
   { label: "General", description: "Workspace defaults", href: "/_admin/settings", icon: Settings2 },
   { label: "Appearance", description: "Theme and branding", href: "/_admin/settings/appearance", icon: Paintbrush },
+  { label: "AI Capabilities", description: "Provider and space overrides", href: "/_admin/settings/ai", icon: Sparkles },
   { label: "Authentication", description: "Sign-in screen", href: "/_admin/settings/authentication", icon: LogIn },
   { label: "Audit & retention", description: "Data lifecycle", href: "/_admin/settings/retention", icon: ArchiveRestore },
   { label: "Document previews", description: "Document conversion", href: "/_admin/settings/previews", icon: FileArchive },

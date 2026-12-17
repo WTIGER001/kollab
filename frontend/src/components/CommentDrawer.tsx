@@ -1,4 +1,4 @@
-import { API_BASE_URL, getSharedHeaders } from "../services/api";
+import { API_BASE_URL, getSharedHeaders, generateAIContent } from "../services/api";
 import React, { useEffect, useState } from "react";
 import { Drawer, Box, Typography, IconButton, TextField, Button, CircularProgress, useMediaQuery } from "@mui/material";
 import { useSystemSettings } from "../hooks/queries";
@@ -53,6 +53,32 @@ const deleteComment = async ({ commentId, token }: { commentId: string, token: s
   });
   if (!res.ok) throw new Error("Failed to delete comment");
 };
+
+function DiscussionAssistant({doc,comments,onAcceptDraft}:{doc:string;comments:Comment[];onAcceptDraft?:(text:string)=>void}){
+  const [pending,setPending]=useState(false);
+  const [result,setResult]=useState("");
+  const [failure,setFailure]=useState("");
+  async function draft(reply:boolean){
+    setPending(true);setResult("");setFailure("");
+    try {
+      const material=comments.map(c=>c.createdByName+" · "+c.content).join("\n");
+      if(material.length>18000)throw Error("Choose a shorter thread.");
+      const response=await generateAIContent(reply?"Draft a short reply to this discussion. Do not invent commitments.":"Summarize these comments, decisions and open questions.",doc,material,"discussion");
+      setResult(response.text);
+    }catch(e){setFailure(e instanceof Error?e.message:"Unable to draft");}
+    finally{setPending(false)}
+  }
+  return <Box sx={{color:"var(--text-primary)",px:2,fontSize:13,maxHeight:"32vh",overflowY:"auto"}}>
+    <Button size="small" disabled={pending} onClick={()=>draft(false)}>Summarize comments</Button>
+    {onAcceptDraft&&<Button size="small" disabled={pending} onClick={()=>draft(true)}>Draft reply</Button>}
+    {pending&&<div role="status">Reading comments…</div>}
+    {failure&&<div role="alert">{failure}</div>}
+    {result&&<div style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{result}
+      {onAcceptDraft&&<Button onClick={()=>{onAcceptDraft(result);setResult("")}}>Use in reply</Button>}
+      <Button onClick={()=>setResult("")}>Dismiss</Button>
+    </div>}
+  </Box>
+}
 
 export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authToken, currentUserId, currentUserDisplayName }) => {
   const isMobile = useMediaQuery("(max-width:899.95px)");
@@ -169,6 +195,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
         </IconButton>
       </Box>
 
+      {!!activeComments.length&&!error&&<DiscussionAssistant key={JSON.stringify([documentId,activeAnchorId,activeComments.map(c=>c.id)])} doc={documentId} comments={activeComments} onAcceptDraft={activeAnchorId&&!newCommentText?setNewCommentText:undefined}/>}
       {activeAnchorId && <Button size="small" onClick={() => setActiveAnchorId(null)}>All comments</Button>}
       <Box sx={{ flex: 1, overflowY: "auto", p: 2 }}>
         {error ? <Box role="alert">Could not load comments. <Button onClick={() => void refetch()}>Retry</Button></Box> : isLoading ? (

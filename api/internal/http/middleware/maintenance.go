@@ -11,7 +11,8 @@ import (
 func Maintenance() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/api/ws" {
+			// The change set handler acquires its own exclusive gate after decoding.
+			if r.URL.Path == "/api/ws" || r.URL.Path == "/api/maintenance/apply" && r.Method == http.MethodPost {
 				next.ServeHTTP(w, r)
 				return
 			}

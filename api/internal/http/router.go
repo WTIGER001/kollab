@@ -198,6 +198,7 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 		r.With(mid.RequirePermission("system", "", "write")).Put("/system/aspose", attH.UpdateAsposeConfig)
 
 		r.Post("/ai/generate", aiH.Generate)
+		docH.MountMaintenance(r, aiH)
 		r.Get("/integrations/issues", systemH.GetIntegrationIssue)
 		r.Get("/integrations/issues/list", systemH.GetIntegrationIssueList)
 

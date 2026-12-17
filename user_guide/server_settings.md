@@ -9,7 +9,7 @@ This guide explains how system administrators can configure global server settin
 1. Sign in with an account that has `system.admin` access.
 2. Open the user menu and select **Server Settings**.
 
-Kollab replaces the usual workspace sidebar with the **Server settings** sidebar while you are in administration. Use it to move between General, Appearance, Authentication, Users (local deployments), Audit & retention, Document previews, Backup & sync, and Integrations. Each section has its own address, so you can bookmark a specific setting. Select **Back to workspace** at the top of the sidebar when you are finished.
+Kollab replaces the usual workspace sidebar with the **Server settings** sidebar while you are in administration. Use it to move between General, Appearance, [AI Capabilities](ai_assistant.md), Authentication, Users (local deployments), Audit & retention, Document previews, Backup & sync, and Integrations. Each section has its own address, so you can bookmark a specific setting. Select **Back to workspace** at the top of the sidebar when you are finished.
 
 The **Save changes** button only saves the section currently open. Review the setting and save before moving to another section.
 

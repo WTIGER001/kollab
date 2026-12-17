@@ -44,8 +44,8 @@ func NewOpenAIClientWithConfig(apiKey, baseURL, model string) *OpenAIClient {
 		model:      model,
 		embedModel: embedModel,
 		baseURL:    baseURL,
-		client: &http.Client{
-			Timeout: 15 * time.Second,
+		client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+			Timeout: 60 * time.Second,
 		},
 	}
 }
@@ -56,12 +56,13 @@ type openAIMessage struct {
 }
 
 type openAIChatRequest struct {
-	Model       string          `json:"model"`
-	Messages    []openAIMessage `json:"messages"`
-	Temperature float32         `json:"temperature"`
+	Model     string          `json:"model"`
+	Messages  []openAIMessage `json:"messages"`
+	MaxTokens int             `json:"max_completion_tokens"`
 }
 
 type openAIChatChoice struct {
+	Finish  string        `json:"finish_reason"`
 	Message openAIMessage `json:"message"`
 }
 
@@ -75,7 +76,7 @@ func (c *OpenAIClient) GenerateText(ctx context.Context, prompt string) (string,
 		Messages: []openAIMessage{
 			{Role: "user", Content: prompt},
 		},
-		Temperature: 0.7,
+		MaxTokens: 4096,
 	}
 
 	buf := new(bytes.Buffer)
@@ -109,7 +110,11 @@ func (c *OpenAIClient) GenerateText(ctx context.Context, prompt string) (string,
 		return "", fmt.Errorf("OpenAI API returned empty choices list")
 	}
 
-	return respBody.Choices[0].Message.Content, nil
+	choice := respBody.Choices[0]
+	if (choice.Finish != "" && choice.Finish != "stop") || strings.TrimSpace(choice.Message.Content) == "" {
+		return "", fmt.Errorf("incomplete generation")
+	}
+	return choice.Message.Content, nil
 }
 
 type openAIEmbedRequest struct {

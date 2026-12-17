@@ -48,6 +48,7 @@ func NewAIHandler(systemService domain.SystemService, aiClient domain.LLMClient,
 }
 
 type aiGenerateRequest struct {
+	Feature    string `json:"feature"`
 	Selection  string `json:"selection"`
 	Prompt     string `json:"prompt"`
 	DocumentID string `json:"documentId,omitempty"`
@@ -65,7 +66,7 @@ func (h *AIHandler) Generate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req aiGenerateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256000)).Decode(&req); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
@@ -81,28 +82,26 @@ func (h *AIHandler) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.mu.Lock()
-	now := time.Now()
-	cutoff := now.Add(-1 * time.Minute)
-
-	// Prune requests older than 1 minute for this user
-	var activeRequests []time.Time
-	for _, t := range h.requestLog[userID] {
-		if t.After(cutoff) {
-			activeRequests = append(activeRequests, t)
+	team, project := "", ""
+	if req.DocumentID != "" && h.docService != nil && h.evaluator != nil {
+		d, e := h.page(r.Context(), userID, req.DocumentID, false, false)
+		if e != nil {
+			http.Error(w, "Page unavailable", 403)
+			return
 		}
+		team, project = d.TeamID, d.ProjectID
 	}
-
-	limit := settings.AIRateLimit
-	if len(activeRequests) >= limit {
-		h.mu.Unlock()
-		http.Error(w, "AI rate limit exceeded. Please try again in a minute.", http.StatusTooManyRequests)
+	if req.Feature == "" {
+		req.Feature = "assistant"
+	}
+	if (req.Feature != "assistant" && req.Feature != "authoring" && req.Feature != "discussion") || !settings.Enabled(req.Feature, team, project) || promptURLPattern.MatchString(req.Prompt) && !settings.Enabled("web", team, project) {
+		http.Error(w, "AI capability disabled for this space", 403)
 		return
 	}
-
-	activeRequests = append(activeRequests, now)
-	h.requestLog[userID] = activeRequests
-	h.mu.Unlock()
+	if !h.allow(userID, settings.AIRateLimit) {
+		http.Error(w, "AI rate limit exceeded. Please try again in a minute.", 429)
+		return
+	}
 
 	prompt, err := h.contextualPrompt(r.Context(), userID, req)
 	if err != nil {
@@ -115,9 +114,9 @@ func (h *AIHandler) Generate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "AI configuration failed: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	text, err := client.GenerateText(r.Context(), prompt)
+	text, err := ai.Generate(r.Context(), client, req.Feature, prompt)
 	if err != nil {
-		http.Error(w, "AI generation failed: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, "AI generation failed", http.StatusInternalServerError)
 		return
 	}
 
@@ -125,15 +124,45 @@ func (h *AIHandler) Generate(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(aiGenerateResponse{Text: text})
 }
 
+func (h *AIHandler) allow(userID string, limit int) bool {
+	h.mu.Lock()
+	now := time.Now()
+	cutoff := now.Add(-1 * time.Minute)
+
+	// Prune requests older than 1 minute for this user
+	var activeRequests []time.Time
+	for _, t := range h.requestLog[userID] {
+		if t.After(cutoff) {
+			activeRequests = append(activeRequests, t)
+		}
+	}
+
+	if len(activeRequests) >= limit {
+		h.mu.Unlock()
+		return false
+	}
+
+	activeRequests = append(activeRequests, now)
+	h.requestLog[userID] = activeRequests
+	h.mu.Unlock()
+
+	return true
+}
 func (h *AIHandler) configuredClient(ctx context.Context) (domain.LLMClient, error) {
 	settings, err := h.systemService.GetSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	apiKey := os.Getenv("OPENAI_API_KEY")
-	if apiKey == "" {
-		apiKey = os.Getenv("OPENAI_KEY")
+	if settings.AIPolicy != "" {
+		if settings.AIPolicy == "local" {
+			c := ai.NewOllamaClient()
+			if ai.LocalAllowed(c) {
+				return c, nil
+			}
+		}
+		return nil, fmt.Errorf("AI unavailable under server policy")
 	}
+	apiKey := ai.EnvironmentKey()
 	if settings.OpenAIAPIKeyCiphertext != "" {
 		if len(h.settingsKey) == 0 {
 			return nil, fmt.Errorf("stored OpenAI API key cannot be decrypted")
@@ -143,8 +172,11 @@ func (h *AIHandler) configuredClient(ctx context.Context) (domain.LLMClient, err
 			return nil, fmt.Errorf("stored OpenAI API key cannot be decrypted")
 		}
 	}
-	if apiKey == "" {
+	if apiKey == "" || settings.OpenAIAPIKeyCiphertext == "" && settings.OpenAIModel == "" && settings.OpenAIBaseURL == "" {
 		return h.aiClient, nil
+	}
+	if settings.OpenAIAPIKeyCiphertext == "" && settings.OpenAIBaseURL == "" {
+		settings.OpenAIBaseURL = os.Getenv("OPENAI_BASE_URL")
 	}
 	return ai.NewOpenAIClientWithConfig(apiKey, settings.OpenAIBaseURL, settings.OpenAIModel), nil
 }
@@ -176,6 +208,24 @@ func (h *AIHandler) contextualPrompt(ctx context.Context, userID string, req aiG
 		doc, _, err := h.docService.GetDocument(ctx, req.DocumentID)
 		if err != nil {
 			return "", fmt.Errorf("unable to load the current page")
+		}
+		if doc.DeletedAt != nil {
+			return "", fmt.Errorf("page unavailable")
+		}
+		if h.evaluator != nil {
+			write, _, e := h.evaluator.EvaluateDocumentAccess(ctx, userID, doc.ID, "write", "", "")
+			if e != nil {
+				return "", fmt.Errorf("page unavailable")
+			}
+			if !write {
+				published, ok, err := h.docService.AudienceDocument(ctx, doc.ID)
+				if ok {
+					doc = published
+				}
+				if err != nil {
+					return "", fmt.Errorf("page unavailable")
+				}
+			}
 		}
 		pageText := truncateReference(doccontent.ExtractTextFromJSON(doc.Content))
 		if pageText != "" {

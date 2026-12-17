@@ -260,7 +260,7 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
       <ClassificationBanner systemSettings={systemSettings} />
 
       {/* Top Navbar */}
-      <TopNavbar selectedProjectId={actualProjectId}
+      <TopNavbar currentPage={filteredDocs.find(d=>d.slug===docId)?.id || docId} selectedProjectId={actualProjectId}
         teams={teams}
         selectedTeamId={actualTeamId}
         displayName={displayName}

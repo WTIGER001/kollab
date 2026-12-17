@@ -28,12 +28,16 @@ type DocumentService struct {
 }
 
 func NewDocumentService(repo domain.DocumentRepository, systemService domain.SystemService, taskRepo domain.TaskRepository, teamRepo domain.TeamRepository) *DocumentService {
+	var client domain.LLMClient = ai.NewLLMClient()
+	if systemService != nil {
+		client = ai.Background{Client: client, Settings: systemService}
+	}
 	return &DocumentService{
 		repo:          repo,
 		systemService: systemService,
 		taskRepo:      taskRepo,
 		teamRepo:      teamRepo,
-		aiClient:      ai.NewLLMClient(),
+		aiClient:      client,
 	}
 }
 
@@ -640,7 +644,17 @@ func (s *DocumentService) SearchDocuments(ctx context.Context, query string, pro
 	var embedding []float32
 	var err error
 
-	if mode != "keyword" {
+	scopeTeam, scopeProject := "", projectId
+	if strings.HasPrefix(projectId, "team_") || strings.HasPrefix(projectId, "team-") {
+		scopeTeam, scopeProject = projectId, ""
+	} else if projectId != "" && projectId != "all" && s.teamRepo != nil {
+		if p, e := s.teamRepo.GetProjectByID(ctx, projectId); e == nil && p != nil {
+			scopeTeam = p.TeamID
+		} else {
+			mode = "keyword"
+		}
+	}
+	if mode != "keyword" && s.allowedAI(ctx, "indexing", scopeTeam, scopeProject) {
 		embedding, err = s.aiClient.GenerateTextEmbeddings(ctx, query)
 		if err != nil {
 			log.Printf("Search query embedding generation failed, falling back to database keyword search: %v", err)
@@ -683,11 +697,27 @@ func ExtractTextFromJSON(contentJSON string) string {
 	return extractText(root)
 }
 
+type aiScopeKey struct{}
+
+func WithAIScope(ctx context.Context, team, project string) context.Context {
+	return context.WithValue(ctx, aiScopeKey{}, [2]string{team, project})
+}
+func (s *DocumentService) allowedAI(ctx context.Context, feature, team, project string) bool {
+	if s.systemService == nil {
+		return true
+	}
+	settings, err := s.systemService.GetSettings(ctx)
+	return err == nil && settings.Enabled(feature, team, project)
+}
 func (s *DocumentService) indexDocument(docID string, content string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+		d, e := s.repo.GetByID(ctx, docID)
+		if e != nil || d == nil || d.DeletedAt != nil || !s.allowedAI(ctx, "indexing", d.TeamID, d.ProjectID) {
+			return
+		}
 		plainText := ExtractTextFromJSON(content)
 		if strings.TrimSpace(plainText) == "" {
 			_ = s.repo.UpdateEmbedding(ctx, docID, content, nil)
@@ -743,7 +773,12 @@ func (s *DocumentService) GenerateSummary(ctx context.Context, title string, old
 		title, oldText, newText,
 	)
 
-	summary, err := s.aiClient.GenerateText(ctx, prompt)
+	scope, _ := ctx.Value(aiScopeKey{}).([2]string)
+	var summary string
+	err := errors.New("disabled by server policy")
+	if s.allowedAI(ctx, "summaries", scope[0], scope[1]) {
+		summary, err = s.aiClient.GenerateText(ctx, prompt)
+	}
 	if err != nil {
 		log.Printf("AI summary generation failed: %v, falling back to word count comparison", err)
 		// Fallback to word-count comparison

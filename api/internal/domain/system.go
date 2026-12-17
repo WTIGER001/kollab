@@ -6,6 +6,10 @@ import (
 )
 
 type SystemSettings struct {
+	AICapabilities AICapabilities `json:"aiCapabilities"`
+	AIPolicy       string         `json:"aiPolicy"`
+	ClearOpenAIKey bool           `json:"clearOpenaiKey,omitempty"`
+
 	AuditRetentionPolicy          string `json:"auditRetentionPolicy"`
 	AuditRetentionCustomDays      int    `json:"auditRetentionCustomDays"`
 	AuditLogDestination           string `json:"auditLogDestination"`

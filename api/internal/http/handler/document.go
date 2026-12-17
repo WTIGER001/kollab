@@ -666,7 +666,7 @@ func (h *DocumentHandler) AutogenSummary(w http.ResponseWriter, r *http.Request)
 		title = doc.Title
 	}
 
-	summary, err := h.docService.GenerateSummary(r.Context(), title, doc.Content, req.Content)
+	summary, err := h.docService.GenerateSummary(docExporter.WithAIScope(r.Context(), doc.TeamID, doc.ProjectID), title, doc.Content, req.Content)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

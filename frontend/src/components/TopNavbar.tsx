@@ -27,6 +27,7 @@ import {
   ListTodo,
   Menu as MenuIcon,
   AtSign,
+  Sparkles,
   BookOpen
 } from "lucide-react";
 import type { Team } from "../services/api";
@@ -34,6 +35,7 @@ import { UserAvatar } from "./UserAvatar";
 import { useLocation, useNavigate } from "react-router-dom";
 
 interface TopNavbarProps {
+  currentPage?: string;
   teams: Team[];
   selectedProjectId?: string | null;
   selectedTeamId: string | null;
@@ -61,7 +63,7 @@ interface TopNavbarProps {
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
   teams,
-  selectedTeamId, selectedProjectId,
+  selectedTeamId, selectedProjectId, currentPage,
   displayName,
   username,
   onLogout,
@@ -295,6 +297,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         >
           <Search size={16} />
         </IconButton>
+
+        {!isAdminRoute && <Tooltip title="AI & page maintenance" arrow>
+          <IconButton size="small" aria-label="AI & page maintenance" sx={{color:"var(--text-primary)"}}
+            onClick={() => navigate("/maintenance" + (currentPage ? "?page="+encodeURIComponent(currentPage) : selectedProjectId ? "?project="+encodeURIComponent(selectedProjectId) : ""))}>
+            <Sparkles size={16} />
+          </IconButton>
+        </Tooltip>}
 
         {/* Help Center Icon */}
         <Tooltip title="Help & User Guide" arrow>

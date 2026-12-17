@@ -1,0 +1,49 @@
+# Review and maintain pages together
+
+Use the sparkle icon **AI & page maintenance** in the top navigation. Opening it from a page starts with that page selected. You can also open `/maintenance`. Save your page first.
+
+For key setup, provider testing and individual switches, see [AI Capabilities](ai_assistant.md). The new AI tools start off. **Find & replace** and **Change Sets** work without a model.
+
+## Select pages and save a collection
+
+1. Search by keyword, choose a project or start with recent pages. Expand **Filter listed pages** to narrow the list by tag or last update date. Select the pages you want. Check **Selected pages** before starting, especially after changing filters.
+2. Expand **Save a collection** and enter a name. By default this saves the selected page IDs. Select **Re-run this search or project filter** to use the current matching list each time instead. Keyword searches show a limited result set, so check the list for missing pages.
+3. The collection includes your reviewer profile and instructions. It is private to your account. Removing a collection leaves its pages intact.
+
+## Review one or more pages
+
+Choose **Review**. Select a reviewer, then check the full page, changes since its last approval or a single page against a checkpoint. To compare several pages against a policy, add the policy page and choose it as the approved reference. The reference is excluded from edits. Make sure the reference is suitable for everyone who can see the target pages.
+
+For example, try “Update installation requirements to Java 21. Preserve historical notes and flag unverified image names.” A review sends one request per target, up to ten targets at a time. Use **Stop** to interrupt the run. A provider may charge for work already started.
+
+Check the severity, passage and explanation. Dismissal is temporary. For reviews without a separate reference you can draft a page comment and edit it before posting. Check all claims yourself. The model cannot approve a page.
+
+## Replace text without AI
+
+Choose **Find & replace**. Enter the original and replacement text. Choose **Whole words**, **Ignore case** or **Regular expression** as needed. Replacement text is literal. A change cannot remove an entire text passage.
+
+Both workflows work on supported text passages. Text split by formatting may need separate changes. Links, inline comment marks, code, task items, URLs and special blocks are skipped. A clean result only covers the passages inspected.
+
+## Check, apply and undo
+
+- Preview the changes and compare the two columns. Tick each edit you want or choose **Select all edits**. Editing a proposal clears its tick. Check the revised text and select it again.
+- Choose **Apply selected**. Each page saves separately. Close any other sessions on a busy page, wait about 15 seconds and retry. If the page changed, create a new preview.
+- Applied edits go to live pages. Never-approved pages can be visible to shared readers immediately. Existing [approved copies](content_reviews.md) stay in use until the next approval.
+- **Change Sets** shows up to 100 recent page previews. Reopen an unapplied preview or choose **Preview revert** for a completed set. Review and select the inverse edits before applying. If a passage was edited again or the structure changed, compare [History](version_history.md) and resolve it manually. Stopping a batch leaves completed pages in place.
+
+## Ask a question
+
+Choose **Ask Kollab**. Select up to 20 pages, choose a project, or leave the selection empty to search the workspace by keyword. Choose a task and enter your question. Open each cited source to check the answer. The assistant samples passages and can miss relevant material. Readers get approved text where available. Editors can ask about live revisions.
+
+## Draft in the editor
+
+In edit mode, type `/ai-` and choose a command. Add details to the prompt and choose **Generate suggestion**. Check the draft and choose **Insert** or **Discard**. These commands create ordinary editable content. Re-run them when sources change.
+
+| Commands | Result |
+| --- | --- |
+| `/ai-tasks`, `/ai-table`, `/ai-comparison`, `/ai-diagram` | An unassigned checklist, table or linear Mermaid flowchart |
+| `/ai-minutes`, `/ai-decisions`, `/ai-risks`, `/ai-report` | Notes and reports based on supplied material |
+| `/ai-summary`, `/ai-question`, `/ai-review`, `/ai-glossary`, `/ai-faq` | Explanations and review notes |
+| `/ai-transform`, `/ai-changelog`, `/ai-insights` | Restructured notes, release notes from supplied changes or observations about supplied data |
+
+In [Comments](comments.md), use **Summarize comments** on the visible discussion. Open a thread with an empty reply box to **Draft reply**. **Use in reply** fills the box. Check the text before sending.

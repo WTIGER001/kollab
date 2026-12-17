@@ -11,6 +11,7 @@ export interface EditorFloatingMenusProps {
   tableCreatorOpen: boolean;
   setTableCreatorOpen: (val: boolean) => void;
   insertTable: (rows: number, cols: number, withHeader: boolean) => void;
+  draftKind?: import("../../editor/aiDrafts").Draft;
   aiPromptOpen: boolean;
   setAiPromptOpen: (val: boolean) => void;
   documentId?: string | null;
@@ -23,7 +24,7 @@ export const EditorFloatingMenus: React.FC<EditorFloatingMenusProps> = ({
   tableCreatorOpen,
   setTableCreatorOpen,
   insertTable,
-  aiPromptOpen,
+  aiPromptOpen, draftKind,
   setAiPromptOpen,
   documentId,
   onEditLink,
@@ -45,7 +46,7 @@ export const EditorFloatingMenus: React.FC<EditorFloatingMenusProps> = ({
       />}
 
       {isEditable && <AIPromptBar
-        open={aiPromptOpen}
+        open={aiPromptOpen} draftKind={draftKind}
         onClose={() => setAiPromptOpen(false)}
         editor={editor}
         documentId={documentId}

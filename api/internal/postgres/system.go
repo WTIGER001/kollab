@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"regexp"
@@ -61,6 +62,12 @@ func (r *PostgresSystemRepository) GetSettings(ctx context.Context) (*domain.Sys
 			if days, err := strconv.Atoi(val); err == nil {
 				settings.TrashRetentionCustomDays = days
 			}
+		case "ai_capabilities":
+			if json.Unmarshal([]byte(val), &settings.AICapabilities) != nil || !settings.AICapabilities.Valid() {
+				return nil, fmt.Errorf("invalid AI policy")
+			}
+		case "ai_policy":
+			settings.AIPolicy = val
 		case "ai_rate_limit":
 			if limit, err := strconv.Atoi(val); err == nil {
 				settings.AIRateLimit = limit
@@ -100,6 +107,10 @@ func (r *PostgresSystemRepository) UpdateSettings(ctx context.Context, settings 
 	}
 	defer tx.Rollback(ctx)
 
+	rules, err := json.Marshal(settings.AICapabilities)
+	if err != nil {
+		return err
+	}
 	queries := []struct {
 		key, val string
 	}{
@@ -108,6 +119,8 @@ func (r *PostgresSystemRepository) UpdateSettings(ctx context.Context, settings 
 		{"audit_log_destination", settings.AuditLogDestination},
 		{"trash_retention_policy", settings.TrashRetentionPolicy},
 		{"trash_retention_custom_days", strconv.Itoa(settings.TrashRetentionCustomDays)},
+		{"ai_policy", settings.AIPolicy},
+		{"ai_capabilities", string(rules)},
 		{"ai_rate_limit", strconv.Itoa(settings.AIRateLimit)},
 		{"welcome_title", settings.WelcomeTitle},
 		{"welcome_text", settings.WelcomeText},

@@ -1,5 +1,7 @@
 # AI assistant context and OpenAI configuration
 
+This page covers the existing assistant. The [maintenance release](37_ai_maintenance_release.md) describes the current API, server and space controls and rollout limits. See the [proposed AI and maintenance design](35_ai_and_page_maintenance.md) and [phased implementation plan](36_ai_implementation_plan.md) for managed provider keys, reviews and Change Sets.
+
 ## Provider resolution
 
 `api/internal/ai/factory.go` resolves providers in this order:
@@ -12,7 +14,7 @@
 
 ## Write-only administrator configuration
 
-**Server Settings → General** accepts `openaiApiKey`, `openaiBaseUrl`, and `openaiModel`. The API key is accepted only on update; it is encrypted with AES-256-GCM before persistence as `openai_api_key_ciphertext` and is excluded from JSON responses. Reads return only `openaiApiKeyConfigured`. An empty key update retains the current ciphertext.
+**Server Settings → AI Capabilities** accepts `openaiApiKey`, `openaiBaseUrl`, and `openaiModel`. The API key is accepted only on update; it is encrypted with AES-256-GCM before persistence as `openai_api_key_ciphertext` and is excluded from JSON responses. Reads return only `openaiApiKeyConfigured`. An empty key update retains the current ciphertext.
 
 `KOLLAB_SETTINGS_ENCRYPTION_KEY` supplies the shared encryption secret for all API replicas. When it is absent, startup derives the setting key from the shared `JWT_SECRET`. `AIHandler` decrypts the ciphertext only while creating the server-side OpenAI client for a request. The browser never receives a plaintext or encrypted API key.
 

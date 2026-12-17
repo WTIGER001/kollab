@@ -12,6 +12,9 @@ import {
   Divider
 } from "@mui/material";
 import type { ColorScheme, WorkspaceTheme, SystemSettings } from "../services/api";
+import { AICapabilities } from "./AICapabilities";
+import type { Team, Project, CapabilityRules } from "../services/api";
+import { AIStatus } from "./AIStatus";
 import { downloadBackup, restoreBackup } from "../services/api";
 import { IntegrationsManager } from "./IntegrationsManager";
 import { useAppStore } from "../store/useAppStore";
@@ -27,7 +30,9 @@ interface ServerSettingsPageProps {
   onSaveSettings: (settings: Partial<SystemSettings>) => Promise<void>;
   onBack: () => void;
   showToast: (message: string, severity: "success" | "error" | "info" | "warning") => void;
-  section?: "general" | "appearance" | "retention" | "previews" | "backups" | "authentication" | "integrations";
+  teams?: Team[];
+  projects?: Project[];
+  section?: "ai" | "general" | "appearance" | "retention" | "previews" | "backups" | "authentication" | "integrations";
 }
 
 const themeVariableOr = (value: string | undefined, fallback: string) =>
@@ -35,6 +40,7 @@ const themeVariableOr = (value: string | undefined, fallback: string) =>
 
 const sectionTitles = {
   general: "General",
+  ai: "AI Capabilities",
   appearance: "Appearance",
   retention: "Audit & retention",
   previews: "Document previews",
@@ -50,7 +56,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
   onSaveSettings,
   onBack,
   showToast,
-  section = "general",
+  teams = [], projects = [], section = "general",
 }) => {
   const [name, setName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -72,6 +78,9 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
   const [authLogoSize, setAuthLogoSize] = useState("Medium");
   const [authLegalDisclaimer, setAuthLegalDisclaimer] = useState("");
   const [authLoginButtonText, setAuthLoginButtonText] = useState("Log In to Workspace");
+  const [rules,setRules] = useState<CapabilityRules>({});
+  const [aiPolicy,setAIPolicy]=useState("");
+  const [clearOpenaiKey,setClearKey]=useState(false);
   const [aiRateLimit, setAiRateLimit] = useState(10);
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState("");
@@ -111,6 +120,9 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
       setAuthLogoSize(systemSettings.authLogoSize || "Medium");
       setAuthLegalDisclaimer(systemSettings.authLegalDisclaimer || "");
       setAuthLoginButtonText(systemSettings.authLoginButtonText || "Log In to Workspace");
+      setRules(systemSettings.aiCapabilities || {});
+      setAIPolicy(systemSettings.aiPolicy || "");
+      setClearKey(false);
       setAiRateLimit(systemSettings.aiRateLimit || 10);
       setOpenaiApiKey("");
       setOpenaiBaseUrl(systemSettings.openaiBaseUrl || "");
@@ -130,13 +142,16 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
     trashRetentionPolicy: trashPolicy, trashRetentionCustomDays: trashCustomDays,
   } : section === "authentication" ? {
     welcomeTitle, welcomeText, authLogoUrl, authLogoSize, authLegalDisclaimer, authLoginButtonText,
-  } : section === "previews" ? { asposeEnabled, asposeLicense } : section === "general" ? {
-    aiRateLimit, openaiApiKey: openaiApiKey || undefined, openaiBaseUrl, openaiModel,
-    classificationBannerEnabled, classificationBannerText,
+  } : section === "previews" ? { asposeEnabled, asposeLicense } : section === "ai" ? {
+    aiCapabilities: JSON.stringify(rules)===JSON.stringify(systemSettings?.aiCapabilities||{})?undefined:rules,
+    aiRateLimit, aiPolicy, clearOpenaiKey:clearOpenaiKey || undefined, openaiApiKey: clearOpenaiKey ? undefined : openaiApiKey || undefined, openaiBaseUrl, openaiModel,
+  } : section === "general" ? {
+    aiRateLimit, classificationBannerEnabled, classificationBannerText,
     classificationBannerBgColor: effectiveBannerBgColor, classificationBannerTextColor: effectiveBannerTextColor,
   } : {};
   const defaults: Partial<SystemSettings> = {
     ...systemSettings,
+    aiPolicy: systemSettings?.aiPolicy || "",
     openaiBaseUrl: systemSettings?.openaiBaseUrl || "",
     openaiModel: systemSettings?.openaiModel || "gpt-5.6-sol",
     classificationBannerEnabled: !!systemSettings?.classificationBannerEnabled,
@@ -274,6 +289,76 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
       </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", pb: "max(24px, env(safe-area-inset-bottom))", p: { xs: 2, md: 5 }, maxWidth: "1000px", width: "100%" }}>
+        {section === "ai" && <Box sx={{display:"grid", gap:3}}>
+            <AICapabilities teams={teams} projects={projects} rules={rules} policy={aiPolicy} onChange={setRules}/>
+            <TextField
+              label="AI Assistant Global Rate Limit (requests/min)"
+              type="number"
+              value={aiRateLimit}
+              onChange={(e) => setAiRateLimit(parseInt(e.target.value) || 10)}
+              fullWidth
+              slotProps={{
+                inputLabel: { style: { fontSize: "13px" } },
+                htmlInput: { style: { fontSize: "13.5px" } }
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  "& fieldset": { borderColor: "var(--border-color)" },
+                  "&:hover fieldset": { borderColor: "primary.main" }
+                }
+              }}
+            />
+
+            <Box sx={{ p: 3, border: "1px solid var(--border-color)", borderRadius: "var(--border-radius-card)", bgcolor: "var(--glass-bg)", display: "flex", flexDirection: "column", gap: 2 }}>
+              <Box>
+                <Typography variant="subtitle1" sx={{ color: "var(--text-primary)", fontWeight: 700 }}>
+                  OpenAI connection
+                </Typography>
+                <Typography variant="body2" sx={{ color: "var(--text-secondary)" }}>
+                  The API key is encrypted on the server and is never shown after saving.
+                </Typography>
+              </Box>
+              <TextField
+                label={openaiApiKeyConfigured ? "Replace OpenAI API key" : "OpenAI API key"}
+                type="password"
+                disabled={clearOpenaiKey}
+                value={openaiApiKey}
+                onChange={(e) => setOpenaiApiKey(e.target.value)}
+                placeholder={openaiApiKeyConfigured ? "A key is already configured" : "sk-..."}
+                helperText={openaiApiKeyConfigured ? "Leave blank to keep the saved key." : "Required unless the server environment already provides OPENAI_API_KEY."}
+                autoComplete="new-password"
+                fullWidth
+              />
+              <TextField
+                label="OpenAI-compatible base URL (optional)"
+                value={openaiBaseUrl}
+                onChange={(e) => setOpenaiBaseUrl(e.target.value)}
+                placeholder="https://api.openai.com/v1"
+                helperText="Use HTTPS and supply a new key when changing gateways. Include /v1 if required."
+                fullWidth
+              />
+              <TextField
+                label="OpenAI model"
+                value={openaiModel}
+                onChange={(e) => setOpenaiModel(e.target.value)}
+                placeholder="gpt-5.6-sol"
+                helperText="Choose a Chat Completions model available to your account."
+                fullWidth
+              />
+              {openaiApiKeyConfigured && <label><Switch checked={clearOpenaiKey} onChange={e=>setClearKey(e.target.checked)}/>Remove saved key and reset its endpoint on save. Environment keys remain active.</label>}
+              <FormControl fullWidth>
+                <InputLabel shrink id="ai-policy">AI processing</InputLabel>
+                <Select displayEmpty labelId="ai-policy" label="AI processing" value={aiPolicy} onChange={e=>setAIPolicy(e.target.value)}>
+                  <MenuItem value="">Configured providers</MenuItem>
+                  <MenuItem value="local">Local Ollama only</MenuItem>
+                  <MenuItem value="disabled">Disabled</MenuItem>
+                </Select>
+              </FormControl>
+
+              <AIStatus/>
+            </Box>
+
+        </Box>}
         {section === "general" && (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
             <TextField
@@ -319,43 +404,6 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                 }
               }}
             />
-
-            <Box sx={{ p: 3, border: "1px solid var(--border-color)", borderRadius: "var(--border-radius-card)", bgcolor: "var(--glass-bg)", display: "flex", flexDirection: "column", gap: 2 }}>
-              <Box>
-                <Typography variant="subtitle1" sx={{ color: "var(--text-primary)", fontWeight: 700 }}>
-                  OpenAI assistant
-                </Typography>
-                <Typography variant="body2" sx={{ color: "var(--text-secondary)" }}>
-                  The API key is encrypted on the server and is never shown after saving.
-                </Typography>
-              </Box>
-              <TextField
-                label={openaiApiKeyConfigured ? "Replace OpenAI API key" : "OpenAI API key"}
-                type="password"
-                value={openaiApiKey}
-                onChange={(e) => setOpenaiApiKey(e.target.value)}
-                placeholder={openaiApiKeyConfigured ? "A key is already configured" : "sk-..."}
-                helperText={openaiApiKeyConfigured ? "Leave blank to keep the saved key." : "Required unless the server environment already provides OPENAI_API_KEY."}
-                autoComplete="new-password"
-                fullWidth
-              />
-              <TextField
-                label="OpenAI-compatible base URL (optional)"
-                value={openaiBaseUrl}
-                onChange={(e) => setOpenaiBaseUrl(e.target.value)}
-                placeholder="https://api.openai.com/v1"
-                helperText="Include /v1 when your gateway requires it."
-                fullWidth
-              />
-              <TextField
-                label="OpenAI model"
-                value={openaiModel}
-                onChange={(e) => setOpenaiModel(e.target.value)}
-                placeholder="gpt-5.6-sol"
-                helperText="Defaults to gpt-5.6-sol."
-                fullWidth
-              />
-            </Box>
 
             <Divider sx={{ my: 1 }} />
 

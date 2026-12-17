@@ -1,0 +1,77 @@
+# 37. AI Capabilities and page maintenance
+
+[Target design](35_ai_and_page_maintenance.md) · [Implementation plan](36_ai_implementation_plan.md) · [Administrator guide](../user_guide/ai_assistant.md) · [User walkthrough](../user_guide/ai_maintenance.md)
+
+## Scope of the initial release
+
+| Phase | Available | Remaining work |
+| --- | --- | --- |
+| 0 | Encrypted OpenAI key, endpoint and model, scoped switches, synthetic test, route inspection, loopback policy, best-effort redaction and counters | Versioned profiles, managed destination allowlist, durable usage, budgets and dispatch auditing |
+| 1 | Revision-bound previews, exact and regex text replacement, selective application, before and after checkpoints, retry and inverse edits | Assigned reviewers, persistent decisions, durable queue and outbox, three-way merge UI |
+| 2 | Review profiles, approved or checkpoint baseline, severity, comment draft and suggested edits, optional approved source, ten-target UI limit | Configurable pilot size, task conversion, cost forecast, persisted follow-ups and live evaluation |
+| 4 | Ask about selected pages, a project or keyword matches with validated citation IDs and excerpts | Semantic passage index, multi-turn retrieval, formal evidence quality evaluation |
+| 5 | Private saved selections and repeatable filters, reviewer instructions, approved reference, browser-run batches | Dependency graph, shared standards, metadata, hierarchy and template migration, resumable large runs |
+| 6 | Editor draft commands including native tasks, tables and constrained Mermaid, comment summaries and draft replies | Refreshable sourced blocks, attachment processing, inline completion, decision register and team digests |
+
+Managed Gemini and Anthropic keys and continuous automation remain in phases 3 and 7. The pilot keeps new AI operations off by default. Enable one project before broadening access. Automated tests use synthetic providers.
+
+## Policy and routing
+
+The dedicated React route `/_admin/settings/ai` uses ServerSettingsPage, AICapabilities and AIStatus. The administrator can fetch names and IDs outside their memberships through `GET /api/admin/ai/spaces`. This directory does not grant page permissions. The directory, status, test and system settings routes require `system.admin`.
+
+Example `PATCH /api/system/settings` for a single project pilot
+
+```json
+{
+  "aiPolicy": "",
+  "aiCapabilities": {
+    "server": {"reviews": "off", "web": "block"},
+    "team:team_support": {"authoring": "on"},
+    "project:proj_docs": {"reviews": "on"}
+  }
+}
+```
+
+The PostgreSQL settings repository persists `ai_policy` and JSON-encoded `ai_capabilities`. Omitting the map preserves all entries. A supplied map replaces all scopes, including removals. Concurrent administrators should refresh before editing. The last saved map wins. In `domain.SystemSettings.Enabled`, start with assistant, web, summaries and indexing enabled and reviews, answers, authoring and discussion disabled. Resolve server, team (including personal), then project using canonical IDs. Missing entries inherit, on/off set a new default and block terminates evaluation. Only access switches vary by space. The key, model, rate limit and processing policy are global.
+
+- The [assistant configuration](ai_assistant.md) determines the interactive provider. An empty key keeps the previous value. A destination change requires a fresh key and new custom destinations require HTTPS. Setting `clearOpenaiKey` removes the encrypted key and clears the URL. Environment credentials can remain active.
+- An empty policy uses configured providers. Local mode permits loopback Ollama only and blocks URL fetching. Disabled mode blocks dispatch. Summaries and embeddings retain the environment client. New per-page indexing is gated separately from workspace query embedding. Old vectors remain stored.
+- `GET /api/admin/ai/status` returns destinations and in-process request, failure and input byte counts. `POST /api/admin/ai/test` exercises the saved interactive configuration with a synthetic prompt. Counters and the per-user minute limit are per replica. Secret-pattern masking cannot detect arbitrary sensitive text.
+- `POST /api/ai/generate` accepts assistant, discussion or authoring as its feature. The handler resolves context from the authorized document. A standalone prompt uses server defaults. These switches control built-in workflows. They cannot prevent manually copying text into another prompt.
+
+## Maintenance transactions
+
+Migration `0023_maintenance.sql` adds private JSONB records in `maintenance_previews(owner_id, set_id, document_id, data, created_at)` and `maintenance_collections(id, owner_id, data)`. Previews include original text and proposals. They persist beyond the 100-row history window. Account deletion cascades to both tables and document deletion cascades to its previews. No timed purge is configured.
+
+```mermaid
+sequenceDiagram
+  participant UI as MaintenancePage
+  participant H as Maintenance handler
+  participant AI as Provider
+  participant DB as PostgreSQL
+  UI->>H: Preview one page in a set
+  H->>DB: Resolve roles, revision and optional evidence
+  opt Review
+    H->>AI: Bounded passages and instructions
+    AI-->>H: JSON findings and proposals
+  end
+  H->>DB: Store authorized preview
+  H-->>UI: Editable differences
+  UI->>H: Apply explicitly selected edits
+  H->>DB: Recheck access and preview under lifecycle gate
+  H->>DB: Lock page, validate base and collaboration state
+  H->>DB: Commit checkpoints, content and projections
+  H-->>UI: Per-page receipt or conflict
+```
+
+- `POST /api/maintenance/preview` accepts a UUID set, documentId and mode replace, review or revert. The Go passage walker numbers eligible Tiptap text leaves from one and preserves unsupported nodes. Matches are literal or RE2 with literal replacement. Review output is parsed against eligible passage IDs. New previews do not change live pages.
+- `POST /api/maintenance/apply` requires the owner, set, documentId, base and a nonempty subset of edits with matching original strings. Manual edits change only proposed text. The authenticated handler reads a bounded body before acquiring the exclusive lifecycle gate with an eight-second timeout. It checks reference access, publication presence and local rooms. PostgreSQL rejects recent presence or diverging collaborative content. The transaction invalidates matching collaboration state, so clients reload saved content on reconnect. There is no live WebSocket patch.
+- Within WithDocumentWrite a revision mismatch stops the write. Deterministic version UUIDs derived from user, set and document provide a before snapshot and an application receipt. A retry must reproduce the recorded result. Each page commits separately. Audit, watcher and vector updates run after commit. Interrupted post-commit work has no durable retry guarantee.
+- `GET /api/maintenance/history` rechecks access. Revert creates a separate inverse preview for unchanged passages and headings. Later conflicting edits require manual comparison in History. Existing publication pointers remain in place. A never-approved page may expose edits immediately. Authors must check the audience before copying material between pages.
+- `GET` and `POST /api/maintenance/collections` list and create private saved selections or filters. `DELETE /api/maintenance/collections/{id}` removes a collection. The browser resolves filters and iterates the selected pages. Stopping the queue preserves committed results.
+
+## Answers and drafts
+
+`POST /api/ai/answers` checks access and capability per source. Readers use the approved snapshot when available. The handler ranks eligible passages lexically, bounds the evidence and rechecks it before returning excerpts. It accepts up to 20 explicit pages and limits the prompt to 32 passages and 30,000 passage bytes. Valid source IDs establish provenance but cannot establish that a claim follows from the text.
+
+Editor commands in `aiDrafts.ts` use the existing suggestion bar and require explicit insertion. Tables, tasks and diagrams are constructed from validated data. Ordinary text remains editable. Discussion actions use visible thread content and leave posting to the user.

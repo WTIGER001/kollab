@@ -106,12 +106,44 @@ func (h *SystemHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var settings domain.SystemSettings
 	if r.Method == http.MethodPatch {
 		settings = *existing
+		// JSON decoding into a non-nil map merges keys and would resurrect deleted overrides.
+		settings.AICapabilities = nil
 	}
 	if err := json.NewDecoder(r.Body).Decode(&settings); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
-	if settings.OpenAIAPIKey != "" {
+	if settings.AICapabilities == nil {
+		settings.AICapabilities = existing.AICapabilities
+	}
+	if !settings.AICapabilities.Valid() {
+		http.Error(w, "Invalid AI capabilities", 400)
+		return
+	}
+	settings.OpenAIBaseURL = strings.TrimRight(strings.TrimSpace(settings.OpenAIBaseURL), "/")
+	settings.OpenAIAPIKey = strings.TrimSpace(settings.OpenAIAPIKey)
+	if settings.AIPolicy != "" && settings.AIPolicy != "local" && settings.AIPolicy != "disabled" {
+		http.Error(w, "Invalid processing policy", 400)
+		return
+	}
+	if settings.OpenAIBaseURL != strings.TrimRight(existing.OpenAIBaseURL, "/") {
+		if settings.OpenAIBaseURL != "" {
+			u, err := url.Parse(settings.OpenAIBaseURL)
+			if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+				http.Error(w, "Use an HTTPS endpoint without embedded credentials, a query or a fragment.", 400)
+				return
+			}
+		}
+		if settings.OpenAIAPIKey == "" && !settings.ClearOpenAIKey {
+			http.Error(w, "Enter a new key when changing provider destinations.", 400)
+			return
+		}
+	}
+	if settings.ClearOpenAIKey {
+		settings.OpenAIAPIKeyCiphertext = ""
+		settings.OpenAIBaseURL = ""
+		settings.ClearOpenAIKey = false
+	} else if settings.OpenAIAPIKey != "" {
 		if len(h.settingsKey) == 0 {
 			http.Error(w, "Server credential encryption is not configured", http.StatusServiceUnavailable)
 			return
@@ -170,7 +202,7 @@ func (h *SystemHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	settings.OpenAIAPIKeyConfigured = settings.OpenAIAPIKeyCiphertext != ""
+	settings.OpenAIAPIKeyConfigured = settings.OpenAIAPIKeyCiphertext != "" || os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("OPENAI_KEY") != ""
 	settings.OpenAIAPIKeyCiphertext = ""
 
 	// Update Aspose settings on the media-preview container

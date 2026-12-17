@@ -1,0 +1,172 @@
+.maintenance {
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg-color);
+  container-type: inline-size;
+}
+.maintenance * {
+  box-sizing: border-box;
+}
+.maintenance main {
+  max-width: 1180px;
+  margin: auto;
+  padding: clamp(16px, 4cqw, 48px);
+}
+.maintenance h1 {
+  font-size: clamp(22px, 3cqw, 32px);
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+}
+.maintenance h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.maintenance p {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.maintenance section,
+.maintenance article {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: var(--border-width) var(--border-style) var(--border-color);
+  background: var(--panel-color);
+  border-radius: var(--border-radius-card);
+}
+.maintenance article {
+  padding: 14px;
+  gap: 10px;
+}
+.maintenance .row,
+.maintenance nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.maintenance nav {
+  margin: 24px 0 18px;
+  border-bottom: var(--border-width) var(--border-style) var(--border-color);
+}
+.maintenance nav a {
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+.maintenance nav a[aria-current] {
+  border-color: var(--primary-color);
+  color: var(--text-primary);
+}
+.maintenance .columns,
+.maintenance .diff {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: minmax(240px, 32%) minmax(0, 1fr);
+}
+.maintenance .diff {
+  grid-template-columns: 1fr 1fr;
+}
+.maintenance .stack {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.maintenance button,
+.maintenance input:not([type="checkbox"]),
+.maintenance select,
+.maintenance textarea {
+  color: var(--text-primary);
+  background: var(--bg-color);
+  font: inherit;
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-button);
+  padding: 8px 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+.maintenance input::placeholder,
+.maintenance textarea::placeholder {
+  color: var(--text-secondary);
+}
+.maintenance textarea,
+.maintenance input:not([type="checkbox"]),
+.maintenance select {
+  display: block;
+  width: 100%;
+}
+.maintenance textarea {
+  resize: vertical;
+  min-height: 92px;
+}
+.maintenance input[type="checkbox"] {
+  accent-color: var(--primary-color);
+}
+.maintenance button {
+  font-weight: 600;
+  cursor: pointer;
+}
+.maintenance button.primary,
+.maintenance button:hover:not(:disabled) {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 14%, var(--panel-color));
+}
+.maintenance button:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+.maintenance :focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+.maintenance label,
+.maintenance .prose {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.maintenance .prose {
+  white-space: pre-wrap;
+}
+.maintenance .list {
+  max-height: 300px;
+  overflow: auto;
+}
+.maintenance .list label {
+  display: flex;
+  align-items: start;
+  gap: 6px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.maintenance .note {
+  padding: 10px;
+  border-left: 3px solid var(--accent-color);
+  background: var(--glass-bg);
+  overflow-wrap: anywhere;
+}
+.maintenance .push {
+  margin-left: auto;
+}
+@container (max-width:760px) {
+  .maintenance .columns,
+  .maintenance .diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .maintenance .list {
+    max-height: 170px;
+  }
+  .maintenance section {
+    padding: 14px;
+  }
+}

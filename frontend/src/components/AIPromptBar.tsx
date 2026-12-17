@@ -1,3 +1,4 @@
+import {drafts,draftNodes,type Draft} from "../editor/aiDrafts";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Paper,
@@ -13,6 +14,7 @@ import { generateAIContent } from "../services/api";
 
 interface AIPromptBarProps {
   editor: import("@tiptap/core").Editor;
+  draftKind?: Draft;
   open: boolean;
   onClose: () => void;
   documentId?: string | null;
@@ -20,7 +22,7 @@ interface AIPromptBarProps {
 
 type AIStatus = "idle" | "generating" | "completed";
 
-export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose, documentId }) => {
+export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose, documentId,draftKind }) => {
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const [prompt, setPrompt] = useState("");
   const [status, setStatus] = useState<AIStatus>("idle");
@@ -59,7 +61,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
     if (open) {
       updatePosition();
       setStatus("idle");
-      setPrompt("");
+      setPrompt(draftKind?drafts[draftKind]:"");
       setErrorText("");
 
       const { doc, selection: { from, to } } = editor.state;
@@ -75,7 +77,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
       request.current++;
       editor.off("selectionUpdate", updatePosition);
     };
-  }, [open, editor, updatePosition]);
+  }, [open, editor, updatePosition,draftKind]);
 
   if (!open || !position) return null;
 
@@ -86,9 +88,10 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
     setStatus("generating");
     setErrorText("");
     try {
-      const { text } = await generateAIContent(activePrompt, documentId || undefined, originalText || undefined);
+      const { text } = draftKind ? await generateAIContent(activePrompt,documentId||undefined,originalText||undefined,"authoring") : await generateAIContent(activePrompt, documentId || undefined, originalText || undefined);
       if (id !== request.current) return;
       if (!text?.trim()) throw new Error("The assistant returned an empty suggestion.");
+      if(draftKind) draftNodes(draftKind,text);
       setPreview(text);
       setStatus("completed");
     } catch (err) {
@@ -104,6 +107,11 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
       return;
     }
     const { from, to } = originalRange;
+    if(draftKind){
+      if(editor.commands.insertContentAt(originalRange,draftNodes(draftKind,preview),{errorOnInvalidContent:true})){editor.commands.focus();onClose()}
+      else setErrorText("Could not insert this block here.")
+      return
+    }
     if (editor.commands.command(({ tr }) => {
       tr.insertText(preview, from, to);
       return true;
@@ -143,7 +151,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Sparkles size={14} style={{ color: "var(--accent-purple)" }} />
             <Typography variant="caption" sx={{ fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", fontSize: "9px" }}>
-              {isRefineMode ? "Refining Selected Text" : "Ask AI Assistant"}
+              {draftKind ? "AI "+draftKind : isRefineMode ? "Refining Selected Text" : "Ask AI Assistant"}
             </Typography>
             <Box sx={{ flex: 1 }} />
             <IconButton aria-label="Close assistant" size="small" onClick={onClose} sx={{ color: "var(--text-secondary)" }}>
@@ -193,7 +201,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
           </Typography>
 
           {/* Quick Option Chips */}
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+          {!draftKind && <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
             {isRefineMode ? (
               <>
                 <Chip
@@ -231,7 +239,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
                 />
               </>
             )}
-          </Box>
+          </Box>}
           {errorText && (
             <Typography variant="caption" sx={{ color: "error.main", fontWeight: 600, mt: 0.5, display: "block" }}>
               {errorText}

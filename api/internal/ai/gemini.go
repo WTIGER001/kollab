@@ -30,7 +30,7 @@ func NewGeminiClient(apiKey string) *GeminiClient {
 		apiKey:     apiKey,
 		model:      model,
 		embedModel: embedModel,
-		client: &http.Client{
+		client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 			Timeout: 15 * time.Second,
 		},
 	}
@@ -72,11 +72,12 @@ func (c *GeminiClient) GenerateText(ctx context.Context, prompt string) (string,
 		return "", fmt.Errorf("failed to encode request: %w", err)
 	}
 
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", c.model, c.apiKey)
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", c.model)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, buf)
 	if err != nil {
 		return "", fmt.Errorf("failed to create request: %w", err)
 	}
+	req.Header.Set("x-goog-api-key", c.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.client.Do(req)
@@ -129,11 +130,12 @@ func (c *GeminiClient) GenerateTextEmbeddings(ctx context.Context, text string) 
 		return nil, fmt.Errorf("failed to encode request: %w", err)
 	}
 
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:embedContent?key=%s", c.embedModel, c.apiKey)
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:embedContent", c.embedModel)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, buf)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
+	req.Header.Set("x-goog-api-key", c.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.client.Do(req)

@@ -2220,6 +2220,93 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 
 	// Add Favorite
 	_, _ = sendReq("POST", "/api/documents/"+testDoc.ID+"/favorite", nil, token)
+	t.Run("Maintenance preview, cited answers and inverse", func(t *testing.T) {
+		call := func(method, path string, body any, want int) []byte {
+			t.Helper()
+			data, _ := json.Marshal(body)
+			resp, status := sendReq(method, "/api/"+path, data, token)
+			if status != want {
+				t.Fatalf("%s expected %d got %d %s", path, want, status, resp.Body.String())
+			}
+			return resp.Body.Bytes()
+		}
+		call("PATCH", "system/settings", map[string]any{"aiCapabilities": map[string]any{"server": map[string]string{"reviews": "on", "answers": "on"}}, "aiRateLimit": 40}, 200)
+		call("GET", "admin/ai/status", nil, 200)
+		directory := call("GET", "admin/ai/spaces", nil, 200)
+		if db != nil && !bytes.Contains(directory, []byte("proj_wiki")) {
+			t.Fatal("missing admin directory")
+		}
+
+		call("POST", "admin/ai/test", nil, 200)
+		page := map[string]string{"title": "Upgrade", "projectId": "proj_wiki", "content": `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Require Java 17"}]}]}`}
+		var target domain.Document
+		if err := json.Unmarshal(call("POST", "documents", page, 201), &target); err != nil {
+			t.Fatal(err)
+		}
+		var groups []struct{ ID string }
+		_ = json.Unmarshal(call("POST", "maintenance/collections", map[string]any{"name": "Runbooks", "ids": []string{target.ID}}, 200), &groups)
+		if len(groups) != 1 {
+			t.Fatal("collection missing")
+		}
+		call("DELETE", "maintenance/collections/"+groups[0].ID, nil, 200)
+		aiClient.generateTextVal = `{"answer":"Java 17 [1]","citations":[1]}`
+		question := map[string]any{"ids": []string{target.ID}, "question": "Which Java?"}
+		if !bytes.Contains(call("POST", "ai/answers", question, 200), []byte("Require Java 17")) {
+			t.Fatal("source missing")
+		}
+		aiClient.generateTextVal = `{"answer":"wrong","citations":[700]}`
+		call("POST", "ai/answers", question, 422)
+		aiClient.generateTextVal = `{"findings":[{"id":1,"severity":"warning","reason":"check version","replacement":"Require Java 21"}]}`
+		q := map[string]string{"mode": "review", "set": "885a0408-67ab-4092-8dc8-645799decc08", "documentId": target.ID}
+		var review, exact, inverse inmemdoc.MaintenanceWrite
+		_ = json.Unmarshal(call("POST", "maintenance/preview", q, 200), &review)
+		if len(review.Edits) != 1 {
+			t.Fatal("review edits missing")
+		}
+		q["mode"] = "replace"
+		q["find"] = "17"
+		q["replace"] = "21"
+		q["set"] = "c7ebebee-bbb9-4081-89af-d1d7759c88e9"
+		_ = json.Unmarshal(call("POST", "maintenance/preview", q, 200), &exact)
+		call("POST", "maintenance/apply", exact, 200)
+		call("POST", "maintenance/apply", exact, 200)
+		call("POST", "maintenance/apply", review, 409)
+		if !bytes.Contains(call("GET", "maintenance/history", nil, 200), []byte(`"applied":true`)) {
+			t.Fatal("missing receipt")
+		}
+		q["mode"] = "revert"
+		q["revert"] = exact.Set
+		q["set"] = "e22ada59-74b3-4e89-bad9-9e37256a195a"
+		_ = json.Unmarshal(call("POST", "maintenance/preview", q, 200), &inverse)
+		if len(inverse.Edits) != 1 || inverse.Edits[0].After != "Require Java 17" {
+			t.Fatal("invalid inverse")
+		}
+		call("POST", "maintenance/apply", inverse, 200)
+		call("PATCH", "system/settings", map[string]string{"aiPolicy": "disabled"}, 200)
+		call("POST", "ai/answers", question, 403)
+		call("PATCH", "system/settings", map[string]string{"aiPolicy": ""}, 200)
+		rules := domain.AICapabilities{"server": {"assistant": "on", "reviews": "on", "answers": "on"}, "project:proj_wiki": {"assistant": "off", "reviews": "off", "answers": "off"}}
+		call("PATCH", "system/settings", map[string]any{"aiCapabilities": rules}, 200)
+		aiClient.lastPrompt = "no dispatch"
+		call("POST", "ai/answers", question, 403)
+		call("POST", "ai/generate", map[string]string{"documentId": target.ID, "prompt": "summarize"}, 403)
+		q["mode"] = "review"
+		call("POST", "maintenance/preview", q, 422)
+		if aiClient.lastPrompt != "no dispatch" {
+			t.Fatal("disabled project sent content")
+		}
+		delete(rules, "project:proj_wiki")
+		call("PATCH", "system/settings", map[string]any{"aiCapabilities": rules}, 200)
+		call("POST", "ai/generate", map[string]string{"documentId": target.ID, "prompt": "summarize"}, 200)
+		systemH.SetSettingsEncryptionKey([]byte("synthetic"))
+		key := "sample-credential-never-return"
+		res := call("PATCH", "system/settings", map[string]string{"openaiApiKey": key}, 200)
+		if bytes.Contains(res, []byte(key)) || bytes.Contains(call("GET", "system/settings", nil, 200), []byte(key)) {
+			t.Fatal("credential echoed")
+		}
+		call("PATCH", "system/settings", map[string]string{"openaiBaseUrl": "https://example.com/v1"}, 400)
+		call("PATCH", "system/settings", map[string]bool{"clearOpenaiKey": true}, 200)
+	})
 	runScopeTransferEndpoints(t, router, token, regRes.ID)
 	t.Run("Confluence pilot", func(t *testing.T) { pilotFixture(t, router, token, db != nil) })
 }

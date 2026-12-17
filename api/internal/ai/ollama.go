@@ -34,7 +34,7 @@ func NewOllamaClient() *OllamaClient {
 		baseURL:    baseURL,
 		embedModel: embedModel,
 		textModel:  textModel,
-		client: &http.Client{
+		client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 			Timeout: 10 * time.Second,
 		},
 	}

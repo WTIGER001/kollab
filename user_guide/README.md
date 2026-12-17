@@ -18,7 +18,8 @@ Use these guides for the current application. Azure backup and general Jira inte
 ## Write and collaborate
 
 - [Text formatting and links](basic_formatting.md)
-- [AI assistant](ai_assistant.md)
+- [AI assistant and AI Capabilities](ai_assistant.md)
+- [AI reviews and multi-page updates](ai_maintenance.md)
 - [Editor blocks and macros](editor_macros.md)
 - [Templates and reusable snippets](templates.md)
 - [Attachments and previews](attachments_and_previews.md)

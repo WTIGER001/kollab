@@ -1,3 +1,4 @@
+import {drafts,type Draft} from "../editor/aiDrafts";
 import { useEditorMode } from "../hooks/useIsEditable";
 import { TextStyle } from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
@@ -413,6 +414,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   }, [selectedTeamId]);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isWatching, setIsWatching] = useState(false);
+  const [draftKind,setDraftKind]=useState<Draft>();
   const [aiPromptOpen, setAiPromptOpen] = useState(false);
   const [jsonDialogOpen, setJsonDialogOpen] = useState(false);
   const [isTitleFocused, setIsTitleFocused] = useState(false);
@@ -1277,6 +1279,11 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       },
       category: "write",
     },
+    ...(Object.keys(drafts) as Draft[]).map((kind): SlashCommandItem => ({
+      id:"ai-"+kind, label:"AI "+kind, description:drafts[kind],
+      icon:<Sparkles size={16} style={{color:"var(--primary-color)"}}/>,
+      action:()=>{setDraftKind(kind);setAiPromptOpen(true)}, category:"write",
+    })),
     {
       id: "status-badge",
       label: "Status Indicator",
@@ -2104,6 +2111,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   // Filter commands dynamically based on input query
   const filteredCommands = allCommands.filter(
     (cmd) =>
+      cmd.id.startsWith("ai-") && cmd.id.includes(searchQuery.toLowerCase()) ||
       cmd.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
       cmd.description.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -3741,7 +3749,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         setTableCreatorOpen={setTableCreatorOpen}
         insertTable={handleInsertTable}
         aiPromptOpen={aiPromptOpen}
-        setAiPromptOpen={setAiPromptOpen}
+        draftKind={draftKind}
+        setAiPromptOpen={(open)=>{if(!open)setDraftKind(undefined);setAiPromptOpen(open)}}
         documentId={activeDocId}
         onEditLink={() => {
           if (editor) {
