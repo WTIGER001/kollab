@@ -101,11 +101,6 @@ export function AICapabilities({
             with overrides
           </span>
         </div>
-        <p>
-          Choose a default, then select a space to make exceptions. Off allows
-          narrower exceptions. Blocked prevents every child space from enabling
-          the feature.
-        </p>
         {!all && (
           <div className="row">
             <p>Showing your spaces.</p>
@@ -170,6 +165,13 @@ export function AICapabilities({
             </button>
           </div>
         )}
+        <p id="ai-access-options">
+          <strong>On</strong> enables the feature. <strong>Off</strong> disables
+          it but allows exceptions. <strong>Blocked</strong> prevents exceptions.
+          {scope !== "server" && (
+            <> <strong>Inherit</strong> follows the parent setting.</>
+          )}
+        </p>
         {features.map(([id, label, description, initial]) => {
           let parent = initial ? "on" : "off";
           for (const s of scopes) {
@@ -198,8 +200,9 @@ export function AICapabilities({
               <div style={{ minWidth: 170 }}>
                 <select
                   aria-label={label}
+                  aria-describedby="ai-access-options"
                   disabled={blocked}
-                  value={selected}
+                  value={blocked ? "block" : selected}
                   onChange={(e) => change(id, e.target.value)}
                 >
                   {scope !== "server" && (
@@ -211,7 +214,13 @@ export function AICapabilities({
                   <option value="off">Off</option>
                   <option value="block">Blocked</option>
                 </select>
-                {blocked && <p>Blocked by policy</p>}
+                {blocked && (
+                  <p>
+                    {policy === "disabled" || (policy === "local" && id === "web")
+                      ? "AI processing policy"
+                      : "Parent setting"}
+                  </p>
+                )}
               </div>
             </div>
           );

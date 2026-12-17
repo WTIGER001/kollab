@@ -132,9 +132,13 @@ describe('ServerSettingsPage', () => {
       teams={[{id:"eng",name:"Engineering"}]}
       projects={[{id:"run",name:"Runbooks",teamId:"eng",abbreviation:"RB",logoUrl:"",description:""}]} />);
     const scope=screen.getByLabelText("Settings scope");
+    const choices = () => Array.from((screen.getByLabelText("Writing assistant") as HTMLSelectElement).options, o => o.text);
+    expect(choices()).toEqual(["On", "Off", "Blocked"]);
     fireEvent.change(screen.getByLabelText("Writing assistant"),{target:{value:"block"}});
     fireEvent.change(scope,{target:{value:"team:eng"}});
+    expect(choices()).toEqual(["Inherit (blocked)", "On", "Off", "Blocked"]);
     expect(screen.getByLabelText("Writing assistant")).toBeDisabled();
+    expect(screen.getByLabelText("Writing assistant")).toHaveDisplayValue("Blocked");
     fireEvent.change(screen.getByLabelText("Page and bulk reviews"),{target:{value:"on"}});
     fireEvent.change(scope,{target:{value:"project:run"}});
     expect(screen.getByLabelText("Page and bulk reviews")).toHaveDisplayValue("Inherit (on)");

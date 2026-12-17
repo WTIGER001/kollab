@@ -963,7 +963,7 @@
     },
     {
       "type": "paragraph",
-      "count": 2142,
+      "count": 2145,
       "pages": [
         "architecture",
         "assessment",
@@ -1117,7 +1117,7 @@
     },
     {
       "type": "tableCell",
-      "count": 278,
+      "count": 281,
       "pages": [
         "architecture",
         "authoring-demo",
@@ -1167,7 +1167,7 @@
     },
     {
       "type": "tableRow",
-      "count": 119,
+      "count": 120,
       "pages": [
         "architecture",
         "authoring-demo",
@@ -1220,7 +1220,7 @@
     },
     {
       "type": "text",
-      "count": 6483,
+      "count": 6492,
       "pages": [
         "architecture",
         "assessment",
@@ -1386,7 +1386,7 @@
     "user_guide/version_history.md": "3fb4bbb80f9694e96cb62bab0fcba025964eb952b82139cb6966935105c9fed9",
     "user_guide/page_access.md": "7128e81f793f31a17408b84644b9f2e1373102e08ffd67869f8c2e1fbf194a68",
     "user_guide/watching_pages.md": "d7b51d2e5840dd22a7fe702e6e2585e60f14471f91aca7a7ccf859df08500060",
-    "user_guide/server_settings.md": "fe0b45cbd9a5191417d490fb4b7d7771967bda1524fa985e17a5e89b6a44ac04",
+    "user_guide/server_settings.md": "af6975ed46c79458d84d284fa2aef6562701eec3b15ad6735c0f32c40ad5e225",
     "user_guide/local_user_management.md": "bb431ccd22f95db37e7b82f20b700e5bb8b81bfcf8300d846de714a979ad974e",
     "user_guide/oidc_sso.md": "5015577cf678b7fb35da5f5517edb5523354e2a899cee13437f9d05633c8922a",
     "user_guide/backups_and_restores.md": "c0bbe8a0174402b3b2c2c571723cd7b3c29a71afb2a0427df9c4a1868daacd50",
@@ -1408,7 +1408,7 @@
     "design/23_database_migrations.md": "6f4cddcca3cebad3bc2a312b9b1ab2615f9282dda121000f0bdf9ed2d76d9bb9",
     "design/container_releases.md": "f6cd8f0b8779fce07198749b550a4d37176a215108c41bf488cbf5e93f1ca68d",
     "design/responsive_authoring.md": "07701ce6568f41591e42c070c7c3471eb066d956c9725deab93a9dfb1fcaea51",
-    "design/28_admin_settings_navigation.md": "f27b4c2695b246e512a3d3c40339508f54303e6fe58eb479da0063574e2938c9",
+    "design/28_admin_settings_navigation.md": "a811552b3ff74514df4881c9560f4c7401d5ee3e27b95c3f7d793fb111aafd04",
     "design/production_readiness.md": "1c44496f7159c9b83b8703976a3634dd5d4260b8f63d7e8f1a3ee1f35c646a25",
     "examples/kollab-team/showcase.mjs": "a3d8972db88497b069477aafc3345f75f67607dd70cab6a77a43c285a2cbb0c0",
     "frontend/src/components/workspace/workshop.json": "81a82d49b2ac73929b1a19071bd693d2eb8ed57008ee1576d2f1957aac5ecaa3",
@@ -1466,5 +1466,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "9e3aaf753875622db18eacf395d2ddff7ebd4d359800ccdca1f1383a618c44ac"
+  "contentSha256": "1f9b1069fe5bc3e307ac9e30f9dcb4aef8eaf2ccae6fdc41bb4c7764d89a12f7"
 }
