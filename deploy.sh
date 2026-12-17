@@ -7,6 +7,9 @@ echo "🚀 Starting Kollab deployment..."
 # The release checkout is prepared by CI before this script runs. Deploy exactly
 # that revision; never rewrite package manifests or pull a moving branch here.
 cd "$(dirname "$0")"
+# Serialize manual runs with CI through backup promotion and image cleanup.
+exec 9<.
+flock -n 9 || { echo "Unable to lock the deployment directory" >&2; exit 1; }
 KOLLAB_RELEASE=$(git rev-parse HEAD)
 export KOLLAB_RELEASE
 echo "Deploying prebuilt images for revision $KOLLAB_RELEASE"
@@ -49,6 +52,7 @@ fi
 # deliberately no build fallback: missing images must fail the deployment.
 echo "🐳 Downloading verified release images..."
 $DOCKER_CMD pull
+python3 release_retention.py prepare "$DOCKER_CMD"
 
 # Persist the selected tag so subsequent operator Compose commands use the same
 # release. Do this only after all image pulls succeed, without exposing secrets.
@@ -82,5 +86,7 @@ if [ -z "$($DOCKER_CMD ps -q go-backend)" ]; then
   echo "No running API replicas were found" >&2
   exit 1
 fi
+
+python3 release_retention.py finish "$DOCKER_CMD"
 
 echo "Kollab deployment complete at revision $(git rev-parse --short HEAD)"

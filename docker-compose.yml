@@ -1,7 +1,14 @@
+x-kollab-logging: &kollab-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+
 services:
   db:
     image: pgvector/pgvector:pg16
     restart: always
+    logging: *kollab-logging
     environment:
       POSTGRES_DB: arkollab
       POSTGRES_USER: postgres
@@ -12,6 +19,7 @@ services:
   go-backend:
     image: ghcr.io/wtiger001/kollab-api:${KOLLAB_RELEASE:-local}
     restart: always
+    logging: *kollab-logging
     deploy:
       replicas: ${API_REPLICAS:-2}
     environment:
@@ -32,6 +40,7 @@ services:
   media-preview:
     image: ghcr.io/wtiger001/kollab-media-preview:${KOLLAB_RELEASE:-local}
     restart: always
+    logging: *kollab-logging
     environment:
       PORT: 8082
       LIBREOFFICE_PATH: /usr/bin/soffice
@@ -41,6 +50,7 @@ services:
   caddy:
     image: ghcr.io/wtiger001/kollab-caddy:${KOLLAB_RELEASE:-local}
     restart: always
+    logging: *kollab-logging
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

@@ -6,13 +6,24 @@ Kollab's supplied deployment uses Docker Compose, PostgreSQL, two API replicas, 
 
 The repository's **CD - Auto Deploy to DigitalOcean** workflow runs after a push to `main`. It runs the backend coverage suite, frontend lint/tests/build, and release-script checks. GitHub then builds the API, web/proxy, and document-preview Docker images for the server's `linux/amd64` architecture. Images are published to GitHub Container Registry (GHCR) with the full release commit as their tag. Deployments run in sequence.
 
-The workflow requires the configured `DROPLET_IP`, `SSH_PRIVATE_KEY`, and optional `SSH_PASSPHRASE` GitHub secrets. GitHub's built-in job token publishes and downloads the images; no additional long-lived registry credential is required for CI. The temporary registry login on the server is removed after deployment. The server needs Git, Docker Compose, OpenSSL, network access to GHCR/Docker Hub, and sufficient runtime memory and image storage. It does not compile application code.
+The workflow requires the configured `DROPLET_IP`, `SSH_PRIVATE_KEY`, and optional `SSH_PASSPHRASE` GitHub secrets. GitHub's built-in job token publishes and downloads the images; no additional long-lived registry credential is required for CI. The temporary registry login on the server is removed after deployment. The Linux server needs Git, Docker Compose, OpenSSL, Python 3.9 or later, tar, flock, network access to GHCR/Docker Hub, and sufficient runtime memory and image storage. It does not compile application code.
 
 For a manual deployment, prepare a clean checkout of a release whose images have already been published, authenticate to GHCR with read access if the packages are private, then run `./deploy.sh` from that checkout. The script selects the checkout's exact commit, downloads all images, records `KOLLAB_RELEASE` in the private `.env`, and starts containers with building disabled. It does not pull a moving Kollab branch or change the package version. Preserve and review server-specific Git changes before switching revisions; do not discard them blindly.
 
 The document converter is built from the exact revision in [`media-preview.ref`](../media-preview.ref); the droplet does not need its source checkout. A build or image-download failure leaves the previous containers running. After replacement, the script checks every API replica's `/health` endpoint, including replicas that have exited. If startup or health checks fail, inspect the failed service before declaring the release successful. Image tags allow selecting a previous published release, but reverting images does not revert database migrations or workspace data; assess schema compatibility before attempting rollback.
 
 If Docker Hub limits downloads, GitHub Actions can fetch public test and build images through Google’s Docker Hub mirror. If both sources fail, open the failed run under **Actions** and choose **Re-run failed jobs** once downloads recover. The running release stays in service during these checks.
+
+## Local storage and recovery
+
+After a successful deployment, the server keeps the current Kollab release and **one verified local deployment backup**. For a checkout at `/root/kollab`, the backup is `/root/kollab.backups/latest.tar.gz`. Allow room for both releases and a temporary backup during deployment. Download earlier images from GHCR if you need to roll back.
+
+- Before replacement, Kollab briefly coordinates workspace activity to copy PostgreSQL, uploads and server configuration. On first installation the copy runs after startup. The archive contains secrets. Keep it private and maintain an independent off-server recovery copy.
+- If deployment fails, preserve both the latest backup and any `pending.tar.gz`. Resolve the failure before deploying again. A retry uses that pending copy so the original pre-upgrade state remains available.
+- For recovery, extract the archive into a private, empty directory. Check the saved release in `.env`, retrieve its matching service definitions and use `pg_restore` to restore `database.dump` into a separate empty compatible PostgreSQL database with pgvector available. Verify uploads, settings and sign-in before switching traffic. The deployment archive is separate from the [full-server ZIP](backups_and_restores.md).
+- Docker keeps the active log and one older file of roughly 10 MiB each per container. Use `docker compose logs --tail 100` to inspect recent entries. This does not change page history or the audit log in Server Settings.
+
+See the [release design](../design/container_releases.md) for exact checks and cleanup scope.
 
 ## Build images on your computer
 

@@ -19,8 +19,10 @@ sequenceDiagram
     CI->>Registry: Build and publish all three commit-tagged images
     CI->>Host: Check out verified commit through SSH
     Host->>Registry: Authenticate and pull release images
+    Host->>Host: Stage and validate the deployment backup
     Host->>Host: Persist tag and recreate containers without builds
-    Host->>Host: Check every API replica
+    Host->>Host: Check replicas, service image identities and PostgreSQL
+    Host->>Host: Promote backup, remove obsolete local release tags
 ```
 
 ## Docker Hub availability on CI runners
@@ -40,6 +42,17 @@ This follows [GitHub's container publication workflow](https://docs.github.com/e
 `deploy.sh` derives `KOLLAB_RELEASE` from the checked-out Git HEAD and executes `docker compose pull` before changing containers. Production Compose contains image references and no build definitions. After successful pulls, the script atomically rewrites only the release-tag setting in `.env`, preserving other values and restricting the file to mode 0600. `up -d --no-build --pull never` cannot compile or fetch a different release during replacement. Existing volumes and extra Caddy sites remain configured.
 
 Build/publication/download failures leave the prior containers running. Startup failures are reported without claiming success. Health checks enumerate all API containers, including stopped containers, and verify each directly. No running APIs also fails. Operators additionally verify the public `/api/health` route and authentication. Selecting an older image does not undo database migrations; rollback requires compatibility assessment and is not automatic.
+
+## Deployment retention
+
+`deploy.sh` locks the checkout directory using Linux `flock` before selecting the commit. The CI concurrency group also serializes Git checkout. The two calls to [release_retention.py](../release_retention.py) run under the same lock. The script needs Python 3.9+, tar and the database image's PostgreSQL client tools.
+
+1. After pulling, `prepare` uses a separate psql session to take the exclusive `hashtextextended('kollab:maintenance',0)` advisory lock used by [ClusterCoordinator](../api/internal/postgres/cluster.go). It runs `pg_dump -Fc` against the existing database and archives the dump with shared uploads, .env, Caddyfile and the checked-out Compose definition. It releases the lock before validation. The .env records the prior tag. Fetch the matching Git revision when recovering old service definitions.
+2. Staging uses a private temporary directory in a mode 0700 sibling named after the checkout with a `.backups` suffix. Validation reads the gzip stream, checks required members and sends the database member through `pg_restore -f /dev/null`. This checks readability without modifying a database. A validated file is renamed to `pending.tar.gz`. First installs without a prior release or database take the snapshot after startup.
+3. After API health checks, `finish` compares the running service tags and image IDs with the selected local images, checks PostgreSQL readiness and validates the candidate again. An atomic rename replaces `latest.tar.gz`. A failed rollout leaves the existing latest file and any validated pending candidate intact. A retry rechecks and reuses the candidate to protect pre-migration data.
+4. Image removal is by explicit reference with `docker image rm --no-prune`. Only the three repositories above with full SHA tags or known historical `audit-`, `macros-` and `macro-next-` tags followed by 12 hex digits qualify. Current tags, any IDs used by running or stopped containers, manual tags, database images, volumes, caches and remote packages are excluded. Failure during deletion fails the job after promotion. No global prune or force flag is used.
+
+Production Compose uses a shared `json-file` logging policy with `max-size=10m` and `max-file=2` per container, including each replica. Docker applies it when creating containers. Application audit retention and page version history are separate.
 
 ## Local build
 

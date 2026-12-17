@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tarfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,10 +16,14 @@ class ReleaseScriptsTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name) / "checkout"
+        self.root.mkdir()
+        self.backups = self.root.with_name("checkout.backups")
+        (self.root / "uploads").mkdir()
+        (self.root / "uploads" / "sample").write_text("content")
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for name in ("build.sh", "deploy.sh", "media-preview.ref"):
+        for name in ("build.sh", "deploy.sh", "media-preview.ref", "release_retention.py", "Caddyfile", "docker-compose.yml"):
             shutil.copy2(ROOT / name, self.root / name)
         self.original_env = "JWT_SECRET=test-only\nSYNC_SIGNING_KEY=test-only\nKOLLAB_RELEASE=previous\n"
         (self.root / ".env").write_text(self.original_env)
@@ -26,20 +31,55 @@ class ReleaseScriptsTest(unittest.TestCase):
         self.env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}",
                     "RELEASE_TEST_LOG": str(self.log)}
         self.write_executable("git", f"#!/bin/sh\necho {REVISION}\n")
+        self.write_executable("flock", "#!/bin/sh\nexit 0\n")
         self.write_executable("sleep", "#!/bin/sh\nexit 0\n")
-        self.write_executable("docker", """#!/usr/bin/env python3
+        self.write_executable("docker", r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
 with open(os.environ['RELEASE_TEST_LOG'], 'a') as log:
-    log.write(json.dumps(args) + '\\n')
+    log.write(json.dumps(args) + '\n')
 if args == ['buildx', 'version'] and os.environ.get('NO_BUILDX_PLUGIN'):
     sys.exit(1)
 if args == ['compose', 'pull'] and os.environ.get('FAIL_PULL'):
     sys.exit(1)
-if args[:2] == ['compose', 'ps'] and not os.environ.get('NO_REPLICAS'):
-    print('api-one\\napi-two')
+tag = os.getenv('KOLLAB_RELEASE')
+prefix = 'ghcr.io/wtiger001/kollab-'
+if args[:2] == ['compose', 'ps']:
+    if args[-1] == 'go-backend':
+        if not os.getenv('NO_REPLICAS'):
+            print('api-one\napi-two')
+    else:
+        print(args[-1])
 if args[:2] == ['exec', 'api-two'] and os.environ.get('FAIL_SECOND_REPLICA'):
     sys.exit(1)
+if 'psql' in args:
+    for line in sys.stdin:
+        print("ok", flush=True)
+if 'pg_dump' in args:
+    print("example dump")
+if 'pg_restore' in args:
+    sys.exit(1 if os.getenv('BAD_DUMP') or not sys.stdin.read() else 0)
+if args[0] == "ps":
+    print("app\nstopped")
+if args[0] == 'inspect':
+    if args[-1] == 'stopped':
+        print('current\nprotected')
+    else:
+        name = 'api' if args[-1].startswith('api-') else args[-1]
+        if name == 'caddy' and os.getenv("BAD_CADDY"):
+            sys.exit(1)
+        print('running', prefix + name + ':' + tag, 'current')
+if args[:2] == ['image', 'inspect']:
+    print('current' if args[-1].endswith(tag) else 'old')
+if args[:2] == ['image', 'ls']:
+    print(prefix+'api', tag, 'current')
+    print(prefix+'api', 'b'*40, 'old')
+    print(prefix+'media-preview', 'audit-123456abcdef', 'old')
+    print(prefix+'caddy', 'c'*40, 'protected')
+    print(prefix+'api', 'local', 'manual')
+    print(prefix+'api-other', 'a'*40, 'unrelated')
+    print('other-app', 'b'*40, 'other')
+    print('<none> <none> dangling')
 """)
 
     def write_executable(self, name, content):
@@ -61,10 +101,49 @@ if args[:2] == ['exec', 'api-two'] and os.environ.get('FAIL_SECOND_REPLICA'):
         self.assertLess(commands.index(["compose", "pull"]),
                         commands.index(["compose", "up", "-d", "--no-build", "--pull", "never"]))
         self.assertFalse(any("build" in command for command in commands))
-        self.assertEqual({command[1] for command in commands if command[0] == "exec"},
+        self.assertEqual({command[1] for command in commands if command[0] == "exec" and "wget" in command},
                          {"api-one", "api-two"})
         self.assertEqual((self.root / ".env").read_text().count("KOLLAB_RELEASE="), 1)
         self.assertIn(f"KOLLAB_RELEASE={REVISION}", (self.root / ".env").read_text())
+
+    def test_rotates_one_backup_and_removes_only_unused_kollab_releases(self):
+        self.backups.mkdir(mode=0o700)
+        latest = self.backups / "latest.tar.gz"
+        latest.write_bytes(b"prior")
+        result = self.run_script("deploy.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list(self.backups.iterdir()), [latest])
+        self.assertEqual(latest.stat().st_mode & 0o077, 0)
+        with tarfile.open(latest) as archive:
+            self.assertIn(b"KOLLAB_RELEASE=previous", archive.extractfile(".env").read())
+            self.assertEqual(archive.extractfile("uploads/sample").read(), b"content")
+            self.assertIn("database.dump", archive.getnames())
+        commands = self.commands()
+        self.assertLess(next(i for i,c in enumerate(commands) if "pg_restore" in c),
+                        next(i for i,c in enumerate(commands) if c[:2] == ["compose","up"]))
+        self.assertEqual([c for c in commands if c[:2] == ["image","rm"]], [
+            ["image","rm","--no-prune","ghcr.io/wtiger001/kollab-api:" + "b"*40],
+            ["image","rm","--no-prune","ghcr.io/wtiger001/kollab-media-preview:audit-123456abcdef"]])
+
+    def test_invalid_snapshot_prevents_replacement(self):
+        result = self.run_script("deploy.sh", BAD_DUMP="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.root / ".env").read_text(), self.original_env)
+        self.assertFalse(any(c[:2] in (["compose", "up"], ["image","rm"]) for c in self.commands()))
+
+    def test_failed_rollout_keeps_backup_and_retry_reuses_pre_migration_dump(self):
+        self.backups.mkdir(mode=0o700)
+        latest = self.backups / "latest.tar.gz"
+        latest.write_bytes(b"prior")
+        result = self.run_script("deploy.sh", BAD_CADDY="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(latest.read_bytes(), b"prior")
+        pending = (self.backups / "pending.tar.gz").read_bytes()
+        self.assertFalse(any(c[:2] == ["image","rm"] for c in self.commands()))
+        result = self.run_script("deploy.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(latest.read_bytes(), pending)
+        self.assertEqual(sum("pg_dump" in c for c in self.commands()), 1)
 
     def test_failed_download_preserves_release_selection_and_running_containers(self):
         result = self.run_script("deploy.sh", FAIL_PULL="1")
