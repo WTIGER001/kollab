@@ -124,8 +124,8 @@
 
 | Node or macro | Instances |
 | --- | ---: |
-| bulletList | 141 |
-| calloutPanel | 68 |
+| bulletList | 139 |
+| calloutPanel | 67 |
 | cardItem | 6 |
 | cardsGrid | 2 |
 | codeBlock | 36 |
@@ -141,7 +141,7 @@
 | inlineStatus | 3 |
 | layoutColumn | 11 |
 | layoutSection | 5 |
-| listItem | 819 |
+| listItem | 810 |
 | macro:ai-content | 2 |
 | macro:assets | 1 |
 | macro:attachments-list | 2 |
@@ -176,8 +176,8 @@
 | macro:workbook | 1 |
 | mention | 2 |
 | noFormatPanel | 2 |
-| orderedList | 94 |
-| paragraph | 2145 |
+| orderedList | 93 |
+| paragraph | 2137 |
 | tabItem | 8 |
 | table | 17 |
 | tableCell | 281 |
@@ -187,4 +187,4 @@
 | tabsContainer | 3 |
 | taskItem | 32 |
 | taskList | 8 |
-| text | 6492 |
+| text | 6503 |

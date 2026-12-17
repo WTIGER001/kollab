@@ -10,7 +10,7 @@
   "nodeInventory": [
     {
       "type": "bulletList",
-      "count": 141,
+      "count": 139,
       "pages": [
         "macro-showcase",
         "ref-design-02_editor_core",
@@ -49,7 +49,7 @@
     },
     {
       "type": "calloutPanel",
-      "count": 68,
+      "count": 67,
       "pages": [
         "authoring-demo",
         "macro-calloutPanel",
@@ -464,7 +464,7 @@
     },
     {
       "type": "listItem",
-      "count": 819,
+      "count": 810,
       "pages": [
         "features-home",
         "macro-showcase",
@@ -920,7 +920,7 @@
     },
     {
       "type": "orderedList",
-      "count": 94,
+      "count": 93,
       "pages": [
         "features-home",
         "maintenance",
@@ -963,7 +963,7 @@
     },
     {
       "type": "paragraph",
-      "count": 2145,
+      "count": 2137,
       "pages": [
         "architecture",
         "assessment",
@@ -1220,7 +1220,7 @@
     },
     {
       "type": "text",
-      "count": 6492,
+      "count": 6503,
       "pages": [
         "architecture",
         "assessment",
@@ -1381,7 +1381,7 @@
     "user_guide/tags.md": "5d5d9fa2aece2d9974026b70dbe064095c0f55ae15e956e386fe5f97e06104e2",
     "user_guide/readonly_edit_modes.md": "ccd78dc2233f902f79ff46fd69e634c8d6bbce4f83069a6f1e172d33bc4b2403",
     "user_guide/comments.md": "eeca4c3dcc1001d8c9a0b757c63cf5c9ffc1cced65e2e1ed93ab7da2a3378761",
-    "user_guide/tasks.md": "cae0953dcc19499418e24df7e2dd64e9222e6262902f5eb8d9c1cd2de3bcc8ac",
+    "user_guide/tasks.md": "fb5f27a665986c1098ae015b99fa8e00ff2902ec4e39eeb58e677c4139053702",
     "user_guide/content_reviews.md": "0b52cd128b08ee671a8f3888d58b43f725e52ab7704e7625e3cd3a204240c211",
     "user_guide/version_history.md": "3fb4bbb80f9694e96cb62bab0fcba025964eb952b82139cb6966935105c9fed9",
     "user_guide/page_access.md": "7128e81f793f31a17408b84644b9f2e1373102e08ffd67869f8c2e1fbf194a68",
@@ -1397,7 +1397,7 @@
     "design/03_macros_and_plugins.md": "ea8812def2c6e12dde81522dc602e41ad8d223fd69e64ac77c2300816cab4eaf",
     "design/04_search_and_ai.md": "dbf8a34b7db652355c4746348fb44cc1c11c202b10dadb9d1eeb59ae3c610ddd",
     "design/07_import_export_media.md": "e7691b8175d4c3580525b228a0d806afd92591f0db82eafb5c52ae7b94e677e7",
-    "design/08_metadata_and_social.md": "92cb5c10022d9a91de130fe8904c4a94c218b1fd7b5d4db55861d943539a39ab",
+    "design/08_metadata_and_social.md": "32ff03fb507a1541020d01bbcfe66d5017b7623df10e83163470a8b9cf1d0e33",
     "design/12_page_routing_and_slugs.md": "c3b37319fa7b401fc758c009ef31704ac01bb133413cd9d258500e263e80852f",
     "design/24_oidc_authentication.md": "391f9699d346b1d9f0baf4f1a889d003f78d34eb8fdb3716b49d166aed6fdb8a",
     "design/25_local_identity.md": "28b41fc441bb70a8a259e3d742e40fae0c321d4095e57c2723a41b4babf068ad",
@@ -1466,5 +1466,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "1f9b1069fe5bc3e307ac9e30f9dcb4aef8eaf2ccae6fdc41bb4c7764d89a12f7"
+  "contentSha256": "4d02ccca688144ecc1b75c28c13534653e9cd7b5072cdd5028a2fc40cc0eeea4"
 }
