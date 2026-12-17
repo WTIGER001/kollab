@@ -84,7 +84,7 @@
   gap: 12px;
 }
 .maintenance button,
-.maintenance input:not([type="checkbox"]),
+.maintenance input:not([type="checkbox"], [type="radio"]),
 .maintenance select,
 .maintenance textarea {
   color: var(--text-primary);
@@ -101,7 +101,7 @@
   color: var(--text-secondary);
 }
 .maintenance textarea,
-.maintenance input:not([type="checkbox"]),
+.maintenance input:not([type="checkbox"], [type="radio"]),
 .maintenance select {
   display: block;
   width: 100%;
@@ -241,7 +241,7 @@
   border-radius: var(--border-radius-card);
   min-width: 0;
 }
-.maintenance .result-page summary {
+.maintenance .result-page > summary {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -250,7 +250,7 @@
   list-style: none;
   font-size: 16px;
 }
-.maintenance .result-page summary::-webkit-details-marker {
+.maintenance .result-page > summary::-webkit-details-marker {
   display: none;
 }
 .maintenance .review-results svg {
@@ -259,7 +259,7 @@
 .maintenance .result-page:not([open]) .disclosure {
   transform: rotate(-90deg);
 }
-.maintenance .result-page[open] summary {
+.maintenance .result-page[open] > summary {
   border-bottom: var(--border-width) var(--border-style) var(--border-color);
 }
 .maintenance .page-stats {
@@ -341,13 +341,13 @@
     gap: 16px;
   }
   .maintenance .result-body,
-  .maintenance .result-page summary {
+  .maintenance .result-page > summary {
     padding: 16px;
   }
-  .maintenance .result-page summary {
+  .maintenance .result-page > summary {
     flex-wrap: wrap;
   }
-  .maintenance .result-page summary > strong {
+  .maintenance .result-page > summary > strong {
     flex: 1;
     min-width: 0;
   }
@@ -362,4 +362,63 @@
   .maintenance .results-controls select {
     width: 100%;
   }
+}
+
+.maintenance .review-modes {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.maintenance .review-modes legend {
+  padding: 0 0 6px;
+}
+.maintenance .review-modes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  background: var(--bg-color);
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--border-radius-button);
+}
+.maintenance .review-modes label:has(:checked) {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--panel-color));
+}
+.maintenance .review-modes label:hover {
+  border-color: var(--primary-color);
+}
+.maintenance .review-modes input[type="radio"] {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 3px 0 0;
+  accent-color: var(--primary-color);
+}
+.maintenance .review-modes span span {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.maintenance .content-preview {
+  padding: 12px 16px;
+  border-radius: var(--border-radius-button);
+  background: var(--bg-color);
+}
+.maintenance .content-preview summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.maintenance .content-preview > :not(summary) {
+  margin: 10px 0 0;
+}
+.maintenance .passage-edit + .passage-edit {
+  padding-top: 16px;
+  border-top: var(--border-width) var(--border-style) var(--border-color);
 }

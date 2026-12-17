@@ -61,7 +61,7 @@ it("previews both pages and clears approval when the proposed edit changes", asy
   expect(await screen.findByText("Applied")).toBeInTheDocument();
 });
 
-async function startReview() {
+async function startReview(mode?: string) {
   render(
     <MemoryRouter initialEntries={["/maintenance/review"]}>
       <QueryClientProvider client={new QueryClient()}>
@@ -78,6 +78,10 @@ async function startReview() {
   fireEvent.change(screen.getByLabelText("Review instructions"), {
     target: { value: "Review clarity" },
   });
+  expect(
+    screen.getByRole("radio", { name: "Review and propose fixes" }),
+  ).toBeChecked();
+  if (mode) fireEvent.click(screen.getByRole("radio", { name: mode }));
   fireEvent.click(screen.getByText("Review 2 pages"));
 }
 
@@ -157,4 +161,90 @@ it("stops a review without counting a canceled page as a failure", async () => {
   expect(screen.getByText("1 unfinished")).toBeVisible();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.getByText("Explain the prerequisite.")).toBeVisible();
+});
+
+it("keeps corrections and additions independently editable at the same passage", async () => {
+  const modes: string[] = [];
+  const writes: unknown[] = [];
+  const addition = {
+    id: 1,
+    kind: "insertAfter",
+    before: "Java",
+    after: "## Example\nUse a test environment.",
+  };
+  vi.mocked(request).mockImplementation(async (path, init) => {
+    if (!init?.body) return [];
+    const data = JSON.parse(String(init.body));
+    if (path.endsWith("/apply")) {
+      writes.push(data.edits);
+      return {};
+    }
+    modes.push(data.reviewMode);
+    return data.documentId === "a"
+      ? { ...preview, edits: [...preview.edits, addition] }
+      : {
+          ...preview,
+          documentId: "b",
+          title: "Upgrade",
+          edits: [],
+          findings: [],
+        };
+  });
+  await startReview();
+  await screen.findByText("Review complete");
+  expect(modes).toEqual(["fixes", "fixes"]);
+  expect(screen.getByText("Insert after this block")).toBeVisible();
+  fireEvent.click(screen.getByText("Preview formatting"));
+  expect(screen.getByRole("heading", { name: "Example" })).toBeVisible();
+  fireEvent.click(screen.getByText("Select all edits"));
+  const correction = screen.getByLabelText("Accept passage 1");
+  const insert = screen.getByLabelText("Accept addition after passage 1");
+  fireEvent.change(screen.getByLabelText("New content"), {
+    target: { value: "A clearer example." },
+  });
+  expect(insert).not.toBeChecked();
+  expect(correction).toBeChecked();
+  expect(screen.getByLabelText("Proposed text")).toHaveValue("Install Java");
+  fireEvent.click(correction);
+  fireEvent.click(insert);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Apply selected (1 page)" }),
+  );
+  await screen.findByText("Applied");
+  expect(writes).toEqual([
+    [{ ...addition, after: "A clearer example.", accept: true }],
+  ]);
+});
+
+it.each([
+  ["Review only", "reviewOnly"],
+  ["Comprehensive rewrite", "rewrite"],
+])("sends %s for all targets", async (label, value) => {
+  const modes: string[] = [];
+  vi.mocked(request).mockImplementation(async (_, init) => {
+    if (!init?.body) return [];
+    const data = JSON.parse(String(init.body));
+    modes.push(data.reviewMode);
+    return {
+      ...preview,
+      documentId: data.documentId,
+      reviewMode: value,
+      edits:
+        value === "reviewOnly"
+          ? []
+          : [{ ...preview.edits[0], kind: "rewriteSection" }],
+    };
+  });
+  await startReview(label);
+  await screen.findByText("Review complete");
+  expect(modes).toEqual([value, value]);
+  if (value === "reviewOnly") {
+    expect(screen.queryByText("Select all edits")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Apply selected/ })).toBeNull();
+    expect(screen.getAllByText("Explain the prerequisite.")[0]).toBeVisible();
+  } else {
+    expect(screen.getAllByLabelText("Rewritten section")[0]).toBeVisible();
+  }
+  fireEvent.click(screen.getByText("Back to setup"));
+  expect(screen.getByRole("radio", { name: label })).toBeChecked();
 });

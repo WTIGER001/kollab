@@ -14,14 +14,21 @@ import (
 )
 
 type Passage struct {
-	ID      int    `json:"id"`
-	Text    string `json:"text"`
-	Heading string `json:"heading,omitempty"`
+	ID        int    `json:"id"`
+	Text      string `json:"text"`
+	Heading   string `json:"heading,omitempty"`
+	CanInsert bool   `json:"canInsert,omitempty"`
+	Section   bool   `json:"section,omitempty"`
+	block     int
+	end       int
 }
 type Edit struct {
 	ID     int    `json:"id"`
 	Before string `json:"before"`
 	After  string `json:"after"`
+	Kind   string `json:"kind,omitempty"`
+	// Populated only after resolving a user-bound pair of checkpoints.
+	restore string
 }
 type tree map[string]any
 
@@ -36,6 +43,7 @@ func visit(content string, fn func(Passage, tree) error) (tree, error) {
 	}
 	n := 0
 	heading := ""
+	block := 0
 	var walk func(tree, int, bool) error
 	walk = func(node tree, depth int, inHeading bool) error {
 		if depth > 100 {
@@ -63,12 +71,15 @@ func visit(content string, fn func(Passage, tree) error) (tree, error) {
 				heading = t
 			}
 			n++
-			return fn(Passage{n, t, heading}, node)
+			return fn(Passage{ID: n, Text: t, Heading: heading, block: block, end: block}, node)
 		default:
 			return nil
 		}
 		children, _ := node["content"].([]any)
-		for _, c := range children {
+		for i, c := range children {
+			if depth == 0 {
+				block = i
+			}
 			obj, _ := c.(map[string]any)
 			if err := walk(obj, depth+1, inHeading); err != nil {
 				return err
@@ -119,7 +130,7 @@ func Exact(pages []Passage, find, replace string, word, pattern, fold bool) ([]E
 		}
 		next := re.ReplaceAllLiteralString(p.Text, replace)
 		if strings.TrimSpace(next) != "" && next != p.Text {
-			edits = append(edits, Edit{p.ID, p.Text, next})
+			edits = append(edits, Edit{ID: p.ID, Before: p.Text, After: next})
 		}
 	}
 	return edits, nil
@@ -128,34 +139,6 @@ func Exact(pages []Passage, find, replace string, word, pattern, fold bool) ([]E
 func Revision(doc *domain.Document) string {
 	raw, _ := json.Marshal([]any{doc.ID, doc.TeamID, doc.ProjectID, doc.ParentID, doc.Title, doc.Slug, doc.Content, doc.UpdatedAt.UTC()})
 	return fmt.Sprintf("%x", sha256.Sum256(raw))
-}
-
-func Patch(content string, edits []Edit) (string, error) {
-	if len(edits) == 0 || len(edits) > 1000 {
-		return "", errors.New("select 1–1000 changes")
-	}
-	pending := map[int]Edit{}
-	for _, e := range edits {
-		if _, dup := pending[e.ID]; dup || e.After == e.Before || strings.TrimSpace(e.After) == "" || len(e.After) > 128000 || strings.Contains(e.After, "://") || strings.ContainsRune(e.After, 0) {
-			return "", errors.New("invalid or duplicate change")
-		}
-		pending[e.ID] = e
-	}
-	root, err := visit(content, func(p Passage, node tree) error {
-		if e, ok := pending[p.ID]; ok && p.Text == e.Before {
-			node["text"] = e.After
-			delete(pending, p.ID)
-		}
-		return nil
-	})
-	if err != nil || len(pending) != 0 {
-		return "", errors.New("passage changed")
-	}
-	out, err := json.Marshal(root)
-	if err != nil || len(out) > 16<<20 {
-		return "", errors.New("result exceeds page limit")
-	}
-	return string(out), nil
 }
 
 var ErrChanged = errors.New("page changed or open in another session")

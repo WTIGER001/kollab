@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
@@ -2289,6 +2290,60 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 			t.Fatal("invalid inverse")
 		}
 		call("POST", "maintenance/apply", inverse, 200)
+		t.Run("Review modes, insertions, retry and rollback", func(t *testing.T) {
+			req := map[string]string{"mode": "review", "documentId": target.ID}
+			next := func(mode string, status int) inmemdoc.MaintenanceWrite {
+				req["set"] = uuid.NewString()
+				req["reviewMode"] = mode
+				var item inmemdoc.MaintenanceWrite
+				res := call("POST", "maintenance/preview", req, status)
+				if status == 200 && json.Unmarshal(res, &item) != nil {
+					t.Fatal("bad preview")
+				}
+				return item
+			}
+			aiClient.lastPrompt = ""
+			next("arbitrary", 422)
+			if aiClient.lastPrompt != "" {
+				t.Fatal("invalid mode dispatched")
+			}
+			aiClient.generateTextVal = `{"findings":[{"id":1,"severity":"suggestion","reason":"Explain","replacement":"Java 17 required","insertAfter":"## Example\nUse a test workspace."}]}`
+			readOnly := next("reviewOnly", 200)
+			if len(readOnly.Edits) != 0 || !strings.Contains(aiClient.lastPrompt, "Review only.") {
+				t.Fatal("read only produced edits")
+			}
+			fixes := next("", 200)
+			if len(fixes.Edits) != 2 || fixes.Edits[1].Kind != "insertAfter" || !strings.Contains(aiClient.lastPrompt, "Review and propose fixes.") {
+				t.Fatal("missing default proposals", fixes)
+			}
+			readOnly.Edits = fixes.Edits
+			call("POST", "maintenance/apply", readOnly, 422)
+			rewrite := next("rewrite", 200)
+			if len(rewrite.Edits) != 2 || rewrite.Edits[0].Kind != "rewriteSection" || !strings.Contains(aiClient.lastPrompt, "Comprehensive rewrite.") {
+				t.Fatal("missing comprehensive rewrite")
+			}
+			aiClient.generateTextVal = `{"findings":[{"id":1,"severity":"question","reason":"Which version?","insertAfter":"invented"}]}`
+			if len(next("fixes", 200).Edits) != 0 {
+				t.Fatal("question was applied")
+			}
+			forged := fixes
+			forged.Edits = []inmemdoc.Edit{rewrite.Edits[0]}
+			call("POST", "maintenance/apply", forged, 422)
+			fixes.Edits[1].After = "## Example\nTry the sandbox."
+			call("POST", "maintenance/apply", fixes, 200)
+			call("POST", "maintenance/apply", fixes, 200)
+			req["mode"] = "revert"
+			req["revert"] = fixes.Set
+			undo := next("", 200)
+			if len(undo.Edits) != 1 || undo.Edits[0].Kind != "restoreStructure" || !strings.Contains(undo.Edits[0].Before, "Try the sandbox.") || undo.Edits[0].After != "Require Java 17" {
+				t.Fatal("bad structural inverse", undo)
+			}
+			undo.Edits[0].After = "tampered"
+			call("POST", "maintenance/apply", undo, 422)
+			undo.Edits[0].After = "Require Java 17"
+			call("POST", "maintenance/apply", undo, 200)
+			call("POST", "maintenance/apply", undo, 200)
+		})
 		call("PATCH", "system/settings", map[string]string{"aiPolicy": "disabled"}, 200)
 		call("POST", "ai/answers", question, 403)
 		call("PATCH", "system/settings", map[string]string{"aiPolicy": ""}, 200)

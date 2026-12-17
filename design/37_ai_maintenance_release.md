@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 0 | Encrypted OpenAI key, endpoint and model, scoped switches, synthetic test, route inspection, loopback policy, best-effort redaction and counters | Versioned profiles, managed destination allowlist, durable usage, budgets and dispatch auditing |
 | 1 | Revision-bound previews, exact and regex text replacement, selective application, before and after checkpoints, retry and inverse edits | Assigned reviewers, persistent decisions, durable queue and outbox, three-way merge UI |
-| 2 | Review profiles, approved or checkpoint baseline, severity, comment draft and suggested edits, optional approved source, ten-target UI limit | Configurable pilot size, task conversion, cost forecast, persisted follow-ups and live evaluation |
+| 2 | Review-only, targeted fixes with additions and grouped paragraph rewrites, review profiles, approved or checkpoint baseline, severity, comment draft and suggested edits, optional approved source, ten-target UI limit | Configurable pilot size, task conversion, cost forecast, persisted follow-ups and live evaluation |
 | 4 | Ask about selected pages, a project or keyword matches with validated citation IDs and excerpts | Semantic passage index, multi-turn retrieval, formal evidence quality evaluation |
 | 5 | Private saved selections and repeatable filters, reviewer instructions, approved reference, browser-run batches | Dependency graph, shared standards, metadata, hierarchy and template migration, resumable large runs |
 | 6 | Editor draft commands including native tasks, tables and constrained Mermaid, comment summaries and draft replies | Refreshable sourced blocks, attachment processing, inline completion, decision register and team digests |
@@ -69,6 +69,44 @@ sequenceDiagram
 - Within WithDocumentWrite a revision mismatch stops the write. Deterministic version UUIDs derived from user, set and document provide a before snapshot and an application receipt. A retry must reproduce the recorded result. Each page commits separately. Audit, watcher and vector updates run after commit. Interrupted post-commit work has no durable retry guarantee.
 - `GET /api/maintenance/history` rechecks access. Revert creates a separate inverse preview for unchanged passages and headings. Later conflicting edits require manual comparison in History. Existing publication pointers remain in place. A never-approved page may expose edits immediately. Authors must check the audience before copying material between pages.
 - `GET` and `POST /api/maintenance/collections` list and create private saved selections or filters. `DELETE /api/maintenance/collections/{id}` removes a collection. The browser resolves filters and iterates the selected pages. Stopping the queue preserves committed results.
+
+## Review modes and new content
+
+MaintenancePage sends `mode: "review"` and an independent `reviewMode` to `POST /api/maintenance/preview`. Review mode is also stored in each new collection and preview JSONB record. No schema migration is required. Missing or empty modes resolve to `fixes` for new requests. An unknown value fails before model dispatch. Previously stored previews are read as originally generated.
+
+| Mode | Server behavior |
+| --- | --- |
+| `reviewOnly` | Request findings and discard any generated edits. The apply handler also rejects attempts to edit this preview. |
+| `fixes` | Request a complete replacement per affected text leaf and an optional `insertAfter` draft after an eligible top-level paragraph or heading. |
+| `rewrite` | Offer the same additions and allow larger `rewriteSection` replacements. Group up to 12 consecutive plain paragraphs, combining up to 6,000 bytes. Existing headings and rich content form boundaries. |
+
+Example review request
+
+```json
+{
+  "mode": "review",
+  "reviewMode": "fixes",
+  "set": "1793e469-f1c6-486f-b194-906621878b93",
+  "documentId": "doc_training",
+  "profile": "General documentation",
+  "instruction": "Clarify the introduction and add a worked example."
+}
+```
+
+Two independently selectable edits for the same finding
+
+```json
+[
+  {"id": 1, "before": "Highlight a tip.", "after": "Use a callout to highlight a tip."},
+  {"id": 1, "kind": "insertAfter", "before": "Highlight a tip.", "after": "## Example\nTry a tip that explains a keyboard shortcut."}
+]
+```
+
+The Go walker in `internal/document/review_blocks.go` calculates block positions from the original Tiptap document. Review units keep their original passage IDs, which may have gaps. Section boundaries and eligibility come from the server. The prompt accepts one finding per eligible ID with independent replacement and insertion strings. Questions, masked passages and review-only results produce no edits. The service validates the combined patch before saving a preview.
+
+ReviewResults renders all edits per finding. The browser tracks each checkbox separately. The server validates the tuple of passage ID, kind and original text against the owned preview and rejects duplicate operations. An absent kind retains legacy replacement semantics. The patch builds new paragraphs and level 2 or 3 headings from nonempty lines, capped at 64 blocks per draft. Model output cannot supply Tiptap node types, raw attributes or executable markup. Reconstruction uses original positions before adding new blocks to avoid shifting later anchors.
+
+For an unchanged tree shape, the existing per-passage inverse remains available. If checkpoint shapes differ, `restoreStructure` is a single read-only inverse for that page. Planning compares the live tree against the applied checkpoint. The server reloads the owner-bound checkpoint pair during application and rebuilds the original content from the saved version. Only the text comparison travels to the client. The normal revision check, collaboration fence and retry receipt still apply. Later changes require manual conflict resolution.
 
 ## Review progress and results
 

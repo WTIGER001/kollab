@@ -19,6 +19,7 @@ import (
 )
 
 type collection struct {
+	ReviewMode   string   `json:"reviewMode,omitempty"`
 	ID           string   `json:"id"`
 	Name         string   `json:"name"`
 	IDs          []string `json:"ids"`
@@ -94,6 +95,12 @@ func (m *maintenance) collections(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Name a collection and select pages or a saved search.", 400)
 			return
 		}
+		mode, err := normalizeReviewMode(c.ReviewMode)
+		if err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		c.ReviewMode = mode
 		c.ID = uuid.NewString()
 	}
 	id := chi.URLParam(r, "id")
@@ -285,14 +292,40 @@ func (m *maintenance) apply(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Preview changed.", 409)
 		return
 	}
-	allowed := map[int]string{}
-	for _, e := range p.Edits {
-		allowed[e.ID] = e.Before
+	type editKey struct {
+		id   int
+		kind string
 	}
-	for _, e := range req.Edits {
-		if allowed[e.ID] != e.Before || e.Before == "" {
+	allowed := map[editKey]doc.Edit{}
+	for _, e := range p.Edits {
+		allowed[editKey{e.ID, e.Kind}] = e
+	}
+	for i, e := range req.Edits {
+		key := editKey{e.ID, e.Kind}
+		original, ok := allowed[key]
+		if !ok || original.Before != e.Before || e.Before == "" || p.ReviewMode == reviewOnly {
 			http.Error(w, "Edit outside preview.", 422)
 			return
+		}
+		delete(allowed, key)
+		if e.Kind == doc.RestoreStructure {
+			if p.Revert == "" || len(req.Edits) != 1 || e.After != original.After {
+				http.Error(w, "Invalid rollback.", 422)
+				return
+			}
+			source := doc.MaintenanceWrite{Set: p.Revert, DocumentID: p.DocumentID}
+			before, err1 := m.docService.GetDocumentVersion(ctx, source.BeforeID(user))
+			after, err2 := m.docService.GetDocumentVersion(ctx, source.Receipt(user))
+			if err1 != nil || err2 != nil || before == nil || after == nil || before.DocumentID != p.DocumentID || after.DocumentID != p.DocumentID {
+				http.Error(w, "Missing rollback checkpoints.", 409)
+				return
+			}
+			inverse, err := doc.StructuralInverse(before.Content, after.Content, after.Content)
+			if err != nil || inverse.Before != original.Before || inverse.After != original.After {
+				http.Error(w, "Rollback checkpoints changed.", 409)
+				return
+			}
+			req.Edits[i] = inverse
 		}
 	}
 	if m.hub != nil {

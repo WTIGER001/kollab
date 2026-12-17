@@ -9,9 +9,17 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { createComment, type Document } from "../services/api";
+import { reviewModeName, type ReviewMode } from "./reviewModes";
 export type Page = Pick<Document, "id" | "title">;
-type Edit = { id: number; before: string; after: string; accept?: boolean };
+type Edit = {
+  kind?: "insertAfter" | "rewriteSection" | "restoreStructure" | "";
+  id: number;
+  before: string;
+  after: string;
+  accept?: boolean;
+};
 export interface Item {
+  reviewMode?: ReviewMode;
   documentId: string;
   title: string;
   set: string;
@@ -78,6 +86,7 @@ function FindingActions({ item, reason }: { item: Item; reason: string }) {
   );
 }
 export interface Batch {
+  reviewMode?: ReviewMode;
   phase: "running" | "finished" | "history";
   set: string;
   targets: Page[];
@@ -136,6 +145,12 @@ export function ReviewResults({
   const all = items.flatMap((p) => p.findings);
   const remaining = items.filter((p) => !p.applied);
   const editCount = remaining.reduce((sum, p) => sum + p.edits.length, 0);
+  const additions = remaining.reduce(
+    (count, p) =>
+      count + p.edits.filter((e) => e.kind === "insertAfter").length,
+    0,
+  );
+  const readOnly = batch.reviewMode === "reviewOnly";
   const applied = items.length - remaining.length;
   const selected = pending.reduce(
     (sum, p) => sum + p.edits.filter((e) => e.accept).length,
@@ -193,28 +208,92 @@ export function ReviewResults({
             : {
                 ...row,
                 edits: row.edits.map((x) =>
-                  x.id === e.id ? { ...x, ...change } : x,
+                  x === e ? { ...x, ...change } : x,
                 ),
               },
         ),
       );
     }
+    const insert = e.kind === "insertAfter";
+    const rewrite = e.kind === "rewriteSection";
+    const restore = e.kind === "restoreStructure";
+    const action = insert
+      ? "Accept addition after passage"
+      : rewrite
+        ? "Accept rewrite of section"
+        : restore
+          ? "Restore this page"
+          : "Accept passage";
     return (
-      <div className="passage-edit" key={e.id}>
+      <div className="passage-edit" key={e.id + "-" + (e.kind || "replace")}>
+        {restore && (
+          <p className="note">
+            Restore the complete page to its checkpoint before this Change Set.
+            The comparison shows supported text only. This also reverses other
+            edits applied to this page in the same set.
+          </p>
+        )}
         <div className="diff">
           <div>
-            <strong>Original</strong>
+            <strong>
+              {insert
+                ? "Insert after this block"
+                : rewrite
+                  ? "Original section"
+                  : restore
+                    ? "Current text"
+                    : "Original"}
+            </strong>
             <p className="prose">{e.before}</p>
           </div>
           <label>
-            <strong>Proposed text</strong>
+            <strong>
+              {insert
+                ? "New content"
+                : rewrite
+                  ? "Rewritten section"
+                  : restore
+                    ? "Restored text"
+                    : "Proposed text"}
+            </strong>
             <textarea
+              readOnly={restore}
               disabled={!!busy}
               value={e.after}
               onChange={(ev) => edit({ after: ev.target.value, accept: false })}
             />
           </label>
         </div>
+        {(insert || rewrite) && (
+          <details className="content-preview">
+            <summary
+              aria-label={
+                insert
+                  ? "Preview formatting for new content"
+                  : "Preview formatting for rewritten section"
+              }
+            >
+              Preview formatting
+            </summary>
+            <p>
+              Each line creates a paragraph. Start a heading with ## or ###
+              followed by a space.
+            </p>
+            {e.after.split("\n").map((line, i) => {
+              const text = line.trim();
+              if (!text) return null;
+              if (text.startsWith("## "))
+                return <h3 key={i}>{text.slice(3)}</h3>;
+              if (text.startsWith("### "))
+                return <h4 key={i}>{text.slice(4)}</h4>;
+              return (
+                <div className="prose" key={i}>
+                  {text}
+                </div>
+              );
+            })}
+          </details>
+        )}
         <label className="row">
           <input
             type="checkbox"
@@ -222,7 +301,8 @@ export function ReviewResults({
             checked={!!e.accept}
             onChange={(ev) => edit({ accept: ev.target.checked })}
           />
-          Accept passage {e.id}
+          {action}
+          {!restore && " " + e.id}
         </label>
       </div>
     );
@@ -234,6 +314,11 @@ export function ReviewResults({
           <h2 tabIndex={-1} ref={top}>
             {title}
           </h2>
+          {batch.reviewMode && (
+            <span className="finding-level">
+              {reviewModeName(batch.reviewMode)}
+            </span>
+          )}
           <span className="push" />
           {busy ? (
             <button onClick={stop}>
@@ -281,7 +366,10 @@ export function ReviewResults({
             )
           )}
           {review && <span>· {count(all.length, "finding")}</span>}
-          <span>· {count(editCount, "suggested edit")}</span>
+          {!readOnly && <span>· {count(editCount, "suggested edit")}</span>}
+          {additions > 0 && (
+            <span>including {count(additions, "addition")}</span>
+          )}
           {applied > 0 && <span>· {count(applied, "page")} updated</span>}
         </div>
         {batch.objective &&
@@ -425,7 +513,7 @@ export function ReviewResults({
                 {p.applied ? (
                   <span>Applied</span>
                 ) : (
-                  <span>{count(edits.length, "edit")}</span>
+                  !readOnly && <span>{count(edits.length, "edit")}</span>
                 )}
                 {accepted > 0 && <strong>{accepted} selected</strong>}
                 {p.error && <strong>Check changes</strong>}
@@ -441,10 +529,14 @@ export function ReviewResults({
                 </div>
               )}
               {!p.applied && !p.edits.length && !p.findings.length && (
-                <p>No changes proposed in supported passages.</p>
+                <p>
+                  {readOnly
+                    ? "No issues found in supported passages."
+                    : "No changes proposed in supported passages."}
+                </p>
               )}
               {p.findings.map((f) => {
-                const e = edits.find((x) => x.id === f.id);
+                const proposals = edits.filter((x) => x.id === f.id);
                 return (
                   <div
                     className="finding"
@@ -458,8 +550,8 @@ export function ReviewResults({
                       <span>Passage {f.id}</span>
                     </div>
                     <div className="prose reason">{f.reason}</div>
-                    {e
-                      ? editField(p, e)
+                    {proposals.length
+                      ? proposals.map((e) => editField(p, e))
                       : f.passage && (
                           <blockquote className="prose">{f.passage}</blockquote>
                         )}

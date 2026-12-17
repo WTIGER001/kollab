@@ -19,9 +19,16 @@ import {
   type Item,
   type Batch,
 } from "./ReviewResults";
+import {
+  defaultReviewMode,
+  reviewModes,
+  reviewModeName,
+  type ReviewMode,
+} from "./reviewModes";
 import "./maintenance.css";
 
 interface Group {
+  reviewMode?: ReviewMode;
   name: string;
   id: string;
   ids: string[];
@@ -141,6 +148,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
   );
   const [name, setName] = useState("");
   const [dynamic, setDynamic] = useState(false);
+  const [reviewMode, setReviewMode] = useState<ReviewMode>(defaultReviewMode);
   const [profile, setProfile] = useState(profiles[0]);
   const [instruction, setInstruction] = useState("");
   const [reference, setReference] = useState("");
@@ -236,6 +244,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
       setTag(c.tag || "");
       setBefore(c.before || "");
       setProfile(c.profile || profiles[0]);
+      setReviewMode(c.reviewMode || defaultReviewMode);
       setInstruction(c.instructions || "");
     });
   }
@@ -249,6 +258,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
         targets,
         failed: {},
         review: !revert && view === "review",
+        reviewMode: !revert && view === "review" ? reviewMode : undefined,
         objective: revert
           ? "Revert changes"
           : view === "review"
@@ -264,6 +274,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
               set,
               documentId: page.id,
               mode: revert ? "revert" : view,
+              reviewMode: !revert && view === "review" ? reviewMode : undefined,
               revert,
               find,
               replace,
@@ -435,6 +446,9 @@ export default function MaintenancePage({ onNavigate }: Props) {
                 return (
                   <article key={set}>
                     <strong>{list[0].objective || "Page review"}</strong>
+                    {list[0].reviewMode && (
+                      <span>{reviewModeName(list[0].reviewMode)}</span>
+                    )}
                     <p>
                       {new Date(list[0].created).toLocaleString()} ·{" "}
                       {set.slice(0, 8)} · {applied.length} of {list.length}{" "}
@@ -454,7 +468,10 @@ export default function MaintenancePage({ onNavigate }: Props) {
                               title: p.title,
                             })),
                             failed: {},
-                            review: list.some((p) => p.findings.length > 0),
+                            review: list.some(
+                              (p) => !!p.reviewMode || p.findings.length > 0,
+                            ),
+                            reviewMode: list[0].reviewMode,
                             objective: list[0].objective,
                           });
                         }}
@@ -641,8 +658,8 @@ export default function MaintenancePage({ onNavigate }: Props) {
                     Re-run this search or project filter
                   </label>
                   <p>
-                    The review profile and instructions are saved with your
-                    collection.
+                    The review mode, profile and instructions are saved with
+                    your collection.
                   </p>
                   <button
                     disabled={
@@ -660,6 +677,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
                           query: dynamic ? query : "",
                           project,
                           profile,
+                          reviewMode,
                           instructions: instruction,
                         });
                         setName("");
@@ -767,6 +785,26 @@ export default function MaintenancePage({ onNavigate }: Props) {
                     {review ? (
                       <>
                         <h2>Review with AI</h2>
+                        <fieldset className="review-modes">
+                          <legend>Review mode</legend>
+                          {reviewModes.map((m) => (
+                            <label key={m.id}>
+                              <input
+                                type="radio"
+                                name="reviewMode"
+                                value={m.id}
+                                checked={reviewMode === m.id}
+                                onChange={() => setReviewMode(m.id)}
+                                aria-label={m.label}
+                                aria-describedby={"mode-" + m.id}
+                              />
+                              <span>
+                                <strong>{m.label}</strong>
+                                <span id={"mode-" + m.id}>{m.help}</span>
+                              </span>
+                            </label>
+                          ))}
+                        </fieldset>
                         <label>
                           Reviewer
                           <select
@@ -822,6 +860,9 @@ export default function MaintenancePage({ onNavigate }: Props) {
                           />
                         </label>
                         <p>
+                          {reviewMode === "reviewOnly"
+                            ? "No edits will be proposed. "
+                            : "You choose which changes to apply. "}
                           Up to 10 targets per run. Each target sends one
                           request to the configured provider. Check that any
                           reference text is suitable for all target readers.

@@ -299,23 +299,44 @@ func (h *AIHandler) Answers(w http.ResponseWriter, r *http.Request) {
 	privateJSON(w, map[string]any{"answer": response.Answer, "sources": refs, "passages": len(bounded), "pages": len(checked), "limited": len(bounded) < len(evidence)})
 }
 
+const (
+	reviewOnly    = "reviewOnly"
+	proposeFixes  = "fixes"
+	comprehensive = "rewrite"
+)
+
+func normalizeReviewMode(mode string) (string, error) {
+	switch mode {
+	case "":
+		return proposeFixes, nil
+	case reviewOnly, proposeFixes, comprehensive:
+		return mode, nil
+	default:
+		return "", errors.New("Unknown review mode.")
+	}
+}
+
 type finding struct {
 	ID          int    `json:"id"`
 	Severity    string `json:"severity"`
 	Passage     string `json:"passage"`
 	Reason      string `json:"reason"`
 	Replacement string `json:"replacement,omitempty"`
+	InsertAfter string `json:"insertAfter,omitempty"`
 }
 type preview struct {
 	doc.MaintenanceWrite
-	Title     string    `json:"title"`
-	Objective string    `json:"objective"`
-	Findings  []finding `json:"findings"`
-	Published bool      `json:"published"`
-	Applied   bool      `json:"applied"`
-	Created   time.Time `json:"created"`
+	ReviewMode string    `json:"reviewMode,omitempty"`
+	Revert     string    `json:"revert,omitempty"`
+	Title      string    `json:"title"`
+	Objective  string    `json:"objective"`
+	Findings   []finding `json:"findings"`
+	Published  bool      `json:"published"`
+	Applied    bool      `json:"applied"`
+	Created    time.Time `json:"created"`
 }
 type proposal struct {
+	ReviewMode                                                                              string `json:"reviewMode"`
 	Set, DocumentID, Find, Replace, Mode, Profile, Instruction, Reference, Baseline, Revert string
 	Word, Regex, Fold                                                                       bool
 }
@@ -355,7 +376,17 @@ func (h *AIHandler) review(ctx context.Context, user string, q proposal, d *doma
 		item.ReferenceBase = doc.Revision(a)
 		reference = doc.ExtractTextFromJSON(a.Content)
 	}
-	prompt := fmt.Sprintf(`Review as %q. Goal: %q. Check accuracy, completeness, contradictions, readability and risk. Preserve historical references. If a baseline exists, focus only on changes since it. When evidence is missing, ask a question instead of guessing. Return {"findings":[{"id":1,"severity":"warning","reason":"explanation","replacement":"full replacement text for this one passage or empty if uncertain"}]}. Use at most one finding per supplied passage id, maximum 30. Severity critical, major, warning, suggestion or question. Return an empty findings list if no issues. Approved reference: %q. Baseline: %q. Page passages: %s`, q.Profile, q.Instruction, reference, doc.ExtractTextFromJSON(prior), data)
+	task := `Review only. Give findings and questions without drafting edits or additions. Return {"findings":[{"id":1,"severity":"warning","reason":"explanation"}]}.`
+	if item.ReviewMode != reviewOnly {
+		task = `Review and propose fixes. Supply publishable text for each actionable finding. Preserve the author's intent, language and voice. Correct unclear wording in replacement. Fill substantive gaps with insertAfter: write the actual example, steps, explanation or missing section instead of telling the author to add one. Illustrative examples must be clearly hypothetical and grounded in the supplied material. Do not invent product features, policies, commands or factual details. A missing fact that cannot be inferred safely is a question, with no draft.
+Return {"findings":[{"id":1,"severity":"suggestion","reason":"why this helps","replacement":"complete corrected passage","insertAfter":"additional paragraphs"}]}. Omit either text field when unused. Both may be supplied for the same id. Only add insertAfter on a passage with canInsert=true. It creates new blocks AFTER that paragraph or heading. Write one paragraph per line, optionally prefix new headings with ## or ###. Use plain text without HTML, URLs, inline Markdown or editor JSON. Unless section=true, replacement must be a single text fragment that preserves surrounding formatting. Do not reproduce unchanged text in insertAfter.`
+		if item.ReviewMode == comprehensive {
+			task += ` Comprehensive rewrite. Go beyond local corrections. Plan a coherent page for its intended reader, improve the opening, terminology, order and transitions, and eliminate repetition. Rework every section that benefits. For section=true you may reorganize and consolidate the entire supplied group of paragraphs within that id. Return the complete revised section in replacement using one paragraph per line and optional ## or ### subheadings. Preserve all distinct facts, caveats and essential steps. Never move content across IDs. Keep each proposal independently useful.`
+		} else {
+			task += ` Make targeted, minimal changes to existing text. Keep existing paragraphs in place.`
+		}
+	}
+	prompt := fmt.Sprintf(`%s Review as %q. Goal: %q. Check accuracy, completeness, contradictions, readability and risk. Preserve historical references. If a baseline exists, focus only on changes since it. Use the provided IDs exactly, at most one finding per ID, maximum 30. Severity critical, major, warning, suggestion or question. Return an empty findings list if no issues. Page title: %q. Approved reference: %q. Baseline: %q. Page passages: %s`, task, q.Profile, q.Instruction, d.Title, reference, doc.ExtractTextFromJSON(prior), data)
 	var response struct {
 		Findings []finding `json:"findings"`
 	}
@@ -365,24 +396,48 @@ func (h *AIHandler) review(ctx context.Context, user string, q proposal, d *doma
 	if response.Findings == nil || len(response.Findings) > 30 {
 		return errors.New("Review incomplete. Retry.")
 	}
-	ids := map[int]bool{}
+	available := make(map[int]doc.Passage, len(pages))
+	for _, p := range pages {
+		available[p.ID] = p
+	}
 	for _, f := range response.Findings {
-		if f.ID < 1 || f.ID > len(pages) || f.Reason == "" || ids[f.ID] {
+		p, ok := available[f.ID]
+		if !ok || strings.TrimSpace(f.Reason) == "" {
 			return errors.New("Unverified passage. Retry review.")
 		}
-		ids[f.ID] = true
+		delete(available, f.ID)
 		f.Severity = strings.ToLower(f.Severity)
 		switch f.Severity {
 		case "critical", "major", "warning", "suggestion", "question":
 		default:
 			return errors.New("Unknown severity")
 		}
-		p := pages[f.ID-1]
 		f.Passage = ai.Redact(p.Text)
-		if f.Severity != "question" && strings.TrimSpace(f.Replacement) != "" && p.Text != f.Replacement && ai.Redact(p.Text) == p.Text {
-			item.Edits = append(item.Edits, doc.Edit{ID: p.ID, Before: p.Text, After: f.Replacement})
+		f.Reason = ai.Redact(f.Reason)
+		if item.ReviewMode != reviewOnly && f.Severity != "question" && f.Passage == p.Text && !strings.Contains(p.Text, "[redacted]") {
+			propose := func(kind, text string) {
+				if strings.TrimSpace(text) == "" || text == p.Text {
+					return
+				}
+				if ai.Redact(text) != text || strings.Contains(text, "[redacted]") || strings.Contains(text, "://") || strings.ContainsRune(text, 0) || kind == "" && strings.ContainsAny(text, "\r\n") {
+					f.Reason += " A draft was withheld because it contained sensitive or unsupported text."
+					return
+				}
+				item.Edits = append(item.Edits, doc.Edit{ID: p.ID, Before: p.Text, After: text, Kind: kind})
+			}
+			kind := ""
+			if p.Section {
+				kind = doc.RewriteSection
+			}
+			propose(kind, f.Replacement)
+			if p.CanInsert {
+				propose(doc.InsertAfter, f.InsertAfter)
+			} else if f.InsertAfter != "" {
+				f.Reason += " This block cannot accept a new paragraph."
+			}
 		}
 		f.Replacement = ""
+		f.InsertAfter = ""
 		item.Findings = append(item.Findings, f)
 	}
 	return nil
@@ -409,7 +464,16 @@ func (h *AIHandler) plan(ctx context.Context, user string, q proposal) (preview,
 	if err != nil {
 		return item, err
 	}
-	pages, err := doc.Passages(d.Content)
+	var pages []doc.Passage
+	if q.Mode == "review" {
+		item.ReviewMode, err = normalizeReviewMode(q.ReviewMode)
+		if err != nil {
+			return item, err
+		}
+		pages, err = doc.ReviewPassages(d.Content, item.ReviewMode == comprehensive)
+	} else {
+		pages, err = doc.Passages(d.Content)
+	}
 	if err != nil || len(pages) == 0 {
 		return item, errors.New("No supported text passages.")
 	}
@@ -429,12 +493,21 @@ func (h *AIHandler) plan(ctx context.Context, user string, q proposal) (preview,
 		if e != nil || after.DocumentID != d.ID {
 			return item, errors.New("Missing applied version")
 		}
+		item.Objective = "Revert " + q.Revert
+		if doc.StructureChanged(before.Content, after.Content) {
+			inverse, e := doc.StructuralInverse(before.Content, after.Content, d.Content)
+			if e != nil {
+				return item, e
+			}
+			item.Revert = q.Revert
+			item.Edits = append(item.Edits, inverse)
+			break
+		}
 		old, _ := doc.Passages(before.Content)
 		applied, _ := doc.Passages(after.Content)
 		if len(old) != len(applied) || len(applied) != len(pages) {
 			return item, errors.New("Page structure changed. Compare in History.")
 		}
-		item.Objective = "Revert " + q.Revert
 		for i, p := range applied {
 			if p.Text == old[i].Text {
 				continue
