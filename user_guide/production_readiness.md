@@ -4,6 +4,15 @@ The reliability changes below passed local verification; deployment-specific ext
 
 Page lists, recent pages, favorites, tasks, and properties respect current page access. A viewer cannot send collaborative edits, and an open collaborative connection stops delivering content when access is removed. Local users must sign in again after their password changes; disabled or deleted accounts cannot keep using an old session.
 
+When you see the Kollab logo above a message, choose the action that matches it.
+
+- **Unable to connect to Kollab** — Wait a moment, then select **Try again**.
+- **Your session has expired** — Select **Sign in again** to return to your workspace’s sign-in screen.
+- **Administrator access required** — Select **Return home** to open your recent pages.
+- **Something went wrong** — Select **Reload Page**. If the problem keeps happening, open **Error Details** to see what went wrong.
+
+On a shared page, select **Kollab** in the header to go home. To sign in and return to the shared page, choose **Sign in to comment or edit**.
+
 Backup and synchronization tools are reserved for server administrators. Moving and creating pages requires access to the destination space. A page version must belong to the page being restored.
 
 The technical notes record the completed checks and remaining deployment decisions. See [the technical notes](../design/production_readiness.md).

@@ -1,3 +1,4 @@
+import { KollabLogo } from "../components/KollabLogo";
 import { useEffect, useState, useMemo } from 'react';
 import { Box, Button, TextField, Alert, CircularProgress } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -41,10 +42,16 @@ export function SharedDocumentPage() {
     return parsed.body.innerHTML;
   }, [data]);
   return <Box sx={{ minHeight: '100vh', bgcolor: 'var(--bg-color)', color: 'var(--text-primary)' }}>
-    <Box sx={{ p: 2, display: 'flex', gap: 2, alignItems: 'center', borderBottom: '1px solid var(--border-color)' }}>
+    <Box component="header" sx={{
+      px: 2, py: 1, minHeight: 72, display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 2,
+      borderBottom: 'var(--border-width) var(--border-style) var(--border-color)',
+      '& .MuiButton-root': { color: 'var(--primary-text-color)', borderRadius: 'var(--border-radius-button)' },
+    }}>
+      <Button onClick={() => navigate('/')} sx={{ gap: 1 }}>
+        <KollabLogo size={24} decorative /> Kollab
+      </Button>
       <strong>Shared page</strong>
-      <Button onClick={() => navigate('/')}>Kollab</Button>
-      {!session.token && <Button onClick={() => navigate(`${pathname}?signin=1`)}>Sign in to comment or edit</Button>}
+      {!session.token && <Button sx={{ ml: 'auto' }} onClick={() => navigate(`${pathname}?signin=1`)}>Sign in to comment or edit</Button>}
     </Box>
     {loading && <Box sx={{ p: 3 }}><CircularProgress aria-label="Loading shared page" /></Box>}
     {error && !/^(password required|invalid password)$/i.test(error.trim()) && <Alert severity="warning">{error}</Alert>}

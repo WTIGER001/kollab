@@ -23,11 +23,38 @@ export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [workspaceConfig?.theme]);
   const activePreset = availablePresets.find(p => p.id === activeThemeId) ?? availablePresets[0];
 
+  // Construct the MUI Theme
+  const muiTheme = useMemo(() => {
+    const overrides = activePreset.muiOverrides(themeMode);
+    const activeColors = activePreset.colors[themeMode];
+
+    // Resolve mode
+    const resolvedMode = overrides.palette?.mode || themeMode;
+
+    return createTheme({
+      ...overrides,
+      palette: {
+        ...overrides.palette,
+        mode: resolvedMode,
+        primary: {
+          main: activeColors.primary,
+          light: activeColors.primary,
+          dark: activeColors.primary,
+          contrastText: readableForeground(activeColors.primary)
+        },
+        secondary: { main: activeColors.secondary, contrastText: readableForeground(activeColors.secondary) },
+        background: { default: activeColors.background, paper: activeColors.paper },
+        text: { primary: activeColors.textPrimary, secondary: activeColors.textSecondary },
+        divider: activeColors.border,
+      },
+    });
+  }, [activePreset, themeMode]);
+
   // Apply CSS Variables to the root element
   useLayoutEffect(() => {
     const root = document.documentElement;
     const activeColors = activePreset.colors[themeMode];
-    
+
     const surfaces = [activeColors.background, activeColors.paper];
     const accentBlue = themeMode === "dark" ? "#7dd3fc" : "#2563eb";
     // Base colors
@@ -51,6 +78,7 @@ export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children 
     root.style.setProperty("--text-secondary", activeColors.textSecondary);
     root.style.setProperty("--border-color", activeColors.border);
     root.style.setProperty("--accent-color", activeColors.accent);
+    root.style.setProperty("--error-text-color", readableOn(muiTheme.palette.error.main, activeColors.textPrimary, surfaces));
     // Informational blue is used for compact labels and icons. A brighter sky
     // shade is needed on dark surfaces, while the light-mode shade retains
     // readable contrast on white cards.
@@ -66,34 +94,7 @@ export const ThemeEngine: React.FC<{ children: React.ReactNode }> = ({ children 
       root.style.setProperty(key, value);
     });
 
-  }, [activePreset, themeMode]);
-
-  // Construct the MUI Theme
-  const muiTheme = useMemo(() => {
-    const overrides = activePreset.muiOverrides(themeMode);
-    const activeColors = activePreset.colors[themeMode];
-    
-    // Resolve mode
-    const resolvedMode = overrides.palette?.mode || themeMode;
-
-    return createTheme({
-      ...overrides,
-      palette: {
-        ...overrides.palette,
-        mode: resolvedMode,
-        primary: { 
-          main: activeColors.primary, 
-          light: activeColors.primary, 
-          dark: activeColors.primary, 
-          contrastText: readableForeground(activeColors.primary)
-        },
-        secondary: { main: activeColors.secondary, contrastText: readableForeground(activeColors.secondary) },
-        background: { default: activeColors.background, paper: activeColors.paper },
-        text: { primary: activeColors.textPrimary, secondary: activeColors.textSecondary },
-        divider: activeColors.border,
-      },
-    });
-  }, [activePreset, themeMode]);
+  }, [activePreset, themeMode, muiTheme]);
 
   return (
     <ThemeProvider theme={muiTheme}>

@@ -21,7 +21,9 @@ Disabling is the safer choice when you may need to preserve the account. Removed
 
 ## Authentication Branding
 
-The authentication branding section controls the public login screen. You can set the logo, logo height, welcome title and subtitle, legal disclaimer, and login-button text. Leave a value blank to hide it from the login screen.
+Under **Authentication**, you can set the logo, logo height, welcome title and subtitle, legal disclaimer, and login button text. Leave the logo URL blank to show the Kollab logo on the sign-in and first administrator setup screens. Kollab also uses its own logo if your image fails to load.
+
+Your custom logo appears on the sign-in form. Shared pages, loading screens and error messages keep the Kollab logo.
 
 ## Audit, Retention, and File Previews
 

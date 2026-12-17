@@ -9,6 +9,7 @@ import { fetchCurrentUser, fetchOIDCConfig } from "./services/api";
 import { TrashRoute, PageAuditRoute } from "./routes/UtilityRoutes";
 import { MainLayout } from "./layouts/MainLayout";
 
+import { StatusScreen } from "./components/StatusScreen";
 import { FavoritesView } from "./components/FavoritesView";
 import { RecentPagesView } from "./components/RecentPagesView";
 import { TasksView } from "./components/TasksView";
@@ -89,7 +90,7 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
   };
   
   const { data: workspaceConfig } = useQuery({ queryKey: ["oidcConfig"], queryFn: fetchOIDCConfig });
-  const { data: currentUser = null } = useQuery({ queryKey: ['currentUser', userToken], queryFn: fetchCurrentUser, enabled: isAuthenticated && !!userToken });
+  const { data: currentUser = null, isLoading: loadingUser } = useQuery({ queryKey: ['currentUser', userToken], queryFn: fetchCurrentUser, enabled: isAuthenticated && !!userToken });
   usePreferenceSync(isAuthenticated && !isMockMode ? currentUser?.id ?? null : undefined);
   const logout = () => {
     setApiToken(null); onLocalToken?.(null); queryClient.clear(); setApiAuthError(false);
@@ -161,7 +162,14 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
   </Alert>);
 
   if (location.pathname.startsWith('/share/') && !new URLSearchParams(location.search).has('signin')) {
-    return <SessionContext.Provider value={{ token: userToken, user: currentUser, logout, recoverDraft }}>{recovery}<Suspense fallback={<div role="status">Loading shared page…</div>}><SharedDocumentPage /></Suspense></SessionContext.Provider>;
+    return (
+      <SessionContext.Provider value={{ token: userToken, user: currentUser, logout, recoverDraft }}>
+        {recovery}
+        <Suspense fallback={<StatusScreen loading title="Loading shared page…" />}>
+          <SharedDocumentPage />
+        </Suspense>
+      </SessionContext.Provider>
+    );
   }
 
   return (
@@ -182,10 +190,10 @@ export default function App({ isMockMode = false, welcomeTitle, welcomeText, aut
         authLoginButtonText={authLoginButtonText}
         apiAuthError={apiAuthError}
       >
-        <Suspense fallback={<div role="status">Loading workspace…</div>}>
+        <Suspense fallback={<StatusScreen loading title="Loading workspace…" />}>
         <Routes>
           <Route path="/share/:token" element={<Navigate to={location.pathname} replace />} />
-          <Route path="/" element={<MainLayout isMockMode={isMockMode} authMode={authMode} />}>
+          <Route path="/" element={<MainLayout loadingUser={loadingUser} isMockMode={isMockMode} authMode={authMode} />}>
             <Route index element={<Navigate to="/my/recents" replace />} />
             
             <Route path="maintenance/:view?" element={<MaintenancePage onNavigate={handleGlobalNavigate} />} />

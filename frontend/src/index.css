@@ -69,6 +69,22 @@ h7, h8 {
   display: block;
 }
 
+/* A startup crash can render the root error boundary before ThemeEngine mounts. */
+:root:not([data-theme-preset]) {
+  color-scheme: light dark;
+  --bg-color: Canvas;
+  --panel-color: Canvas;
+  --text-primary: CanvasText;
+  --text-secondary: CanvasText;
+  --error-text-color: CanvasText;
+  --primary-text-color: LinkText;
+  --primary-color: ButtonFace;
+  --primary-contrast: ButtonText;
+  --border-color: ButtonBorder;
+  --border-width: 1px;
+  --border-style: solid;
+}
+
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

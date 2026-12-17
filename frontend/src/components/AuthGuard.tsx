@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "react-oidc-context";
-import { Box, CircularProgress, Typography, Button, IconButton, Tooltip } from "@mui/material";
+import { Box, Typography, Button, IconButton, Tooltip } from "@mui/material";
 import { Moon, Sun } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
+import { SignInLogo } from "./KollabLogo";
+import { StatusScreen } from "./StatusScreen";
 
 interface AuthGuardProps {
   isMockMode: boolean;
@@ -53,11 +55,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
   }, [auth?.isAuthenticated, auth?.user?.expired, isMockMode, auth]);
 
   if (!isMockMode && authMode === "oidc" && auth?.isLoading) {
-    return (
-      <Box sx={{ display: 'flex', height: '100vh', width: '100vw', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <StatusScreen loading title="Signing in to Kollab" />;
   }
 
   if (!isMockMode && authMode === "oidc" && auth?.error) {
@@ -68,26 +66,22 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
     }, 2000);
     
     return (
-      <Box sx={{ p: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 2 }}>
-        <Typography color="error">Authentication Error: {auth.error.message}</Typography>
-        <Typography color="text.secondary">Automatically clearing session and redirecting...</Typography>
+      <StatusScreen title={`Authentication Error: ${auth.error.message}`}
+        message="Automatically clearing session and redirecting…">
         <Button variant="contained" onClick={() => { auth.removeUser(); window.location.href = "/"; }}>
           Force Clear Session
         </Button>
-      </Box>
+      </StatusScreen>
     );
   }
 
   if (apiAuthError) {
     return (
-      <Box sx={{ p: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 2 }}>
-        <Typography variant="h5" color="error">Your session has expired</Typography>
-        <Typography color="text.secondary">Sign in again to continue.</Typography>
-
+      <StatusScreen title="Your session has expired" message="Sign in again to continue.">
         <Button variant="contained" onClick={() => { auth?.removeUser(); window.location.href = "/"; }}>
           Sign in again
         </Button>
-      </Box>
+      </StatusScreen>
     );
   }
 
@@ -122,20 +116,19 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
       <Box sx={{ 
         display: 'flex', 
         flexDirection: 'column', 
-        height: '100vh', 
-        width: '100vw', 
+        minHeight: '100dvh',
         alignItems: 'center', 
         justifyContent: 'center', 
-        bgcolor: 'background.default',
+        bgcolor: 'var(--bg-color)',
         backgroundImage: 'radial-gradient(circle at 50% -20%, color-mix(in srgb, var(--primary-color) 15%, transparent) 0%, transparent 80%)',
-        p: 4 
+        px: { xs: 2, sm: 4 }, pb: 4, pt: { xs: 9, sm: 4 },
       }}>
         <Tooltip title={`Switch to ${themeMode === "dark" ? "light" : "dark"} theme`}>
           <IconButton
             aria-label={`Switch to ${themeMode === "dark" ? "light" : "dark"} theme`}
             onClick={toggleThemeMode}
             sx={{
-              position: "fixed",
+              position: "absolute",
               top: 20,
               right: 20,
               color: "var(--text-primary)",
@@ -149,15 +142,15 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
           </IconButton>
         </Tooltip>
         <Box sx={{ 
-          p: 6, 
-          borderRadius: 4, 
+          p: { xs: 3, sm: 5 },
+          borderRadius: 'var(--border-radius-card)',
           display: 'flex', 
           flexDirection: 'column', 
           alignItems: 'center', 
-          gap: 4,
+          gap: 3,
           bgcolor: 'var(--glass-bg)',
           backdropFilter: 'blur(20px)',
-          border: '1px solid var(--glass-border)',
+          border: 'var(--border-width) var(--border-style) var(--glass-border)',
           boxShadow: 'var(--shadow-elevation)',
           maxWidth: 480,
           width: '100%',
@@ -167,20 +160,11 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
             transform: 'translateY(-4px)'
           }
         }}>
-          {authLogoUrl && (
-            <img 
-              src={authLogoUrl} 
-              alt="Workspace Logo" 
-              style={{ 
-                maxHeight: authLogoSize === "Small" ? 48 : authLogoSize === "Large" ? 120 : !isNaN(Number(authLogoSize)) ? Number(authLogoSize) : 80, 
-                objectFit: 'contain' 
-              }} 
-            />
-          )}
-          
+          <SignInLogo url={authLogoUrl} size={authLogoSize} />
+
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {welcomeTitle && (
-              <Typography variant="h4" sx={{ color: 'text.primary', fontWeight: 800, fontFamily: '"Outfit", sans-serif', letterSpacing: '-0.02em' }}>
+              <Typography variant="h4" sx={{ color: 'var(--text-primary)', fontWeight: 800, fontFamily: '"Outfit", sans-serif', letterSpacing: '-0.02em' }}>
                 {welcomeTitle}
               </Typography>
             )}
@@ -191,7 +175,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
             )}
             
             {!welcomeTitle && !welcomeText && !authLogoUrl && (
-              <Typography variant="h4" sx={{ color: 'text.primary', fontWeight: 800, fontFamily: '"Outfit", sans-serif' }}>
+              <Typography variant="h4" sx={{ color: 'var(--text-primary)', fontWeight: 800, fontFamily: '"Outfit", sans-serif' }}>
                 Kollab
               </Typography>
             )}

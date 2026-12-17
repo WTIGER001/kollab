@@ -177,7 +177,7 @@
 | mention | 2 |
 | noFormatPanel | 2 |
 | orderedList | 93 |
-| paragraph | 2137 |
+| paragraph | 2138 |
 | tabItem | 8 |
 | table | 17 |
 | tableCell | 281 |
@@ -187,4 +187,4 @@
 | tabsContainer | 3 |
 | taskItem | 32 |
 | taskList | 8 |
-| text | 6503 |
+| text | 6506 |

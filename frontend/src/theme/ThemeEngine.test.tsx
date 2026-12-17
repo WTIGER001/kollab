@@ -28,7 +28,7 @@ describe("ThemeEngine", () => {
   });
 
   afterEach(() => {
-    ["--bg-color", "--panel-color", "--text-secondary", "--accent-blue", "--primary-text-color", "--toolbar-text-color"].forEach((property) => {
+    ["--error-text-color", "--bg-color", "--panel-color", "--text-secondary", "--accent-blue", "--primary-text-color", "--toolbar-text-color"].forEach((property) => {
       document.documentElement.style.removeProperty(property);
     });
   });
@@ -71,12 +71,13 @@ describe("ThemeEngine", () => {
       const surfaces = [colors.background, colors.paper];
       const primaryText = document.documentElement.style.getPropertyValue("--primary-text-color");
       const toolbarText = document.documentElement.style.getPropertyValue("--toolbar-text-color");
+      const errorText = document.documentElement.style.getPropertyValue("--error-text-color");
       const accent = document.documentElement.style.getPropertyValue("--accent-blue");
       expect(document.documentElement.style.getPropertyValue("--primary-contrast")).toBe(readableForeground(colors.primary));
       for (const fill of [colors.primary, colors.secondary]) {
         expect(contrastRatio(readableForeground(fill), fill)).toBeGreaterThanOrEqual(4.5);
       }
-      for (const color of [primaryText, toolbarText, accent, colors.textPrimary, colors.textSecondary, colors.primary, colors.secondary, colors.accent]) {
+      for (const color of [primaryText, toolbarText, errorText, accent, colors.textPrimary, colors.textSecondary, colors.primary, colors.secondary, colors.accent]) {
         expect(contrastRatio(color, colors.background)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(color, colors.paper)).toBeGreaterThanOrEqual(4.5);
       }

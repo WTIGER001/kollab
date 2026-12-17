@@ -45,7 +45,8 @@ describe('AuthGuard', () => {
         <div>Content</div>
       </AuthGuard>
     );
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Kollab' })).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Signing in to Kollab' })).toBeInTheDocument();
   });
 
   it('renders error state when auth error occurs', () => {
@@ -61,6 +62,7 @@ describe('AuthGuard', () => {
       </AuthGuard>
     );
     
+    expect(screen.getByRole('img', { name: 'Kollab' })).toBeVisible();
     expect(screen.getByText('Authentication Error: OIDC Failed')).toBeInTheDocument();
     
     act(() => {
@@ -71,14 +73,16 @@ describe('AuthGuard', () => {
     vi.useRealTimers();
   });
 
-  it('renders API auth error state', () => {
+  it('shows the bundled Kollab logo and sign-in action when the session expires', () => {
     render(
-      <AuthGuard isMockMode={false} apiAuthError={true}>
+      <AuthGuard isMockMode={false} apiAuthError={true} authLogoUrl="/custom-login.svg">
         <div>Content</div>
       </AuthGuard>
     );
     
+    expect(screen.getByRole('img', { name: 'Kollab' })).toHaveAttribute('src', '/kollab.svg');
     expect(screen.getByText('Your session has expired')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in again' })).toBeEnabled();
   });
 
   it('renders login UI when not authenticated', () => {
@@ -88,8 +92,24 @@ describe('AuthGuard', () => {
       </AuthGuard>
     );
     
+    expect(screen.getByRole('img', { name: 'Kollab' })).toBeVisible();
     expect(screen.getByText('Welcome to Kollab')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Log In to Workspace/i })).toBeInTheDocument();
+  });
+
+  it('keeps the configured sign-in logo and falls back if the image cannot load', () => {
+    render(
+      <AuthGuard isMockMode={false} apiAuthError={false} authLogoUrl="/custom.svg" authLogoSize="Large">
+        <div>Content</div>
+      </AuthGuard>
+    );
+    const logo = screen.getByRole('img', { name: 'Workspace Logo' });
+    expect(logo).toHaveAttribute('src', '/custom.svg');
+    expect(logo).toHaveStyle({ maxHeight: '120px' });
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    fireEvent.error(logo);
+    expect(screen.getByRole('img', { name: 'Kollab' })).toHaveAttribute('src', '/kollab.svg');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
   it('renders children when authenticated', () => {
@@ -111,6 +131,7 @@ describe('AuthGuard', () => {
       </AuthGuard>
     );
 
+    expect(screen.getByRole('img', { name: 'Kollab' })).toBeVisible();
     expect(screen.getByText('Create the first administrator for this Kollab installation.')).toBeInTheDocument();
     expect(screen.getByText('Username')).toBeInTheDocument();
     expect(screen.getByText('Your name', { exact: false })).toBeInTheDocument();

@@ -859,8 +859,8 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
             <Typography variant="h6" sx={{ color: "text.primary", fontWeight: 600 }}>
               Authentication Screen Branding
             </Typography>
-            <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
-              Customize the public login screen for your users. If any field is left blank, it will not be displayed.
+            <Typography variant="body2" sx={{ color: "var(--text-secondary)", mb: 2 }}>
+              Customize the public sign-in screen. Leave the logo URL blank to use the Kollab logo.
             </Typography>
 
             <LogoSelector

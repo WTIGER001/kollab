@@ -1,3 +1,4 @@
+import { KollabLogo } from "./KollabLogo";
 import React, { useState, useEffect } from "react";
 import { 
   Box, 
@@ -170,13 +171,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             "&:hover": { opacity: 0.95 }
           }}
         >
-          <Box sx={{ 
-            display: "flex", 
-            alignItems: "center", 
-            justifyContent: "center" 
-          }}>
-            <img src="/kollab.svg" alt="Kollab Logo" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-          </Box>
+          <KollabLogo size={22} decorative />
           <Typography 
             variant="subtitle1" 
             sx={{ 

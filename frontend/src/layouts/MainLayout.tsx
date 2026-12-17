@@ -1,8 +1,9 @@
 import { resolveProject } from "../utils/projectScope";
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { Box, Drawer, useMediaQuery } from '@mui/material';
+import { Box, Button, Drawer, useMediaQuery } from '@mui/material';
 import { GripVertical, ChevronsLeftRight } from 'lucide-react';
+import { StatusScreen } from "../components/StatusScreen";
 import { TopNavbar } from '../components/TopNavbar';
 import { Sidebar } from '../components/Sidebar';
 import { ClassificationBanner } from '../components/ClassificationBanner';
@@ -20,7 +21,7 @@ import type { Template } from '../services/api';
 import { resolveDocumentParent } from '../utils/documentCreation';
 import { useQueryClient } from '@tanstack/react-query';
 
-export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "local" }> = ({ isMockMode, authMode = "oidc" }) => {
+export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "local"; loadingUser?: boolean }> = ({ isMockMode, authMode = "oidc", loadingUser }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const legacyNavigate = getLegacyNavigateFn(navigate);
@@ -252,7 +253,14 @@ export const MainLayout: React.FC<{ isMockMode?: boolean; authMode?: "oidc" | "l
     refetchDocs();
   };
 
-  if (isAdminRoute && !isMockMode && !user?.isAdmin) return <Box sx={{ p: 3 }}>Administrator access is required for this page.</Box>;
+  if (isAdminRoute && !isMockMode && !user?.isAdmin) {
+    if (loadingUser) return <StatusScreen loading title="Checking administrator access…" />;
+    return (
+      <StatusScreen title="Administrator access required" message="Ask a server administrator if you need access to this page.">
+        <Button variant="contained" onClick={() => navigate("/my/recents", { replace: true })}>Return home</Button>
+      </StatusScreen>
+    );
+  }
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100dvh", width: "100%", overflow: "hidden", bgcolor: "var(--bg-color)", fontFamily: "var(--font-sans)" }}>
