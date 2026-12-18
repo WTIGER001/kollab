@@ -135,7 +135,7 @@
 | detailsSummary | 10 |
 | doc | 119 |
 | excerpt | 4 |
-| heading | 644 |
+| heading | 646 |
 | horizontalRule | 86 |
 | inlineDate | 3 |
 | inlineStatus | 3 |
@@ -177,7 +177,7 @@
 | mention | 2 |
 | noFormatPanel | 2 |
 | orderedList | 94 |
-| paragraph | 2143 |
+| paragraph | 2146 |
 | tabItem | 8 |
 | table | 17 |
 | tableCell | 281 |
@@ -187,4 +187,4 @@
 | tabsContainer | 3 |
 | taskItem | 32 |
 | taskList | 8 |
-| text | 6528 |
+| text | 6568 |

@@ -4,7 +4,11 @@ Kollab's supplied deployment uses Docker Compose, PostgreSQL, two API replicas, 
 
 ## Deploy a release
 
-The repository's **CD - Auto Deploy to DigitalOcean** workflow runs after a push to `main`. It runs the backend coverage suite, frontend lint/tests/build, and release-script checks. GitHub then builds the API, web/proxy, and document-preview Docker images for the server's `linux/amd64` architecture. Images are published to GitHub Container Registry (GHCR) with the full release commit as their tag. Deployments run in sequence.
+Open **Actions → CD - Auto Deploy to DigitalOcean** after pushing to `main`. Look for a single deployment run for your commit. Expand **verify** to see the backend coverage tests, frontend lint, tests and build, and release-script checks. Pull requests still run **Verify** separately.
+
+The API builds while the checks run. After all checks pass, GitHub packages the API and the verified website, builds the document-preview image and publishes all three to GitHub Container Registry (GHCR) for `linux/amd64`. The full commit identifies the release. Deployments run in sequence.
+
+Check the **deploy** job for success before refreshing the site. If an image job needs a retry after the seven-day build files have expired, choose **Re-run all jobs** to recreate them for that commit. For timing comparisons, use the full run duration because several jobs run together.
 
 The workflow requires the configured `DROPLET_IP`, `SSH_PRIVATE_KEY`, and optional `SSH_PASSPHRASE` GitHub secrets. GitHub's built-in job token publishes and downloads the images; no additional long-lived registry credential is required for CI. The temporary registry login on the server is removed after deployment. The Linux server needs Git, Docker Compose, OpenSSL, Python 3.9 or later, tar, flock, network access to GHCR/Docker Hub, and sufficient runtime memory and image storage. It does not compile application code.
 

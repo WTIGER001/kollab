@@ -16,8 +16,38 @@ permissions:
 jobs:
   verify:
     uses: ./.github/workflows/verify.yml
+    with:
+      release: true
+
+  # Compile alongside verification. Only the image jobs may publish to GHCR.
+  compile-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          # Separate the production compiler cache from coverage-instrumented tests.
+          cache-dependency-path: |
+            api/go.mod
+            api/go.sum
+      - name: Compile the Linux API
+        working-directory: api
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: amd64
+        run: go build -trimpath -ldflags="-w -s" -o server ./cmd/server/main.go
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-${{ github.sha }}
+          path: api/server
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
   images:
-    needs: verify
+    needs: [verify, compile-api]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,16 +57,31 @@ jobs:
       matrix:
         include:
           - image: api
-            context: ./api
+            context: ./release
             dockerfile: ./api/Dockerfile
           - image: caddy
-            context: .
+            context: ./release
             dockerfile: ./Caddy.Dockerfile
           - image: media-preview
             context: ./media-preview
             dockerfile: ./media-preview/Dockerfile
     steps:
       - uses: actions/checkout@v4
+      - name: Download this run's release build
+        if: matrix.image != 'media-preview'
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.image }}-${{ github.sha }}
+          path: ./release/build
+          digest-mismatch: error
+      - name: Check release contents
+        if: matrix.image != 'media-preview'
+        run: |
+          if [[ '${{ matrix.image }}' == api ]]; then
+            test -s release/build/server
+          else
+            test -s release/build/index.html
+          fi
       - name: Read the document converter revision
         if: matrix.image == 'media-preview'
         id: converter
@@ -76,6 +121,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.image != 'media-preview' && 'BUILD_SOURCE=prebuilt' || '' }}
           platforms: linux/amd64
           push: true
           tags: ghcr.io/wtiger001/kollab-${{ matrix.image }}:${{ github.sha }}

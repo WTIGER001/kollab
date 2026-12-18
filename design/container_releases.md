@@ -1,11 +1,21 @@
 # Container releases
 
-The production host runs prebuilt `linux/amd64` images. `.github/workflows/deploy.yml` serializes releases from `main`, reuses the verification workflow, and then builds three images on independent GitHub-hosted runners:
+The production host runs prebuilt `linux/amd64` images. [Deploy](../.github/workflows/deploy.yml) serializes releases from `main`. It calls [Verify](../.github/workflows/verify.yml) once with `release: true`. Pull requests trigger Verify directly with artifact uploads disabled. Only Deploy listens for pushes to `main`.
+
+## Build and verification
+
+The frontend job restores the npm download cache keyed by the lockfile and runs `npm ci --prefer-offline`, lint, Vitest and the TypeScript/Vite production build. It uploads the resulting `frontend/dist/` as `caddy-<commit>` for a release. The backend suite still uses `-count=1` with real PostgreSQL containers and requires statement coverage above 60%. Release script checks run alongside both suites.
+
+A read-only `compile-api` job runs concurrently with verification. It uses the Go 1.26 patch line, the runner’s default build parallelism and `CGO_ENABLED=0 GOOS=linux GOARCH=amd64`. The production Go module and compiler cache key includes both `go.mod` and `go.sum`, separate from the coverage job’s `go.sum` key. The resulting stripped binary is uploaded as `api-<commit>`.
+
+The image matrix waits for both jobs to succeed. Each application image downloads its named artifact from the current run into `release/build/`, fails on a digest mismatch and checks its entry file. Artifacts expire after seven days and can be replaced on a full rerun. BuildKit selects the `prebuilt` stage with `BUILD_SOURCE=prebuilt`. Linked copies keep the changing application files independent of the cached runtime layers, including Chromium. The API image explicitly restores mode 0755 on the downloaded executable.
+
+## Published images
 
 | Image | Build source |
 | --- | --- |
-| `ghcr.io/wtiger001/kollab-api:<commit>` | `api/Dockerfile`, `api/` context |
-| `ghcr.io/wtiger001/kollab-caddy:<commit>` | `Caddy.Dockerfile`, repository context |
+| `ghcr.io/wtiger001/kollab-api:<commit>` | [API Dockerfile](../api/Dockerfile), `release/build/server` |
+| `ghcr.io/wtiger001/kollab-caddy:<commit>` | [Caddy Dockerfile](../Caddy.Dockerfile), `release/build/` web assets |
 | `ghcr.io/wtiger001/kollab-media-preview:<commit>` | `WTIGER001/media-preview` at the full SHA in `media-preview.ref` |
 
 `<commit>` is the full Kollab commit SHA, never a moving `latest` tag. OCI labels record the repository and release revision. Tags are a release convention, not a registry-enforced immutability guarantee; avoid overwriting published release tags. The converter pin is shared with local builds. Updating it requires reviewing the converter change and publishing a new Kollab release.
@@ -15,8 +25,12 @@ sequenceDiagram
     participant CI as GitHub Actions
     participant Registry as GHCR
     participant Host as DigitalOcean
-    CI->>CI: Verify backend, frontend, release scripts
-    CI->>Registry: Build and publish all three commit-tagged images
+    par Verification
+        CI->>CI: Run backend, frontend and script checks and retain web build
+    and API compilation
+        CI->>CI: Compile and retain Linux binary
+    end
+    CI->>Registry: Package and publish three images after both succeed
     CI->>Host: Check out verified commit through SSH
     Host->>Registry: Authenticate and pull release images
     Host->>Host: Stage and validate the deployment backup
@@ -56,12 +70,12 @@ Production Compose uses a shared `json-file` logging policy with `max-size=10m` 
 
 ## Local build
 
-`build.sh` uses `docker buildx build --load`, defaults to `linux/amd64` and tag `local`, and builds the three images sequentially. `--platform linux/arm64` supports native ARM development; `--tag` selects a local image tag. Converter source uses its pinned Git URL. Local builds use the working tree and do not publish, deploy, or start containers. The API and frontend Dockerfiles match CI. Frontend Node has a 2 GiB heap limit and Go builds use bounded parallelism; build contexts exclude local secrets and generated files.
+`build.sh` uses `docker buildx build --load`, defaults to `linux/amd64` and tag `local`, and builds the three images sequentially. `--platform linux/arm64` supports native ARM development; `--tag` selects a local image tag. Converter source uses its pinned Git URL. Local builds use the working tree and do not publish, deploy, or start containers. The same Dockerfiles default to their `source` stages locally. These stages compile from the API and repository contexts with bounded Go parallelism and a 2 GiB Node heap. Local builds require no CI artifacts.
 
 The script detects both `docker buildx` and Homebrew's standalone `docker-buildx` executable. This supports Colima installations without rewriting the operator's global Docker configuration. If neither is installed, it exits with installation instructions before building.
 
 ## Verification
 
-`python3 -m unittest discover -s tests -p 'test_release_scripts.py'` exercises the scripts with a fake Docker CLI: download-before-replacement ordering, no compilation on the host, preservation of the selected release on a failed download, failure for an unhealthy or absent API, and local architecture/tag/load behavior. The reusable verification workflow runs these checks. Actual image compilation and registry access are validated by the image jobs before deployment.
+`python3 -m unittest discover -s tests -p 'test_release_scripts.py'` exercises the scripts with a fake Docker CLI: download-before-replacement ordering, no compilation on the host, preservation of the selected release on a failed download, failure for an unhealthy or absent API, and local architecture/tag/load behavior. The reusable verification workflow runs these checks. The image jobs validate packaging and registry access before deployment. Compare successful runs using the time between workflow creation and completion, including runner queues. Parallel jobs overlap, so adding their durations overstates elapsed time.
 
 See [Administrator deployment instructions](../user_guide/admin_deployment_guide.md).
