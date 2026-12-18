@@ -294,7 +294,7 @@
     },
     {
       "type": "heading",
-      "count": 643,
+      "count": 644,
       "pages": [
         "architecture",
         "assessment",
@@ -464,7 +464,7 @@
     },
     {
       "type": "listItem",
-      "count": 810,
+      "count": 813,
       "pages": [
         "features-home",
         "macro-showcase",
@@ -920,7 +920,7 @@
     },
     {
       "type": "orderedList",
-      "count": 93,
+      "count": 94,
       "pages": [
         "features-home",
         "maintenance",
@@ -951,6 +951,7 @@
         "ref-user_guide-tags",
         "ref-user_guide-tasks",
         "ref-user_guide-templates",
+        "ref-user_guide-theming",
         "ref-user_guide-trash_and_indexing",
         "ref-user_guide-version_history",
         "ref-user_guide-watching_pages",
@@ -963,7 +964,7 @@
     },
     {
       "type": "paragraph",
-      "count": 2138,
+      "count": 2143,
       "pages": [
         "architecture",
         "assessment",
@@ -1220,7 +1221,7 @@
     },
     {
       "type": "text",
-      "count": 6506,
+      "count": 6528,
       "pages": [
         "architecture",
         "assessment",
@@ -1369,7 +1370,7 @@
     "user_guide/project_portal.md": "bb5800d9a134eca5827bb276b51a4ee63511aa0391a7678996f67fe0b77cb84c",
     "user_guide/search.md": "77ce27784b7d51a081644902f95c13a3e8035efa1dfc4b252839cc3b6c9ca441",
     "user_guide/mobile.md": "1d1347d23f46014392b2e2f71af34f8c08c7cb087e64fa9fc64693d38e3ee26f",
-    "user_guide/theming.md": "3120d03f70c60cc5db69f3aa45eb002826118daf88c44c97a90c3532df90b213",
+    "user_guide/theming.md": "7ac4188b86afc839391a37cea77b1f5b9eaedd4dd3713db69ed71558f9d07ee2",
     "user_guide/page_settings.md": "381db476f089edbd382523cae529b5830a9a242b90ad52dd8152ea0efac7cf71",
     "user_guide/trash_and_indexing.md": "caa919892660c170655f407575610a2ec0056ad74167ad47c78e5113835ac61a",
     "user_guide/basic_formatting.md": "a441901060d1fa451b0bae4d7d54bb8985b29125cc49070ae76886eb8fd793a0",
@@ -1466,5 +1467,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "1437f508d09c6f38c816fdd729eb4d78bc889454000e1719984328c9f25f2339"
+  "contentSha256": "0a94b75c7ac6ba7f51f7214c46561a88377dc590c2ff05e5ccb3734fa56d41ba"
 }
