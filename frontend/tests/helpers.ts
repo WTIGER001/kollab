@@ -17,6 +17,14 @@ export async function setupMockAPI(page: Page) {
   });
 
   await page.route('**/api/me', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'user-1', username: 'test-user', displayName: 'Test User', isAdmin: true, isActive: true }) }));
+  let avatar: string | null = null;
+  await page.route('**/api/users/avatar?*', route => route.fulfill({
+    json: { png: new URL(route.request().url()).searchParams.get('userId') === 'user-1' ? avatar : null },
+  }));
+  await page.route('**/api/me/avatar', route => {
+    avatar = route.request().method() === 'DELETE' ? null : route.request().postDataJSON().png;
+    return route.fulfill({ json: { png: avatar } });
+  });
   await page.routeWebSocket('**/api/ws*', socket => {
     socket.send(JSON.stringify({ type: 'sync-history', updates: [] }));
   });

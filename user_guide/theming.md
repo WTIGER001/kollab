@@ -2,6 +2,16 @@
 
 Open your profile menu in the top right and choose **Settings → General**. You can also open **Settings** from Personal Space.
 
+## Set your avatar
+
+1. At the top of **General**, select **Upload avatar** beside your name. If you already have a picture, select **Change avatar**.
+2. Choose a PNG, JPEG or WebP image up to 5 MB. Check the round preview. Kollab crops the center of the picture, so choose a photo with your face near the middle.
+3. Select **Save avatar** to update your account, or **Cancel** to keep the previous picture.
+
+Only the small cropped picture is uploaded. Other signed-in users can see it in comments, member lists, page activity and the editor. Your avatar follows you when you sign in on another device.
+
+To go back to initials, select **Remove avatar**, check the preview and select **Save avatar**. If saving fails, check your connection and try **Save avatar** again.
+
 ## Change your appearance
 
 - Under **Appearance**, select **Light** or **Dark**. The sun or moon button in the top bar changes the same setting.

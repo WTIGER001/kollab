@@ -143,6 +143,22 @@ export interface LocalUser {
 
 export const fetchCurrentUser = (): Promise<LocalUser & { isAdmin: boolean }> => request("/api/me");
 
+interface AvatarResponse {
+  png: string | null;
+}
+
+export const fetchAvatar = async (userId: string): Promise<string | null> => {
+  const result: AvatarResponse = await request(`/api/users/avatar?userId=${encodeURIComponent(userId)}`);
+  return result.png;
+};
+
+export const saveAvatar = async (png: string | null): Promise<string | null> => {
+  const result: AvatarResponse = await request("/api/me/avatar", png === null
+    ? { method: "DELETE" }
+    : { method: "PUT", body: JSON.stringify({ png }) });
+  return result.png;
+};
+
 export const fetchLocalUsers = (): Promise<LocalUser[]> => request("/api/admin/users");
 export const createLocalUser = (user: Omit<LocalUser, "id" | "isActive"> & { password: string }): Promise<LocalUser> =>
   request("/api/admin/users", { method: "POST", body: JSON.stringify(user) });

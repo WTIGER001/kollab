@@ -1,4 +1,5 @@
-import React from "react";
+import { useSession } from "../auth/SessionContext";
+import { avatarSrc, useAvatar } from "../hooks/useAvatar";
 import { Avatar } from "@mui/material";
 import type { AvatarProps } from "@mui/material";
 
@@ -16,21 +17,36 @@ export const getInitials = (name: string): string => {
 
 interface UserAvatarProps extends Omit<AvatarProps, "children"> {
   displayName: string;
+  userId?: string;
 }
 
-export const UserAvatar: React.FC<UserAvatarProps> = ({ displayName, sx, ...props }) => {
-  const initials = getInitials(displayName);
-  
+export function UserAvatar({ userId, ...props }: UserAvatarProps) {
+  const { user } = useSession();
+  if (user && userId && !props.src) {
+    return <AccountAvatar {...props} userId={userId} />;
+  }
+  return <AvatarWithInitials {...props} />;
+}
+
+function AccountAvatar({ userId, ...props }: UserAvatarProps & { userId: string }) {
+  const { data } = useAvatar(userId);
+  return <AvatarWithInitials {...props} src={avatarSrc(data)} />;
+}
+
+function AvatarWithInitials({ displayName, sx, ...props }: UserAvatarProps) {
   return (
     <Avatar
+      alt={displayName}
       sx={{
-        fontFamily: '"Outfit", "Inter", sans-serif',
+        fontFamily: "var(--font-sans)",
         fontWeight: 700,
+        bgcolor: "var(--primary-color)",
+        color: "var(--primary-contrast)",
         ...sx,
       }}
       {...props}
     >
-      {initials}
+      {getInitials(displayName)}
     </Avatar>
   );
-};
+}

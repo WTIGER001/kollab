@@ -84,3 +84,39 @@ func TestSlateMigrationPreservesWorkspacePalette(t *testing.T) {
 		t.Fatalf("overwrote workspace palette: %s %s", light, dark)
 	}
 }
+
+func TestAvatarUpgradeAndAccountLifecycle(t *testing.T) {
+	db, ctx := setupTestDB(t)
+	if _, err := db.Exec(ctx, `DROP TABLE user_avatars;
+		DELETE FROM schema_migrations WHERE version='0024';
+		INSERT INTO users (id, username, display_name) VALUES ('avatar-owner','avatar-owner','Before')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewPostgresUserRepository(db)
+	u, err := repo.GetByID(ctx, "avatar-owner")
+	if err != nil || u.DisplayName != "Before" {
+		t.Fatalf("upgrade changed identity: %v", err)
+	}
+	if data, err := repo.GetAvatar(ctx, u.ID); err != nil || data != nil {
+		t.Fatalf("expected initials after upgrade: %v", err)
+	}
+	if err := repo.SetAvatar(ctx, u.ID, []byte("thumbnail")); err != nil {
+		t.Fatal(err)
+	}
+	u.DisplayName = "After"
+	if err := repo.Upsert(ctx, u); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := repo.GetAvatar(ctx, u.ID); err != nil || string(data) != "thumbnail" {
+		t.Fatalf("identity refresh lost avatar: %v", err)
+	}
+	if err := repo.Delete(ctx, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := repo.GetAvatar(ctx, u.ID); err != nil || data != nil {
+		t.Fatalf("expected cascading avatar removal: %v", err)
+	}
+}

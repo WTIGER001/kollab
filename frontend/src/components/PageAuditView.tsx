@@ -344,12 +344,13 @@ export const PageAuditView: React.FC<PageAuditViewProps> = ({
                     >
                       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                         <UserAvatar
+                          userId={log.userId}
                           displayName={log.userDisplayName || "Unknown User"}
                           sx={{
                             width: 32,
                             height: 32,
-                            bgcolor: log.action === "edit" ? "color-mix(in srgb, var(--primary-color) 12%, transparent)" : "rgba(59, 130, 246, 0.12)",
-                            color: log.action === "edit" ? "var(--primary-color)" : "info.main",
+                            bgcolor: "var(--panel-color)",
+                            color: "var(--primary-text-color)",
                             fontSize: "12px",
                             fontWeight: 700
                           }}
@@ -422,6 +423,7 @@ export const PageAuditView: React.FC<PageAuditViewProps> = ({
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                     <UserAvatar
+                      userId={group.userId}
                       displayName={group.displayName}
                       sx={{
                         width: 40,

@@ -364,9 +364,10 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
                     }
                   >
                     <ListItemAvatar sx={{ minWidth: 36 }}>
-                      <UserAvatar 
+                      <UserAvatar
+                        userId={member.id}
                         displayName={member.username}
-                        sx={{ width: 28, height: 28, fontSize: "11px", fontWeight: 700, bgcolor: "primary.light" }}
+                        sx={{ width: 28, height: 28, fontSize: "11px", fontWeight: 700 }}
                       />
                     </ListItemAvatar>
                     <ListItemText 

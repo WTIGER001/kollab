@@ -83,6 +83,26 @@ When creating the MUI theme, preset overrides are spread first and their `palett
 
 Buttons and avatars pair `--primary-color` or `--secondary-color` with the corresponding `--primary-contrast` or `--secondary-contrast`. Hover backgrounds mix a small amount of the primary color into the surface. Cards inherit border, radius and shadow tokens. Theme selection does not persist styles to document JSON or trigger a collaborative edit. The Cards Grid example in Macro Showcase demonstrates this distinction.
 
-## 4. Verification
+## 4. Profile avatars
+
+[ProfileAvatar](../frontend/src/components/ProfileAvatar.tsx) lives on the General tab of `/personal/_settings`. It stages a change locally until the user saves. An undefined draft follows the cached thumbnail, a string previews a new PNG and `null` previews initials. The editor resets when the account ID changes. The [image preparation helper](../frontend/src/utils/avatar.ts) accepts JPEG, PNG and WebP files up to 5 MiB. It decodes the file with the browser’s orientation handling, draws the largest centered square onto a 192 × 192 canvas and releases the bitmap. The original file stays on the device.
+
+The [avatar handler](../api/internal/http/handler/avatar.go) runs behind the same local or OIDC bearer authentication as `/api/me`. All successful responses have the JSON shape `{"png": "<base64 PNG>"}` or `{"png": null}` and use `Cache-Control: private, no-store`.
+
+| Method | Route | Behavior |
+| --- | --- | --- |
+| GET | `/api/users/avatar?userId={id}` | Any signed-in user can read a thumbnail. Missing rows return null. |
+| PUT | `/api/me/avatar` | Accepts a JSON object with a base64 `png` field. Replaces only the authenticated principal’s thumbnail and returns the normalized image. |
+| DELETE | `/api/me/avatar` | Removes the authenticated principal’s thumbnail idempotently and returns null. |
+
+The server bounds the request to 256 KiB (413), checks PNG dimensions before decoding pixels and rejects malformed images or dimensions other than 192 × 192 (400). It converts decoded pixels to 8-bit NRGBA and re-encodes the PNG to discard ancillary data before writing. Both mutations take the owner ID exclusively from middleware.
+
+[Migration 0024](../api/internal/postgres/migrations/0024_user_avatars.sql) adds `user_avatars(user_id VARCHAR(255) PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, png BYTEA NOT NULL)` with a 192 KiB storage limit and the standard replication trigger. The separate row keeps image bytes out of identity lookups, OIDC upserts and preference patches. PostgreSQL uses an atomic upsert. The in-memory repository clones byte slices under its user mutex and removes the entry on account deletion.
+
+[UserAvatar](../frontend/src/components/UserAvatar.tsx) resolves images by stable user ID for signed-in viewers. The [React Query cache](../frontend/src/hooks/useAvatar.ts) shares one entry per ID across the navbar, member lists, comments, audit views and editor presence. Missing images fall back to initials. On save the client cancels any stale read and writes the server response to the cache. A failed save leaves the cached image and local draft intact. Other sessions pick up changes on a fresh read or a stale query refetch. Presence messages carry only the existing user ID, name and cursor color, with no image data or new WebSocket event.
+
+## 5. Verification
 
 The frontend suite checks both modes of every preset for text and action contrast on canvas and paper, keyboard selection, and workspace palette previews. The API handler suite exercises all ten preference values against both repositories. PostgreSQL upgrade tests cover seed replacement and retention of a customized pair.
+
+[Profile tests](../frontend/src/components/ProfileAvatar.test.tsx) cover preview, validation, cancellation, retry, removal and cache isolation for identical display names. [Handler tests](../api/internal/http/handler/handler_test.go) exercise both repositories. The [upgrade test](../api/internal/postgres/migration_upgrade_test.go) checks existing accounts, identity refresh and cascading deletion.

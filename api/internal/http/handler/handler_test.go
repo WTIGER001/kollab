@@ -1503,6 +1503,80 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 	var loginRes2 map[string]string
 	_ = json.Unmarshal(wLogin2.Body.Bytes(), &loginRes2)
 	token2 := loginRes2["token"]
+	t.Run("profile avatars", func(t *testing.T) {
+		const endpoint = "/api/me/avatar"
+		readPath := "/api/users/avatar?userId=" + regRes2.ID
+		for _, method := range []string{"GET", "PUT", "DELETE"} {
+			path := endpoint
+			if method == "GET" {
+				path = readPath
+			}
+			if _, status := sendReq(method, path, nil, ""); status != http.StatusUnauthorized {
+				t.Fatalf("anonymous %s returned %d", method, status)
+			}
+		}
+
+		upload := func(size int, pixel byte) []byte {
+			t.Helper()
+			img := image.NewNRGBA(image.Rect(0, 0, size, size))
+			img.Pix[0], img.Pix[3] = pixel, 255
+			var buf bytes.Buffer
+			if err := png.Encode(&buf, img); err != nil {
+				t.Fatal(err)
+			}
+			buf.WriteString("discard me")
+			body, err := json.Marshal(map[string]any{"png": buf.Bytes(), "userId": regRes.ID})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return body
+		}
+		checkAvatar := func(path string, want byte) {
+			t.Helper()
+			w, status := sendReq("GET", path, nil, token)
+			var result struct{ PNG []byte }
+			if status != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &result) != nil {
+				t.Fatalf("avatar read failed: %d", status)
+			}
+			if want == 0 {
+				if result.PNG != nil {
+					t.Fatal("expected initials")
+				}
+				return
+			}
+			img, err := png.Decode(bytes.NewReader(result.PNG))
+			if err != nil || bytes.Contains(result.PNG, []byte("discard me")) {
+				t.Fatal("expected a re-encoded PNG")
+			}
+			if red, _, _, _ := img.At(0, 0).RGBA(); byte(red>>8) != want {
+				t.Errorf("wrong avatar pixel: %d", red)
+			}
+		}
+
+		checkAvatar(readPath, 0)
+		for _, pixel := range []byte{43, 99} {
+			w, status := sendReq("PUT", endpoint, upload(192, pixel), token2)
+			if status != http.StatusOK {
+				t.Fatalf("avatar update failed: %d %s", status, w.Body.String())
+			}
+			checkAvatar(readPath, pixel)
+		}
+		checkAvatar("/api/users/avatar?userId="+regRes.ID, 0)
+		for _, invalid := range [][]byte{[]byte("invalid"), []byte(`{"png":"YmFk"}`), upload(193, 45)} {
+			if _, status := sendReq("PUT", endpoint, invalid, token2); status != http.StatusBadRequest {
+				t.Errorf("invalid avatar returned %d", status)
+			}
+		}
+		if _, status := sendReq("PUT", endpoint, make([]byte, (256<<10)+1), token2); status != http.StatusRequestEntityTooLarge {
+			t.Errorf("oversized avatar returned %d", status)
+		}
+		sendReq("DELETE", endpoint+"?userId="+regRes2.ID, nil, token)
+		checkAvatar(readPath, 99)
+		if _, status := sendReq("DELETE", endpoint, nil, token2); status != http.StatusOK {
+			t.Fatalf("avatar removal failed: %d", status)
+		}
+		checkAvatar(readPath, 0)
+	})
 
 	// User 2 GET preferences should return default "dark", completely unaffected by User 1's "light" preference
 	wPrefUser2, code := sendReq("GET", "/api/users/preferences", nil, token2)

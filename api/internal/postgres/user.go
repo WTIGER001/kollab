@@ -137,3 +137,23 @@ func (r *PostgresUserRepository) CreateInitialLocalAdmin(ctx context.Context, u 
 	}
 	return true, tx.Commit(ctx)
 }
+
+func (r *PostgresUserRepository) GetAvatar(ctx context.Context, id string) ([]byte, error) {
+	var png []byte
+	err := r.db.QueryRow(ctx, "SELECT png FROM user_avatars WHERE user_id = $1", id).Scan(&png)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return png, err
+}
+
+func (r *PostgresUserRepository) SetAvatar(ctx context.Context, id string, png []byte) error {
+	if png == nil {
+		_, err := r.db.Exec(ctx, "DELETE FROM user_avatars WHERE user_id = $1", id)
+		return err
+	}
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO user_avatars (user_id, png) VALUES ($1, $2)
+		ON CONFLICT (user_id) DO UPDATE SET png = EXCLUDED.png`, id, png)
+	return err
+}

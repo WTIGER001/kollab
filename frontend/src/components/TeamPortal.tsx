@@ -243,9 +243,10 @@ export const TeamPortal: React.FC<TeamPortalProps> = ({
               {members.map((member) => (
                 <ListItem key={member.id} disableGutters sx={{ py: 1 }}>
                   <ListItemAvatar sx={{ minWidth: 36 }}>
-                    <UserAvatar 
+                    <UserAvatar
+                      userId={member.id}
                       displayName={member.username}
-                      sx={{ width: 26, height: 26, fontSize: "10px", fontWeight: 700, bgcolor: "primary.light" }}
+                      sx={{ width: 26, height: 26, fontSize: "10px", fontWeight: 700 }}
                     />
                   </ListItemAvatar>
                   <ListItemText 

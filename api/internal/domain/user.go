@@ -21,6 +21,8 @@ type UserRepository interface {
 	Upsert(ctx context.Context, user *User) error
 	SetActive(ctx context.Context, id string, active bool) error
 	UpdatePassword(ctx context.Context, id, passwordHash string) error
+	GetAvatar(ctx context.Context, id string) ([]byte, error)
+	SetAvatar(ctx context.Context, id string, png []byte) error
 	UpdateProfile(ctx context.Context, id, email, displayName string) (*User, error)
 	Delete(ctx context.Context, id string) error
 	CreateInitialLocalAdmin(ctx context.Context, user *User) (bool, error)

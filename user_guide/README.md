@@ -11,7 +11,7 @@ Use these guides for the current application. Azure backup and general Jira inte
 - [Project portals](project_portal.md)
 - [Search](search.md)
 - [Reading, editing, and analytics](readonly_edit_modes.md)
-- [Themes](theming.md)
+- [Profile avatar and themes](theming.md)
 - [Page settings and custom URLs](page_settings.md)
 - [Trash and page indexes](trash_and_indexing.md)
 

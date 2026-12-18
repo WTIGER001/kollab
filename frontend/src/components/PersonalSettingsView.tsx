@@ -7,6 +7,7 @@ import { useSession } from "../auth/SessionContext";
 import { useAppStore } from "../store/useAppStore";
 import { TagsManager } from "./TagsManager";
 import { IntegrationsManager } from "./IntegrationsManager";
+import { ProfileAvatar } from "./ProfileAvatar";
 import { ThemeSelector } from "./ThemeSelector";
 
 interface PersonalSettingsViewProps {
@@ -68,6 +69,8 @@ export function PersonalSettingsView({
 
       {tab === 0 && (
         <Box sx={{ maxWidth: 1200, display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}>
+          {user && <ProfileAvatar key={user.id} userId={user.id} displayName={displayName}
+            username={username} personalPagesCount={personalPagesCount} />}
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
             <Box>
               <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>Appearance</Typography>
@@ -103,13 +106,6 @@ export function PersonalSettingsView({
                 <FormControlLabel value="compact" control={<Radio size="small" />} label="Compact list" />
               </RadioGroup>
             </FormControl>
-          </Box>
-          <Box sx={{ borderTop: "var(--border-width) var(--border-style) var(--border-color)", pt: 2, overflowWrap: "anywhere" }}>
-            <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>Account</Typography>
-            <Typography>{displayName} (@{username})</Typography>
-            <Typography variant="body2" sx={{ color: "var(--text-secondary)" }}>
-              {personalPagesCount} private {personalPagesCount === 1 ? "page" : "pages"}
-            </Typography>
           </Box>
         </Box>
       )}

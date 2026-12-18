@@ -170,6 +170,12 @@ func (m *mockUserRepository) SetActive(ctx context.Context, id string, active bo
 func (m *mockUserRepository) UpdatePassword(ctx context.Context, id, passwordHash string) error {
 	return nil
 }
+func (m *mockUserRepository) GetAvatar(ctx context.Context, id string) ([]byte, error) {
+	return nil, nil
+}
+func (m *mockUserRepository) SetAvatar(ctx context.Context, id string, png []byte) error {
+	return nil
+}
 func (m *mockUserRepository) UpdateProfile(ctx context.Context, id, email, displayName string) (*domain.User, error) {
 	return nil, nil
 }

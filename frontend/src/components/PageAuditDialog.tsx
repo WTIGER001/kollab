@@ -250,9 +250,10 @@ export const PageAuditDialog: React.FC<PageAuditDialogProps> = ({
               <Box key={g.userId} sx={{ borderBottom: "1px solid color-mix(in srgb, var(--border-color) 40%, transparent)", pb: 2, "&:last-child": { borderBottom: "none", pb: 0 } }}>
                 {/* User Header */}
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1.75 }}>
-                  <UserAvatar 
+                  <UserAvatar
+                    userId={g.userId}
                     displayName={g.displayName}
-                    sx={{ width: 32, height: 32, bgcolor: "color-mix(in srgb, var(--primary-color) 10%, transparent)", color: "primary.light", fontSize: "13px", fontWeight: 700 }}
+                    sx={{ width: 32, height: 32, bgcolor: "color-mix(in srgb, var(--primary-color) 10%, transparent)", color: "var(--primary-text-color)", fontSize: "13px", fontWeight: 700 }}
                   />
                   <Box sx={{ flexGrow: 1 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "13.5px", lineHeight: 1.2 }}>
@@ -329,9 +330,10 @@ export const PageAuditDialog: React.FC<PageAuditDialogProps> = ({
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                    <UserAvatar 
+                    <UserAvatar
+                      userId={l.userId}
                       displayName={l.userDisplayName}
-                      sx={{ width: 28, height: 28, bgcolor: "background.paper", border: "1px solid var(--border-color)", color: "text.primary", fontSize: "11px", fontWeight: 700 }}
+                      sx={{ width: 28, height: 28, bgcolor: "var(--panel-color)", border: "1px solid var(--border-color)", color: "var(--text-primary)", fontSize: "11px", fontWeight: 700 }}
                     />
                     <Box>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>

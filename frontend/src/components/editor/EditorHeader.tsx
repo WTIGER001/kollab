@@ -1,4 +1,6 @@
 import React from "react";
+import { UserAvatar } from "../UserAvatar";
+import type { UserPresence } from "../../hooks/usePresence";
 import {
   Box,
   Typography,
@@ -57,7 +59,7 @@ export interface EditorHeaderProps {
   canEdit?: boolean;
   showComments?: boolean;
   setShowComments?: (val: boolean) => void;
-  uniqueActiveUsers: any[];
+  uniqueActiveUsers: UserPresence[];
   moreMenuAnchor: HTMLElement | null;
   historyOpen: boolean;
   attachments: any[];
@@ -369,43 +371,20 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 data-mobile-secondary
                 sx={{ display: "flex", alignItems: "center", gap: 0.5, mr: 1 }}
               >
-                {uniqueActiveUsers.map((user) => {
-                  const initials = user.username
-                    ? user.username
-                        .split(" ")
-                        .map((n: string) => n[0])
-                        .join("")
-                        .substring(0, 2)
-                        .toUpperCase()
-                    : "??";
-                  return (
-                    <Tooltip
-                      key={user.userId}
-                      title={`${user.username} (Online)`}
-                      arrow
-                    >
-                      <Box
-                        sx={{
-                          width: 22,
-                          height: 22,
-                          borderRadius: "50%",
-                          backgroundColor: user.color,
-                          color: "#ffffff",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "8.5px",
-                          fontWeight: 700,
-                          border: "1.5px solid var(--panel-color)",
-                          boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-                          userSelect: "none",
-                        }}
-                      >
-                        {initials}
-                      </Box>
-                    </Tooltip>
-                  );
-                })}
+                {uniqueActiveUsers.map((user) => (
+                  <Tooltip key={user.userId} title={`${user.username} (Online)`} arrow>
+                    <UserAvatar
+                      userId={user.userId}
+                      displayName={user.username}
+                      sx={{
+                        width: 22, height: 22, fontSize: "8.5px",
+                        "--cursor-color": user.color,
+                        border: "2px solid var(--cursor-color, var(--border-color))",
+                        boxShadow: "var(--shadow-elevation)",
+                      }}
+                    />
+                  </Tooltip>
+                ))}
               </Box>
             )}
 

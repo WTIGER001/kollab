@@ -208,7 +208,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {activeComments.map(comment => (
               <Box key={comment.id} sx={{ display: "flex", gap: 1.5, "&:hover .delete-btn": { opacity: 1 } }}>
-                <UserAvatar displayName={comment.createdByName} />
+                <UserAvatar userId={comment.createdBy} displayName={comment.createdByName} />
                 <Box sx={{ flex: 1 }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <Box>

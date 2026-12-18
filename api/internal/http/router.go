@@ -98,6 +98,10 @@ func NewRouter(jwtSecret []byte, jwksCache *mid.JWKSCache, userRepo domain.UserR
 	// Protected routes
 	r.Route("/api", func(r chi.Router) {
 		r.Use(mid.AuthMiddleware(jwtSecret, jwksCache, userRepo))
+		avatars := handler.AvatarHandler{Users: userRepo}
+		r.Get("/users/avatar", avatars.Get)
+		r.Put("/me/avatar", avatars.Put)
+		r.Delete("/me/avatar", avatars.Delete)
 		r.Get("/me", func(w http.ResponseWriter, r *http.Request) {
 			id, _ := mid.GetUserID(r.Context())
 			u, err := userRepo.GetByID(r.Context(), id)

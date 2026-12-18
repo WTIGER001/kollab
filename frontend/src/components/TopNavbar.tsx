@@ -32,6 +32,8 @@ import {
   BookOpen
 } from "lucide-react";
 import type { Team } from "../services/api";
+import type { UserPresence } from "../hooks/usePresence";
+import { useSession } from "../auth/SessionContext";
 import { UserAvatar } from "./UserAvatar";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -53,7 +55,7 @@ interface TopNavbarProps {
   onOpenTasks?: () => void;
   onOpenMentions?: () => void;
   onOpenNotifications?: () => void;
-  activeUsers?: any[];
+  activeUsers?: UserPresence[];
   developerMode?: boolean;
   onToggleDeveloperMode?: (enabled: boolean) => void;
   sidebarOpen: boolean;
@@ -86,6 +88,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   isMobile = false,
   isAdminRoute = false,
 }) => {
+  const { user } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.pathname === "/search" ? location.search : "");
@@ -258,15 +261,16 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <Box sx={{ display: { xs: "none", sm: "flex" }, alignItems: "center", gap: -0.5, mr: 1 }}>
             {activeUsers.slice(0, 3).map((user, idx) => (
               <Tooltip key={user.userId || idx} title={user.username || "Active User"}>
-                <UserAvatar 
+                <UserAvatar
+                  userId={user.userId}
                   displayName={user.username || "Active User"}
                   sx={{ 
                     width: 22, 
                     height: 22, 
                     fontSize: "9px", 
                     fontWeight: 700, 
-                    border: "2px solid var(--panel-color)",
-                    bgcolor: user.color || "primary.main" 
+                    "--cursor-color": user.color,
+                    border: "2px solid var(--cursor-color, var(--panel-color))",
                   }}
                 />
               </Tooltip>
@@ -351,7 +355,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             "&:hover": { backgroundColor: "color-mix(in srgb, var(--text-primary) 4%, transparent)" }
           }}
         >
-          <UserAvatar 
+          <UserAvatar
+            userId={user?.id}
             displayName={displayName}
             sx={{ width: 24, height: 24, fontSize: "10px", fontWeight: 700, bgcolor: "var(--panel-color)", color: "var(--primary-text-color)", border: "1px solid var(--border-color)" }}
           />

@@ -1,6 +1,7 @@
 package user
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"sync"
@@ -9,13 +10,15 @@ import (
 )
 
 type InMemoryUserRepository struct {
-	mu    sync.RWMutex
-	users map[string]*domain.User
+	mu      sync.RWMutex
+	avatars map[string][]byte
+	users   map[string]*domain.User
 }
 
 func NewInMemoryUserRepository() *InMemoryUserRepository {
 	return &InMemoryUserRepository{
-		users: make(map[string]*domain.User),
+		avatars: make(map[string][]byte),
+		users:   make(map[string]*domain.User),
 	}
 }
 
@@ -116,6 +119,7 @@ func (r *InMemoryUserRepository) Delete(ctx context.Context, id string) error {
 	if _, ok := r.users[id]; !ok {
 		return errors.New("user not found")
 	}
+	delete(r.avatars, id)
 	delete(r.users, id)
 	return nil
 }
@@ -153,5 +157,25 @@ func (r *InMemoryUserRepository) Upsert(ctx context.Context, user *domain.User) 
 		}
 		r.users[user.ID] = &copy
 	}
+	return nil
+}
+
+func (r *InMemoryUserRepository) GetAvatar(ctx context.Context, id string) ([]byte, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return bytes.Clone(r.avatars[id]), nil
+}
+
+func (r *InMemoryUserRepository) SetAvatar(ctx context.Context, id string, png []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if png == nil {
+		delete(r.avatars, id)
+		return nil
+	}
+	if r.users[id] == nil {
+		return errors.New("user not found")
+	}
+	r.avatars[id] = bytes.Clone(png)
 	return nil
 }
