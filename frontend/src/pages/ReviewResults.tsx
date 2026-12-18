@@ -8,6 +8,8 @@ import {
   Square,
   ArrowLeft,
 } from "lucide-react";
+import { useReviewSession } from "./useReviewSession";
+import { RefineFinding } from "./RefineFinding";
 import { createComment, type Document } from "../services/api";
 import { reviewModeName, type ReviewMode } from "./reviewModes";
 export type Page = Pick<Document, "id" | "title">;
@@ -19,6 +21,9 @@ type Edit = {
   accept?: boolean;
 };
 export interface Item {
+  version?: number;
+  accepted?: boolean[];
+  dismissed?: number[];
   reviewMode?: ReviewMode;
   documentId: string;
   title: string;
@@ -41,11 +46,10 @@ export interface Item {
 function FindingActions({ item, reason }: { item: Item; reason: string }) {
   const [draft, setDraft] = useState(reason);
   const [state, setState] = useState<
-    "idle" | "editing" | "sending" | "posted" | "dismissed" | "error"
+    "idle" | "editing" | "sending" | "posted" | "error"
   >("idle");
   if (state === "posted") return <p>Posted to page comments.</p>;
-  if (state === "dismissed")
-    return <button onClick={() => setState("idle")}>Undo dismissal</button>;
+
   if (state === "idle")
     return (
       <div className="row">
@@ -54,7 +58,6 @@ function FindingActions({ item, reason }: { item: Item; reason: string }) {
             Draft page comment
           </button>
         )}
-        <button onClick={() => setState("dismissed")}>Dismiss for now</button>
       </div>
     );
   return (
@@ -95,12 +98,13 @@ export interface Batch {
   objective: string;
 }
 interface Props {
+  onBusy?: (value: boolean) => void;
   batch: Batch;
   items: Item[];
   pending: Item[];
   busy: string;
   setItems: (items: Item[]) => void;
-  apply: () => void;
+  apply: (versions: Map<string, number>) => void;
   stop: () => void;
   close: () => void;
 }
@@ -128,11 +132,36 @@ export function ReviewResults({
   items,
   pending,
   busy,
-  setItems,
+  setItems: commit,
+  onBusy,
   apply,
   stop,
   close,
 }: Props) {
+  const session = useReviewSession(items, commit);
+  const setItems = session.change;
+  const locked = !!busy || !!session.refining;
+  const waiting = locked || session.saving || !!session.error;
+  useEffect(() => {
+    onBusy?.(!!session.refining || session.saving || !!session.error);
+  }, [onBusy, session.refining, session.saving, session.error]);
+  function dismiss(p: Item, id: number, hide: boolean) {
+    setItems(
+      items.map((row) =>
+        row !== p
+          ? row
+          : {
+              ...p,
+              dismissed: hide
+                ? [...(p.dismissed ?? []), id]
+                : p.dismissed?.filter((x) => x !== id),
+              edits: p.edits.map((e) =>
+                e.id === id ? { ...e, accept: false } : e,
+              ),
+            },
+      ),
+    );
+  }
   const [severity, setSeverity] = useState("");
   const top = useRef<HTMLHeadingElement>(null);
   const { targets, failed, review } = batch;
@@ -144,10 +173,12 @@ export function ReviewResults({
   const stopped = !running && processed < targets.length;
   const all = items.flatMap((p) => p.findings);
   const remaining = items.filter((p) => !p.applied);
-  const editCount = remaining.reduce((sum, p) => sum + p.edits.length, 0);
+  const available = (p: Item) =>
+    p.edits.filter((e) => !p.dismissed?.includes(e.id));
+  const editCount = remaining.reduce((sum, p) => sum + available(p).length, 0);
   const additions = remaining.reduce(
     (count, p) =>
-      count + p.edits.filter((e) => e.kind === "insertAfter").length,
+      count + available(p).filter((e) => e.kind === "insertAfter").length,
     0,
   );
   const readOnly = batch.reviewMode === "reviewOnly";
@@ -157,7 +188,9 @@ export function ReviewResults({
     0,
   );
   const visible = (p: Item, id: number) =>
-    !severity || p.findings.some((f) => f.id === id && f.severity === severity);
+    !p.dismissed?.includes(id) &&
+    (!severity ||
+      p.findings.some((f) => f.id === id && f.severity === severity));
   const hidden = pending.some((p) =>
     p.edits.some((e) => e.accept && !visible(p, e.id)),
   );
@@ -258,7 +291,7 @@ export function ReviewResults({
             </strong>
             <textarea
               readOnly={restore}
-              disabled={!!busy}
+              disabled={locked}
               value={e.after}
               onChange={(ev) => edit({ after: ev.target.value, accept: false })}
             />
@@ -297,7 +330,7 @@ export function ReviewResults({
         <label className="row">
           <input
             type="checkbox"
-            disabled={!!busy}
+            disabled={locked}
             checked={!!e.accept}
             onChange={(ev) => edit({ accept: ev.target.checked })}
           />
@@ -325,7 +358,11 @@ export function ReviewResults({
               <Square size={13} /> Stop
             </button>
           ) : (
-            <button onClick={close}>
+            <button
+              disabled={!!session.refining || session.saving}
+              onClick={close}
+            >
+              {session.error && "Discard unsaved decisions · "}
               <ArrowLeft size={16} />{" "}
               {batch.phase === "history"
                 ? "Back to Change Sets"
@@ -382,9 +419,26 @@ export function ReviewResults({
             <p className="prose">{batch.objective}</p>
           ))}
       </section>
+      {session.error && (
+        <div className="note row" role="alert">
+          Unsaved changes. {session.error}{" "}
+          <button onClick={() => session.flush()}>Retry saving</button>
+        </div>
+      )}
       {!running && (all.length > 0 || editCount > 0) && (
         <div className="results-controls stack">
           <div className="row">
+            {review && (
+              <span role="status" className="save-state">
+                {session.saving
+                  ? "Saving decisions…"
+                  : session.error
+                    ? "Unsaved"
+                    : session.saved
+                      ? "Saved to Change Sets"
+                      : ""}
+              </span>
+            )}
             {all.length > 0 && (
               <select
                 aria-label="Filter findings"
@@ -410,13 +464,13 @@ export function ReviewResults({
               <>
                 <button
                   className="push"
-                  disabled={!!busy || hidden}
+                  disabled={locked || hidden}
                   onClick={() => selectEdits(true)}
                 >
                   {severity ? "Select visible edits" : "Select all edits"}
                 </button>
                 <button
-                  disabled={!!busy || !selected}
+                  disabled={locked || !selected}
                   onClick={() => selectEdits(false)}
                 >
                   Clear edits
@@ -424,14 +478,14 @@ export function ReviewResults({
                 <button
                   className="primary"
                   disabled={
-                    !!busy ||
+                    waiting ||
                     !pending.length ||
                     hidden ||
                     pending.some((p) =>
                       p.edits.some((e) => e.accept && !e.after.trim()),
                     )
                   }
-                  onClick={apply}
+                  onClick={() => apply(session.versions.current)}
                 >
                   Apply selected ({count(pending.length, "page")})
                 </button>
@@ -536,6 +590,7 @@ export function ReviewResults({
                 </p>
               )}
               {p.findings.map((f) => {
+                const dismissed = p.dismissed?.includes(f.id);
                 const proposals = edits.filter((x) => x.id === f.id);
                 return (
                   <div
@@ -549,15 +604,51 @@ export function ReviewResults({
                       </span>
                       <span>Passage {f.id}</span>
                     </div>
-                    <div className="prose reason">{f.reason}</div>
-                    {proposals.length
-                      ? proposals.map((e) => editField(p, e))
-                      : f.passage && (
-                          <blockquote className="prose">{f.passage}</blockquote>
-                        )}
-                    <div className="row finding-actions">
-                      <FindingActions item={p} reason={f.reason} />
-                    </div>
+                    {dismissed ? (
+                      <div className="row">
+                        <span>Dismissed</span>
+                        <button
+                          disabled={locked}
+                          onClick={() => dismiss(p, f.id, false)}
+                        >
+                          Undo dismissal
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="prose reason">{f.reason}</div>
+                        {proposals.length
+                          ? proposals.map((e) => editField(p, e))
+                          : f.passage && (
+                              <blockquote className="prose">
+                                {f.passage}
+                              </blockquote>
+                            )}
+                        <div className="row finding-actions">
+                          {!p.applied && !running && p.reviewMode && (
+                            <RefineFinding
+                              item={p}
+                              id={f.id}
+                              disabled={waiting}
+                              question={f.severity === "question"}
+                              working={
+                                session.refining === p.documentId + "-" + f.id
+                              }
+                              submit={session.refine}
+                            />
+                          )}
+                          <FindingActions item={p} reason={f.reason} />
+                          {!p.applied && !running && (
+                            <button
+                              disabled={locked}
+                              onClick={() => dismiss(p, f.id, true)}
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}

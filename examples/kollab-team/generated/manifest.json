@@ -1,7 +1,7 @@
 {
   "format": "kollab.showcase.content.v1",
   "timestamp": "2026-09-12T12:00:00Z",
-  "pageCount": 119,
+  "pageCount": 122,
   "projects": [
     "Features",
     "Technical Implementation",
@@ -10,8 +10,9 @@
   "nodeInventory": [
     {
       "type": "bulletList",
-      "count": 139,
+      "count": 143,
       "pages": [
+        "guides-ai",
         "macro-showcase",
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
@@ -25,6 +26,8 @@
         "ref-design-26_confluence_style_permissions",
         "ref-design-28_admin_settings_navigation",
         "ref-design-production_readiness",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-basic_formatting",
         "ref-user_guide-comments",
@@ -160,7 +163,7 @@
     },
     {
       "type": "doc",
-      "count": 119,
+      "count": 122,
       "pages": [
         "architecture",
         "assessment",
@@ -173,6 +176,7 @@
         "document-model",
         "features-home",
         "guides-administration",
+        "guides-ai",
         "guides-authoring",
         "guides-collaboration",
         "guides-workspace",
@@ -245,6 +249,8 @@
         "ref-design-multi_instance_sync",
         "ref-design-production_readiness",
         "ref-design-responsive_authoring",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -294,7 +300,7 @@
     },
     {
       "type": "heading",
-      "count": 646,
+      "count": 661,
       "pages": [
         "architecture",
         "assessment",
@@ -303,6 +309,7 @@
         "consistency",
         "document-model",
         "features-home",
+        "guides-ai",
         "integrations-demo",
         "knowledge-directory",
         "macro-ai-content",
@@ -371,6 +378,8 @@
         "ref-design-multi_instance_sync",
         "ref-design-production_readiness",
         "ref-design-responsive_authoring",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -464,9 +473,10 @@
     },
     {
       "type": "listItem",
-      "count": 813,
+      "count": 838,
       "pages": [
         "features-home",
+        "guides-ai",
         "macro-showcase",
         "maintenance",
         "ref-design-02_editor_core",
@@ -482,6 +492,8 @@
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-production_readiness",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -744,7 +756,7 @@
     },
     {
       "type": "macro:page-properties",
-      "count": 72,
+      "count": 75,
       "pages": [
         "architecture",
         "assessment",
@@ -757,6 +769,7 @@
         "document-model",
         "features-home",
         "guides-administration",
+        "guides-ai",
         "guides-authoring",
         "guides-collaboration",
         "guides-workspace",
@@ -782,6 +795,8 @@
         "ref-design-multi_instance_sync",
         "ref-design-production_readiness",
         "ref-design-responsive_authoring",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -920,9 +935,10 @@
     },
     {
       "type": "orderedList",
-      "count": 94,
+      "count": 97,
       "pages": [
         "features-home",
+        "guides-ai",
         "maintenance",
         "ref-design-02_editor_core",
         "ref-design-03_macros_and_plugins",
@@ -933,6 +949,8 @@
         "ref-design-11_enterprise_publishing_and_templates",
         "ref-design-12_page_routing_and_slugs",
         "ref-design-container_releases",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -964,7 +982,7 @@
     },
     {
       "type": "paragraph",
-      "count": 2146,
+      "count": 2255,
       "pages": [
         "architecture",
         "assessment",
@@ -977,6 +995,7 @@
         "document-model",
         "features-home",
         "guides-administration",
+        "guides-ai",
         "guides-authoring",
         "guides-collaboration",
         "guides-workspace",
@@ -1049,6 +1068,8 @@
         "ref-design-multi_instance_sync",
         "ref-design-production_readiness",
         "ref-design-responsive_authoring",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -1097,13 +1118,14 @@
     },
     {
       "type": "table",
-      "count": 17,
+      "count": 21,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "guides-ai",
         "macro-table",
         "macro-table-report",
         "maintenance",
@@ -1112,19 +1134,22 @@
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-theming",
         "training-home"
       ]
     },
     {
       "type": "tableCell",
-      "count": 281,
+      "count": 317,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "guides-ai",
         "macro-table",
         "macro-table-report",
         "maintenance",
@@ -1133,19 +1158,22 @@
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-theming",
         "training-home"
       ]
     },
     {
       "type": "tableHeader",
-      "count": 46,
+      "count": 54,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "guides-ai",
         "macro-table",
         "macro-table-report",
         "maintenance",
@@ -1154,6 +1182,8 @@
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-theming",
         "training-home"
       ]
@@ -1168,13 +1198,14 @@
     },
     {
       "type": "tableRow",
-      "count": 120,
+      "count": 142,
       "pages": [
         "architecture",
         "authoring-demo",
         "consistency",
         "document-model",
         "features-home",
+        "guides-ai",
         "macro-table",
         "macro-table-report",
         "maintenance",
@@ -1183,6 +1214,8 @@
         "ref-design-28_admin_settings_navigation",
         "ref-design-container_releases",
         "ref-design-multi_instance_sync",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-theming",
         "training-home"
       ]
@@ -1221,7 +1254,7 @@
     },
     {
       "type": "text",
-      "count": 6568,
+      "count": 6984,
       "pages": [
         "architecture",
         "assessment",
@@ -1234,6 +1267,7 @@
         "document-model",
         "features-home",
         "guides-administration",
+        "guides-ai",
         "guides-authoring",
         "guides-collaboration",
         "guides-workspace",
@@ -1306,6 +1340,8 @@
         "ref-design-multi_instance_sync",
         "ref-design-production_readiness",
         "ref-design-responsive_authoring",
+        "ref-user_guide-ai_assistant",
+        "ref-user_guide-ai_maintenance",
         "ref-user_guide-attachments_and_previews",
         "ref-user_guide-backups_and_restores",
         "ref-user_guide-basic_formatting",
@@ -1348,7 +1384,7 @@
   "sourceHashes": {
     "examples/kollab-team/pages/welcome.md": "1a74ffd1c2fe9f2a51d45546bbeb5a960fbeb003428c5445fc6f5f0d5c14e418",
     "examples/kollab-team/pages/maintenance.md": "ee8fb8894a555968fe00370e7425f846468c6955e0baea1a9fc6f29b8bd04385",
-    "examples/kollab-team/pages/features-home.md": "540ae19da941c9a9be8c5d20708f777a55bcac36ee1f4a442663e4b192397017",
+    "examples/kollab-team/pages/features-home.md": "0b4bba48994dd3f9e7a6b44f198aa0cd8fb6e7fd25c04d037956fd361aec4ecd",
     "examples/kollab-team/pages/technical-home.md": "9c66769635aa453a7cc700ce27ac7a4d9a20cb12ee6a2c94c8287cf1fae3f6a3",
     "examples/kollab-team/pages/training-home.md": "711723de8d13b962e217e051a1b23b67290b35c6be6bfbf7930a46632730fdc5",
     "examples/kollab-team/pages/authoring-demo.md": "a61687ba439a016c95fb2f7d69e5a42e5e111542d8dee541022b1690ceb0d3d1",
@@ -1365,6 +1401,9 @@
     "examples/kollab-team/pages/workshop-recovery.md": "7d7a61f9fa5698a6c999da5656c3903eb27f5c4a05e78cea2aa19b72a5dbe3bc",
     "examples/kollab-team/pages/workshop-technical.md": "da2efac75529646bf9defa7e8f17d6a8efd61c491ee2df9dfff9bcb3ecf2571d",
     "examples/kollab-team/pages/assessment.md": "e51d499300b37262b613c9ffcac058c5fa5cae65d8dca63cd44fc2e34405d0e9",
+    "examples/kollab-team/pages/ai-maintenance.md": "2dc7a46e91f21faf31c6308cb73fb5106f5e19952a47458e2b4d7c356597db1e",
+    "user_guide/ai_maintenance.md": "5bbf3cafe62f15f1e80d794c13e5b9cd3d4b4a79413051f6e06ed109894828a7",
+    "user_guide/ai_assistant.md": "1d0645342cedc058ea52f95b76a2ed05abdcdfcdee369a0df8f12b55c8efa596",
     "user_guide/first_start.md": "93dbdcf01f98086a03206169909955c28b1d46a2b42cf7664af4341c923ebca6",
     "user_guide/teams_directory.md": "820a86dac0f5f8615a9c79f38b586fab18e51dfe72a562d902af0b18f67d1f0a",
     "user_guide/project_portal.md": "bb5800d9a134eca5827bb276b51a4ee63511aa0391a7678996f67fe0b77cb84c",
@@ -1413,8 +1452,8 @@
     "design/production_readiness.md": "1c44496f7159c9b83b8703976a3634dd5d4260b8f63d7e8f1a3ee1f35c646a25",
     "examples/kollab-team/showcase.mjs": "a3d8972db88497b069477aafc3345f75f67607dd70cab6a77a43c285a2cbb0c0",
     "frontend/src/components/workspace/workshop.json": "81a82d49b2ac73929b1a19071bd693d2eb8ed57008ee1576d2f1957aac5ecaa3",
-    "examples/kollab-team/catalog.json": "abd39f0b42af90ac443d7ad37aafdf2bc0285f93c34330502b0173a9b9057a57",
-    "examples/kollab-team/build.mjs": "7dfb55b72f1b6b5d4ea5378d858b9ddb46aab048f3c0505f535cf3c4caad2396",
+    "examples/kollab-team/catalog.json": "66437217becb28d4045c0d2fc38a5821ac3a06bcb5067f4fad0aa9b7764802fb",
+    "examples/kollab-team/build.mjs": "e39aa00ce5c420b2842e1df1e12b656905244d36be882a6ab072935c473a9754",
     "examples/kollab-team/slides.json": "d139e9651b6673e704a8c9182308a82a986fa704ec9f785b93471e3deb58bc56"
   },
   "assets": [
@@ -1457,8 +1496,8 @@
     {
       "source": "catalog.json",
       "storageKey": "attachments/8d0fd6f1-06e0-5f6e-bbc7-2dcc2772d071_Handbook catalog.json",
-      "sha256": "abd39f0b42af90ac443d7ad37aafdf2bc0285f93c34330502b0173a9b9057a57",
-      "size": 3009
+      "sha256": "66437217becb28d4045c0d2fc38a5821ac3a06bcb5067f4fad0aa9b7764802fb",
+      "size": 3212
     },
     {
       "source": "assets/course-cover.png",
@@ -1467,5 +1506,5 @@
       "size": 43728
     }
   ],
-  "contentSha256": "b576c608ca726640c7f5c3990422fe13cab50155725555f738a59e2830833a23"
+  "contentSha256": "56f9dd2a372b4dcbebdbf3e8dd2af88981ea66b3ee7025e7a718f430f0c5d9f7"
 }

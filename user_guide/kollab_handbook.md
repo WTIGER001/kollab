@@ -1,11 +1,11 @@
 # Kollab handbook demonstration
 
-The maintained handbook creates a **Kollab** team with three projects: **Features**, **Technical Implementation**, and **Training & Workshops**. Its 119 pages combine practical instructions, technical references, working macro examples, and guided exercises. A 22-slide PowerPoint with instructor notes is included as a page attachment.
+The maintained handbook creates a **Kollab** team with three projects: **Features**, **Technical Implementation**, and **Training & Workshops**. Its 122 pages combine practical instructions, technical references, working macro examples, and guided exercises. A 22-slide PowerPoint with instructor notes is included as a page attachment.
 
 ## Import the demonstration team
 
 1. Open **Server Settings → Backup & sync → Team & project transfer**.
-2. Choose **`kollab-handbook-team.zip`**. The preview should show 119 pages, 3 projects, and 8 files.
+2. Choose **`kollab-handbook-team.zip`**. The preview should show 122 pages, 3 projects, and 8 files.
 3. Choose an unused team name and abbreviation and select an existing local owner.
 4. Review the user mappings and access settings, then select **Create team & import**.
 5. Open the new **Kollab** team. Start in **Features**, or open **Training & Workshops** to download the course materials.
@@ -31,6 +31,7 @@ Changes on a shared page are visible to other readers. Use fictional answers in 
 
 ## Explore the demonstrations
 
+- **AI & page maintenance** includes a practice review, a comparison and guides to [review sessions](ai_maintenance.md) and [AI Capabilities](ai_assistant.md).
 - **Rich authoring demonstration:** callouts, status and date pills, tasks, tabs, expandable details, columns, tables, and exact-text blocks.
 - **Knowledge directory:** page indexes, tags, and a populated properties report.
 - **Reusable knowledge:** excerpts, excerpt includes, retained Markdown, templates, and snippets.

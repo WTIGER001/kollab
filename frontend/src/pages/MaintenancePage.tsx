@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useParams,
+  useSearchParams,
+  useNavigate,
+} from "react-router-dom";
 import {
   fetchAllDocumentTags,
   fetchDocument,
@@ -26,6 +31,9 @@ import {
   type ReviewMode,
 } from "./reviewModes";
 import "./maintenance.css";
+import { ReviewJobs } from "./ReviewJobs";
+import { Consistency } from "./Consistency";
+import { restoreDecisions } from "./useReviewSession";
 
 interface Group {
   reviewMode?: ReviewMode;
@@ -59,6 +67,7 @@ interface Props {
 }
 const tabs = {
   review: "Review",
+  consistency: "Consistency",
   replace: "Find & replace",
   ask: "Ask Kollab",
   history: "Change Sets",
@@ -132,6 +141,10 @@ export default function MaintenancePage({ onNavigate }: Props) {
   const { view = "review" } = useParams();
   const [params] = useSearchParams();
   const cache = useQueryClient();
+  const navigate = useNavigate();
+  const [picker, setPicker] = useState(false);
+  const [background, setBackground] = useState(false);
+  const [sessionBusy, setSessionBusy] = useState(false);
   const { data: projects = [] } = useAllProjects();
   const [project, setProject] = useState(params.get("project") || "");
   const [tag, setTag] = useState("");
@@ -188,7 +201,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
     };
   }, [initial]);
   useEffect(() => {
-    if (view !== "history") return;
+    if (view !== "history" || batch) return;
     let active = true;
     request("/api/maintenance/history")
       .then((data) => {
@@ -200,7 +213,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
     return () => {
       active = false;
     };
-  }, [view]);
+  }, [view, batch]);
   function select(pages: Page[]) {
     setSelected(pages);
     setReference("");
@@ -248,7 +261,40 @@ export default function MaintenancePage({ onNavigate }: Props) {
       setInstruction(c.instructions || "");
     });
   }
+  function openPreview(list: Item[]) {
+    if (!list.length)
+      throw Error("Results unavailable. Check page access and refresh.");
+    setItems(list.map(restoreDecisions));
+    setBatch({
+      set: list[0].set,
+      phase: "history",
+      targets: list.map((p) => ({ id: p.documentId, title: p.title })),
+      failed: {},
+      review: list.some((p) => !!p.reviewMode || p.findings.length > 0),
+      reviewMode: list[0].reviewMode,
+      objective: list[0].objective,
+    });
+  }
   function plan(targets: Page[], revert?: string) {
+    if (!revert && view === "review" && background) {
+      void perform("Queuing review", async (signal) => {
+        await post(
+          "maintenance/jobs",
+          {
+            action: "start",
+            ids: targets.map((p) => p.id),
+            reviewMode,
+            profile,
+            instruction,
+            reference,
+            baseline,
+          },
+          signal,
+        );
+        navigate("/maintenance/history");
+      });
+      return;
+    }
     void perform("Preparing preview", async (signal) => {
       setItems([]);
       const set = crypto.randomUUID();
@@ -314,7 +360,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
   const pending = items.filter(
     (i) => !i.applied && i.edits.some((e) => e.accept),
   );
-  function apply() {
+  function apply(versions: Map<string, number>) {
     void perform("Applying selected edits", async (signal) => {
       for (const [index, item] of pending.entries()) {
         if (signal.aborted) break;
@@ -333,6 +379,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
               documentId: item.documentId,
               set: item.set,
               base: item.base,
+              version: versions.get(item.documentId) ?? item.version,
               edits: item.edits.filter((e) => e.accept),
             },
             signal,
@@ -375,6 +422,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
     }, {}),
   );
   function closeResults() {
+    setSessionBusy(false);
     setBatch(undefined);
     setItems([]);
     setErrors([]);
@@ -383,10 +431,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
     <div className="maintenance">
       <main>
         <h1>AI &amp; page maintenance</h1>
-        <p>
-          Explore your sources, check a page or review a group of edits before
-          applying them.
-        </p>
+
         <nav aria-label="Maintenance tools">
           {Object.entries(tabs).map(([path, title]) => (
             <Link
@@ -398,7 +443,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
               }
               aria-current={view === path ? "page" : undefined}
               onClick={(e) => {
-                if (busy) e.preventDefault();
+                if (busy || sessionBusy) e.preventDefault();
                 else {
                   closeResults();
                   setAnswer(undefined);
@@ -426,6 +471,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
             items={items}
             setItems={setItems}
             busy={busy}
+            onBusy={setSessionBusy}
             pending={pending}
             apply={apply}
             close={closeResults}
@@ -433,6 +479,14 @@ export default function MaintenancePage({ onNavigate }: Props) {
           />
         ) : view === "history" ? (
           <div className="stack">
+            <ReviewJobs
+              open={async (id) => {
+                const list: Item[] = await request(
+                  "/api/maintenance/history?set=" + encodeURIComponent(id),
+                );
+                openPreview(list);
+              }}
+            />
             <section>
               <h2>My Change Sets</h2>
               <p>
@@ -459,21 +513,7 @@ export default function MaintenancePage({ onNavigate }: Props) {
                       <button
                         disabled={!!busy}
                         onClick={() => {
-                          setItems(list);
-                          setBatch({
-                            set,
-                            phase: "history",
-                            targets: list.map((p) => ({
-                              id: p.documentId,
-                              title: p.title,
-                            })),
-                            failed: {},
-                            review: list.some(
-                              (p) => !!p.reviewMode || p.findings.length > 0,
-                            ),
-                            reviewMode: list[0].reviewMode,
-                            objective: list[0].objective,
-                          });
+                          openPreview(list);
                         }}
                       >
                         Open preview
@@ -502,9 +542,16 @@ export default function MaintenancePage({ onNavigate }: Props) {
           </div>
         ) : (
           <div className="columns">
-            <section>
+            <section className="source-picker" data-expanded={picker}>
               <div className="row">
                 <h2>Pages · {selected.length}</h2>
+                <button
+                  className="toggle-picker"
+                  aria-expanded={picker}
+                  onClick={() => setPicker(!picker)}
+                >
+                  {picker ? "Done" : "Choose pages"}
+                </button>
                 <button className="push" onClick={() => select([])}>
                   Clear
                 </button>
@@ -692,7 +739,12 @@ export default function MaintenancePage({ onNavigate }: Props) {
             </section>
             <div className="stack">
               <section>
-                {ask ? (
+                {view === "consistency" ? (
+                  <Consistency
+                    key={JSON.stringify(selected.map((p) => p.id))}
+                    pages={selected}
+                  />
+                ) : ask ? (
                   <>
                     <h2>
                       {one
@@ -708,21 +760,30 @@ export default function MaintenancePage({ onNavigate }: Props) {
                       by keywords. Check the cited passages before relying on an
                       answer.
                     </p>
-                    <select
-                      aria-label="Task"
-                      value={task}
-                      onChange={(e) => setTask(e.target.value)}
-                    >
-                      {tasks.map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
-                    <textarea
-                      aria-label="Question"
-                      placeholder="What changed in our deployment requirements?"
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                    />
+                    <label>
+                      Task
+                      <select
+                        aria-label="Task"
+                        value={task}
+                        onChange={(e) => setTask(e.target.value)}
+                      >
+                        {tasks.map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Question
+                      <textarea
+                        aria-label="Question"
+                        placeholder="What changed in our deployment requirements?"
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                      />
+                    </label>
+                    {selected.length > 20 && (
+                      <p role="alert">Choose up to 20 pages.</p>
+                    )}
                     <button
                       className="primary"
                       disabled={
@@ -816,41 +877,58 @@ export default function MaintenancePage({ onNavigate }: Props) {
                             ))}
                           </select>
                         </label>
-                        <label>
-                          Compare against
-                          <select
-                            value={baseline}
-                            onChange={(e) => setBaseline(e.target.value)}
-                          >
-                            <option value="">Full page review</option>
-                            <option value="approved">
-                              Changes since last approval
-                            </option>
-                            {versions.items
-                              .filter((v) => v.versionNumber > 0)
-                              .map((v) => (
-                                <option value={v.id} key={v.id}>
-                                  Version {v.versionNumber} · {v.changeSummary}
+                        <details className="review-options">
+                          <summary>
+                            Comparison options ·{" "}
+                            {baseline === "approved"
+                              ? "Since approval"
+                              : baseline
+                                ? "Since checkpoint"
+                                : "Full page"}
+                            {reference
+                              ? " · " +
+                                selected.find((p) => p.id === reference)?.title
+                              : ""}
+                          </summary>
+                          <div className="diff">
+                            <label>
+                              Compare against
+                              <select
+                                value={baseline}
+                                onChange={(e) => setBaseline(e.target.value)}
+                              >
+                                <option value="">Full page review</option>
+                                <option value="approved">
+                                  Changes since last approval
                                 </option>
-                              ))}
-                          </select>
-                        </label>
-                        {selected.length > 1 && (
-                          <label>
-                            Approved reference (excluded from edits)
-                            <select
-                              value={reference}
-                              onChange={(e) => setReference(e.target.value)}
-                            >
-                              <option value="">None</option>
-                              {selected.map((p) => (
-                                <option value={p.id} key={p.id}>
-                                  {p.title}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
+                                {versions.items
+                                  .filter((v) => v.versionNumber > 0)
+                                  .map((v) => (
+                                    <option value={v.id} key={v.id}>
+                                      Version {v.versionNumber} ·{" "}
+                                      {v.changeSummary}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                            {selected.length > 1 && (
+                              <label>
+                                Approved reference (excluded from edits)
+                                <select
+                                  value={reference}
+                                  onChange={(e) => setReference(e.target.value)}
+                                >
+                                  <option value="">None</option>
+                                  {selected.map((p) => (
+                                    <option value={p.id} key={p.id}>
+                                      {p.title}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                          </div>
+                        </details>
                         <label>
                           Review instructions
                           <textarea
@@ -859,14 +937,23 @@ export default function MaintenancePage({ onNavigate }: Props) {
                             onChange={(e) => setInstruction(e.target.value)}
                           />
                         </label>
-                        <p>
-                          {reviewMode === "reviewOnly"
-                            ? "No edits will be proposed. "
-                            : "You choose which changes to apply. "}
-                          Up to 10 targets per run. Each target sends one
-                          request to the configured provider. Check that any
-                          reference text is suitable for all target readers.
-                        </p>
+                        <label className="row">
+                          <input
+                            type="checkbox"
+                            checked={background}
+                            onChange={(e) => setBackground(e.target.checked)}
+                          />
+                          Run in background
+                        </label>
+                        {reference && (
+                          <p className="note">
+                            Check that reference text is suitable for all target
+                            readers.
+                          </p>
+                        )}
+                        {targets.length > 10 && (
+                          <p role="alert">Choose at most 10 target pages.</p>
+                        )}
                       </>
                     ) : (
                       <>
@@ -919,10 +1006,9 @@ export default function MaintenancePage({ onNavigate }: Props) {
                         </p>
                       </>
                     )}
-                    <p>
-                      Only editable text passages are checked. Links, comment
-                      marks, code and embedded blocks are skipped.
-                    </p>
+                    {review && !targets.length && (
+                      <p>Select 1–10 pages to start a review.</p>
+                    )}
                     <button
                       className="primary"
                       disabled={
@@ -932,9 +1018,22 @@ export default function MaintenancePage({ onNavigate }: Props) {
                       }
                       onClick={() => plan(targets)}
                     >
-                      {review ? "Review" : "Preview changes to"}{" "}
+                      {review
+                        ? background
+                          ? "Queue review of"
+                          : "Review"
+                        : "Preview changes to"}{" "}
                       {targets.length} {targets.length === 1 ? "page" : "pages"}
                     </button>
+                    <p>
+                      {review &&
+                        background &&
+                        "After queuing, you can close the browser. Check Change Sets for progress. "}
+                      {review &&
+                        "One AI request per target, up to 10. No changes are applied automatically. "}
+                      Links, comment marks, code and embedded blocks are
+                      skipped.
+                    </p>
                   </>
                 )}
               </section>

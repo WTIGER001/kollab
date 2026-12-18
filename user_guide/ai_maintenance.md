@@ -6,7 +6,7 @@ For key setup, provider testing and individual switches, see [AI Capabilities](a
 
 ## Select pages and save a collection
 
-1. Search by keyword, choose a project or start with recent pages. Expand **Filter listed pages** to narrow the list by tag or last update date. Select the pages you want. Check **Selected pages** before starting, especially after changing filters.
+1. On a phone, tap **Choose pages** and finish with **Done**. Search by keyword, choose a project or start with recent pages. Expand **Filter listed pages** to narrow the list by tag or last update date. Select the pages you want. Check **Selected pages** before starting, especially after changing filters.
 2. Expand **Save a collection** and enter a name. By default this saves the selected page IDs. Select **Re-run this search or project filter** to use the current matching list each time instead. Keyword searches show a limited result set, so check the list for missing pages.
 3. The collection includes your review mode, reviewer profile and instructions. Older collections start in **Review and propose fixes**. It is private to your account. Removing a collection leaves its pages intact.
 
@@ -22,7 +22,7 @@ Choose **Review**, then pick a mode above **Reviewer**.
 
 For a training page, try “Make this useful to a first-time reader. Correct unclear instructions and add a short worked example under the Example heading.” The reviewer may ask for missing facts rather than inventing details.
 
-Select a reviewer, then check the full page, changes since its last approval or a single page against a checkpoint. To compare several pages against a policy, add the policy page and choose it as the approved reference. The reference is excluded from edits. Make sure the reference is suitable for everyone who can see the target pages.
+Select a reviewer. Expand **Comparison options** to check the full page, changes since its last approval or a single page against a checkpoint. To compare several pages against a policy, add the policy page and choose it as the approved reference. The reference is excluded from edits. Make sure the reference is suitable for everyone who can see the target pages.
 
 For example, try “Update installation requirements to Java 21. Preserve historical notes and flag unverified image names.” A review sends one request per target, up to ten targets at a time. Use **Stop** to interrupt the run. A provider may charge for work already started.
 
@@ -30,7 +30,7 @@ For example, try “Update installation requirements to Java 21. Preserve histor
 
 When you start, the page list and form give way to full-width results. The progress bar counts pages that have returned a result or an error. The timer shows elapsed time. The current page is marked **Reviewing** and later pages are **Queued**. If you stop, finished pages stay available and remaining pages show **Unfinished**. A failed page shows the reason beside its name.
 
-Expand a page by clicking its title or pressing Enter on its row. When the run finishes, the first page with findings opens. Compare the original passage with the proposed text under each finding. On narrow screens the two versions stack vertically. **Back to setup** restores your page selection and instructions. Unsaved edits and checkmarks are discarded when you leave results.
+Expand a page by clicking its title or pressing Enter on its row. When the run finishes, the first page with findings opens. Compare the original passage with the proposed text under each finding. On narrow screens the two versions stack vertically. **Back to setup** restores your page selection and instructions. Wait for **Saved to Change Sets** before leaving a review. Open **Change Sets → Open preview** to resume with your proposed text, selections and dismissals. If another tab changed the review, reopen the latest copy. If the page itself changed, run a new review.
 
 A finding can include **Proposed text** and **New content** together. The first changes the original passage. The second follows the indicated block. You can select either or both. **Rewritten section** can combine or rearrange adjacent plain paragraphs. Links, formatting and embedded blocks limit which paragraphs can be grouped.
 
@@ -38,7 +38,27 @@ Choose **Preview formatting** for an addition or rewritten section. Each nonempt
 
 Use **Filter findings** to focus on a severity. **Select visible edits** selects only the filtered proposals. If an earlier selection becomes hidden, show all severities or clear the selection before applying anything.
 
-Check the severity, passage and explanation. Dismissal is temporary. For reviews without a separate reference you can draft a page comment and edit it before posting. Check all claims yourself. The model cannot approve a page.
+Check the severity, passage and explanation. **Dismiss** removes all selections for that passage and keeps it out of bulk selection in this review. **Undo dismissal** restores the proposals with their checkboxes cleared. For reviews without a separate reference you can draft a page comment and edit it before posting. Check all claims yourself. The model cannot approve a page.
+
+### Revise a single finding
+
+- Choose **Refine with AI** to explain what should change. Try “Keep the first step and give the example a clearer title.” Choose **Revise finding**.
+- Choose **Regenerate** to request a different version immediately. Either action can replace both drafts for the passage. Other findings keep their decisions.
+- When the reviewer asks for a missing fact, choose **Answer question** in a mode that proposes edits. Enter the detail and choose **Draft from answer**. Check the result and select any edits you want. **Review only** still gives feedback without proposing text.
+
+Each follow-up makes a new AI request. A rejected response leaves the previous finding in place. Comment drafts and text in the feedback box stay on screen only until you leave.
+
+### Leave a review running
+
+Choose **Run in background**, then **Queue review**. Wait for **Change Sets** to show the job before closing the browser. The server reads each page when its turn arrives. The progress bar counts both completed and failed pages.
+
+Choose **Pause** to finish the current page and hold the rest. Choose **Resume** to continue. After a run finishes, **Retry failed pages** sends just those pages again. A bell beside the AI icon shows finished jobs even after you sign back in. Open **Review results** or **Mark read** to clear the notification. Results are private until you deliberately apply a change or post a comment.
+
+## Check consistency across pages
+
+Select **Consistency** and choose two to ten pages you can edit. The space must allow reviews on every page. Optionally describe a focus such as “Do all setup guides require the same Java version?” Choose **Compare**. Supported text from all selected pages goes to the provider together in a single request. Split very long sets into smaller comparisons.
+
+Each potential conflict shows the two page titles, passage numbers and excerpts. Check which guidance is current before making changes. This report makes no edits and lasts only while you keep it open. Use **Review** to propose fixes once you know the correct wording.
 
 ## Replace text without AI
 

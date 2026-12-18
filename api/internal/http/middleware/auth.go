@@ -19,6 +19,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
+	"kollab/api/internal/ai"
 	"kollab/api/internal/domain"
 )
 
@@ -387,6 +388,9 @@ func AuthMiddleware(jwtSecret []byte, jwksCache *JWKSCache, userRepo domain.User
 
 			ctx := context.WithValue(r.Context(), userIDKey, userID)
 			ctx = context.WithValue(ctx, usernameKey, username)
+			if id, ok := GetUserID(ctx); ok {
+				ctx = ai.WithActor(ctx, id)
+			}
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

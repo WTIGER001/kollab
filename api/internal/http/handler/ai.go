@@ -24,6 +24,7 @@ import (
 )
 
 type AIHandler struct {
+	meter         *ai.Meter
 	systemService domain.SystemService
 	aiClient      domain.LLMClient
 	docService    domain.DocumentService
@@ -114,8 +115,12 @@ func (h *AIHandler) Generate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "AI configuration failed: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	text, err := ai.Generate(r.Context(), client, req.Feature, prompt)
+	text, err := ai.Generate(ai.WithSpace(ai.WithActor(ai.WithMeter(r.Context(), h.meter), userID), ai.Space(team, project)), client, req.Feature, prompt)
 	if err != nil {
+		if err == ai.ErrBudget || err == ai.ErrMeter {
+			http.Error(w, err.Error(), 429)
+			return
+		}
 		http.Error(w, "AI generation failed", http.StatusInternalServerError)
 		return
 	}

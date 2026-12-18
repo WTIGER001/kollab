@@ -19,6 +19,9 @@
 - training: **Workshop 2: Review and recover a change** (`workshop-recovery`)
 - training: **Workshop 3: Trace an implementation** (`workshop-technical`)
 - training: **Readiness checklist and answers** (`assessment`)
+- features: **AI & page maintenance** (`guides-ai`)
+- features: **Review and maintain pages together** (`ref-user_guide-ai_maintenance`)
+- features: **AI assistant** (`ref-user_guide-ai_assistant`)
 - features: **Workspace and navigation** (`guides-workspace`)
 - features: **Getting Started with Kollab** (`ref-user_guide-first_start`)
 - features: **Teams Directory** (`ref-user_guide-teams_directory`)
@@ -124,7 +127,7 @@
 
 | Node or macro | Instances |
 | --- | ---: |
-| bulletList | 139 |
+| bulletList | 143 |
 | calloutPanel | 67 |
 | cardItem | 6 |
 | cardsGrid | 2 |
@@ -133,15 +136,15 @@
 | details | 10 |
 | detailsContent | 10 |
 | detailsSummary | 10 |
-| doc | 119 |
+| doc | 122 |
 | excerpt | 4 |
-| heading | 646 |
+| heading | 661 |
 | horizontalRule | 86 |
 | inlineDate | 3 |
 | inlineStatus | 3 |
 | layoutColumn | 11 |
 | layoutSection | 5 |
-| listItem | 813 |
+| listItem | 838 |
 | macro:ai-content | 2 |
 | macro:assets | 1 |
 | macro:attachments-list | 2 |
@@ -162,7 +165,7 @@
 | macro:mentions-list | 2 |
 | macro:mermaid | 22 |
 | macro:page-index | 2 |
-| macro:page-properties | 72 |
+| macro:page-properties | 75 |
 | macro:page-properties-report | 2 |
 | macro:poll | 1 |
 | macro:popular-labels | 2 |
@@ -176,15 +179,15 @@
 | macro:workbook | 1 |
 | mention | 2 |
 | noFormatPanel | 2 |
-| orderedList | 94 |
-| paragraph | 2146 |
+| orderedList | 97 |
+| paragraph | 2255 |
 | tabItem | 8 |
-| table | 17 |
-| tableCell | 281 |
-| tableHeader | 46 |
+| table | 21 |
+| tableCell | 317 |
+| tableHeader | 54 |
 | tableOfContents | 2 |
-| tableRow | 120 |
+| tableRow | 142 |
 | tabsContainer | 3 |
 | taskItem | 32 |
 | taskList | 8 |
-| text | 6568 |
+| text | 6984 |

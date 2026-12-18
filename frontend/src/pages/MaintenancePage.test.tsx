@@ -248,3 +248,129 @@ it.each([
   fireEvent.click(screen.getByText("Back to setup"));
   expect(screen.getByRole("radio", { name: label })).toBeChecked();
 });
+
+it("saves dismissal, excludes it from bulk apply, restores it and refines a question", async () => {
+  const saves: Record<string, unknown>[] = [];
+  let p = {
+    ...preview,
+    version: 0,
+    reviewMode: "fixes",
+    dismissed: [] as number[],
+    accepted: [false],
+  };
+  vi.mocked(request).mockImplementation(async (path, init) => {
+    if (path.endsWith("history")) return [p];
+    if (!init?.body) return [];
+    const q = JSON.parse(String(init.body));
+    if (path.endsWith("session")) {
+      saves.push(q);
+      if (q.version !== p.version) throw Error("Conflict");
+      if (q.passage === 2) {
+        p = {
+          ...p,
+          version: p.version + 1,
+          findings: [
+            p.findings[0],
+            {
+              ...p.findings[1],
+              reason: "Updated instructions",
+              severity: "suggestion",
+            },
+          ],
+          edits: [
+            p.edits[0],
+            { id: 2, before: "Start service", after: "Start the test server" },
+          ],
+        };
+      } else {
+        p = {
+          ...p,
+          version: p.version + 1,
+          dismissed: q.dismissed || [],
+          accepted: q.edits.map((e: { accept: boolean }) => !!e.accept),
+          edits: q.edits.map((e: { after: string }) => ({
+            ...p.edits[0],
+            after: e.after,
+          })),
+        };
+      }
+      return p;
+    }
+    return q.documentId === "a"
+      ? p
+      : { ...preview, documentId: "b", edits: [], findings: [] };
+  });
+  await startReview();
+  await screen.findByText("Review complete");
+  fireEvent.click(screen.getByLabelText("Accept passage 1"));
+  await screen.findByText("Saved to Change Sets");
+  fireEvent.click(screen.getAllByText("Dismiss")[0]);
+  await waitFor(() => expect(saves).toHaveLength(2));
+  await screen.findByText("Saved to Change Sets");
+  expect(p.accepted).toEqual([false]);
+  expect(p.dismissed).toEqual([1]);
+  expect(screen.queryByText("Select all edits")).toBeNull();
+  fireEvent.click(screen.getByText("Change Sets"));
+  fireEvent.click(await screen.findByText("Open preview"));
+  fireEvent.click(await screen.findByText("Undo dismissal"));
+  await screen.findByText("Saved to Change Sets");
+  expect(screen.getByLabelText("Accept passage 1")).not.toBeChecked();
+  fireEvent.click(screen.getByText("Answer question"));
+  fireEvent.change(screen.getByLabelText("Your answer"), {
+    target: { value: "Start the test server" },
+  });
+  fireEvent.click(screen.getByText("Draft from answer"));
+  expect(await screen.findByText("Updated instructions")).toBeVisible();
+  expect(saves.at(-1)).toMatchObject({
+    passage: 2,
+    feedback: "Start the test server",
+    version: 3,
+  });
+  expect(screen.getByLabelText("Accept passage 2")).not.toBeChecked();
+});
+
+it("queues a background review and offers pause and resume in Change Sets", async () => {
+  let status = "queued";
+  const actions: string[] = [];
+  vi.mocked(request).mockImplementation(async (path, init) => {
+    if (!path.endsWith("jobs")) return [];
+    if (init?.body) {
+      const body = JSON.parse(String(init.body));
+      actions.push(body.action);
+      if (body.action === "pause") status = "paused";
+      if (body.action === "resume") status = "queued";
+      return { id: "test" };
+    }
+    return [
+      {
+        id: "test",
+        mode: "fixes",
+        status,
+        pending: 2,
+        done: 0,
+        failed: 0,
+        errors: [],
+        created: new Date().toISOString(),
+      },
+    ];
+  });
+  render(
+    <MemoryRouter initialEntries={["/maintenance/review"]}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Routes>
+          <Route
+            path="/maintenance/:view"
+            element={<MaintenancePage onNavigate={vi.fn()} />}
+          />
+        </Routes>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByText("Select listed pages"));
+  fireEvent.click(screen.getByLabelText("Run in background"));
+  fireEvent.click(screen.getByText("Queue review of 2 pages"));
+  fireEvent.click(await screen.findByText("Pause"));
+  fireEvent.click(await screen.findByText("Resume"));
+  await screen.findByText("Pause");
+  expect(actions).toEqual(["start", "pause", "resume"]);
+});

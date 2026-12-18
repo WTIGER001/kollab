@@ -29,7 +29,7 @@ describe("Assistant previews", () => {
     expect(generateAIContent).toHaveBeenCalledWith("Make selection shorter", "page", "Plan\nNext");
     expect(editor.getJSON()).toEqual(initial);
     fireEvent.click(screen.getByText("Make Shorter"));
-    fireEvent.click(await screen.findByText("Regen"));
+    fireEvent.click(await screen.findByText("Regenerate"));
     fireEvent.click(await screen.findByText("Discard"));
     expect(close).toHaveBeenCalledOnce();
     expect(editor.getJSON()).toEqual(initial);

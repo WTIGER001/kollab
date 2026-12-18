@@ -27,6 +27,7 @@ import (
 )
 
 type DocumentHandler struct {
+	reviews    *maintenance
 	blocks     *blocks.Store
 	docService domain.DocumentService
 	hub        *ws.Hub

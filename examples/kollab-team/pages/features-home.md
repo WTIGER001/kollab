@@ -4,6 +4,8 @@ Use this project as a task-oriented handbook. The reference sections explain the
 
 Open the [Macro Showcase](page:macro-showcase) to try one block at a time, find its insertion shortcut and explore related examples.
 
+Open [AI & page maintenance](page:guides-ai) to compare instructions, practice an AI review and resume a saved Change Set.
+
 ## A useful first session
 
 1. Open the [Rich authoring demonstration](page:authoring-demo).

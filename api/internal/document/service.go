@@ -25,6 +25,7 @@ type DocumentService struct {
 	taskRepo      domain.TaskRepository
 	teamRepo      domain.TeamRepository
 	aiClient      domain.LLMClient
+	meter         *ai.Meter
 }
 
 func NewDocumentService(repo domain.DocumentRepository, systemService domain.SystemService, taskRepo domain.TaskRepository, teamRepo domain.TeamRepository) *DocumentService {
@@ -41,6 +42,7 @@ func NewDocumentService(repo domain.DocumentRepository, systemService domain.Sys
 	}
 }
 
+func (s *DocumentService) SetAIMeter(m *ai.Meter)                            { s.meter = m }
 func (s *DocumentService) SetAccessEvaluator(e *permissions.AccessEvaluator) { s.evaluator = e }
 
 func (s *DocumentService) GetDocument(ctx context.Context, idOrSlug string) (*domain.Document, string, error) {
@@ -655,7 +657,7 @@ func (s *DocumentService) SearchDocuments(ctx context.Context, query string, pro
 		}
 	}
 	if mode != "keyword" && s.allowedAI(ctx, "indexing", scopeTeam, scopeProject) {
-		embedding, err = s.aiClient.GenerateTextEmbeddings(ctx, query)
+		embedding, err = s.aiClient.GenerateTextEmbeddings(ai.WithSpace(ai.WithMeter(ctx, s.meter), ai.Space(scopeTeam, scopeProject)), query)
 		if err != nil {
 			log.Printf("Search query embedding generation failed, falling back to database keyword search: %v", err)
 			embedding = nil
@@ -727,7 +729,7 @@ func (s *DocumentService) indexDocument(docID string, content string) {
 		if s.aiClient == nil {
 			return
 		}
-		embedding, err := s.aiClient.GenerateTextEmbeddings(ctx, plainText)
+		embedding, err := s.aiClient.GenerateTextEmbeddings(ai.WithSpace(ai.WithMeter(ctx, s.meter), ai.Space(d.TeamID, d.ProjectID)), plainText)
 		if err != nil {
 			log.Printf("Background AI indexing failed for document %s: %v", docID, err)
 			return
@@ -777,7 +779,7 @@ func (s *DocumentService) GenerateSummary(ctx context.Context, title string, old
 	var summary string
 	err := errors.New("disabled by server policy")
 	if s.allowedAI(ctx, "summaries", scope[0], scope[1]) {
-		summary, err = s.aiClient.GenerateText(ctx, prompt)
+		summary, err = s.aiClient.GenerateText(ai.WithSpace(ai.WithMeter(ctx, s.meter), ai.Space(scope[0], scope[1])), prompt)
 	}
 	if err != nil {
 		log.Printf("AI summary generation failed: %v, falling back to word count comparison", err)

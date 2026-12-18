@@ -6,11 +6,11 @@
 
 | Phase | Available | Remaining work |
 | --- | --- | --- |
-| 0 | Encrypted OpenAI key, endpoint and model, scoped switches, synthetic test, route inspection, loopback policy, best-effort redaction and counters | Versioned profiles, managed destination allowlist, durable usage, budgets and dispatch auditing |
-| 1 | Revision-bound previews, exact and regex text replacement, selective application, before and after checkpoints, retry and inverse edits | Assigned reviewers, persistent decisions, durable queue and outbox, three-way merge UI |
-| 2 | Review-only, targeted fixes with additions and grouped paragraph rewrites, review profiles, approved or checkpoint baseline, severity, comment draft and suggested edits, optional approved source, ten-target UI limit | Configurable pilot size, task conversion, cost forecast, persisted follow-ups and live evaluation |
+| 0 | Encrypted OpenAI key, endpoint and model, scoped switches, synthetic test, route inspection, loopback policy, best-effort redaction, persistent usage and a workspace budget | Versioned profiles, managed destination allowlist and dispatch auditing |
+| 1 | Revision-bound previews, exact and regex text replacement, selective application, before and after checkpoints, retry, inverse edits and persisted review decisions | Assigned reviewers, transactional outbox, three-way merge UI |
+| 2 | Review-only, targeted fixes with additions and grouped paragraph rewrites, review profiles, approved or checkpoint baseline, severity, comment draft and suggested edits, optional approved source, ten-target UI limit and individual refinement | Configurable pilot size, task conversion, per-run forecast and live evaluation |
 | 4 | Ask about selected pages, a project or keyword matches with validated citation IDs and excerpts | Semantic passage index, multi-turn retrieval, formal evidence quality evaluation |
-| 5 | Private saved selections and repeatable filters, reviewer instructions, approved reference, browser-run batches | Dependency graph, shared standards, metadata, hierarchy and template migration, resumable large runs |
+| 5 | Private saved selections and repeatable filters, reviewer instructions, approved reference, foreground and background batches, cross-page consistency | Dependency graph, shared standards, metadata, hierarchy and template migration, resumable large runs |
 | 6 | Editor draft commands including native tasks, tables and constrained Mermaid, comment summaries and draft replies | Refreshable sourced blocks, attachment processing, inline completion, decision register and team digests |
 
 Managed Gemini and Anthropic keys and continuous automation remain in phases 3 and 7. The pilot keeps new AI operations off by default. Enable one project before broadening access. Automated tests use synthetic providers.
@@ -110,7 +110,7 @@ For an unchanged tree shape, the existing per-passage inverse remains available.
 
 ## Review progress and results
 
-MaintenancePage snapshots the ordered target IDs and titles after excluding the reference. A browser-local Batch has a UUID, phase (running, finished or history), objective, review flag and errors keyed by page ID. ReviewResults replaces the setup columns for previews, including reopens and reverts. Closing preserves the setup form state. No new server job or WebSocket event is created.
+MaintenancePage snapshots the ordered target IDs and titles after excluding the reference. A browser-local Batch has a UUID, phase (running, finished or history), objective, review flag and errors keyed by page ID. ReviewResults replaces the setup columns for previews, including reopens and reverts. Closing preserves the setup form state. The default foreground run creates no server job or WebSocket event. Background runs use a separate persistent queue.
 
 The sequential loop derives processed count from successful responses plus failures. The next index identifies the active request. Aborting leaves the active page and remaining queue unfinished. A provider may still finish an interrupted request. Check history before repeating work. The elapsed timer is local and the progress bar measures page responses only.
 
@@ -121,3 +121,43 @@ Native details elements group results by document. Findings and proposals share 
 `POST /api/ai/answers` checks access and capability per source. Readers use the approved snapshot when available. The handler ranks eligible passages lexically, bounds the evidence and rechecks it before returning excerpts. It accepts up to 20 explicit pages and limits the prompt to 32 passages and 30,000 passage bytes. Valid source IDs establish provenance but cannot establish that a claim follows from the text.
 
 Editor commands in `aiDrafts.ts` use the existing suggestion bar and require explicit insertion. Tables, tasks and diagrams are constructed from validated data. Ordinary text remains editable. Discussion actions use visible thread content and leave posting to the user.
+
+## Saved sessions and interactive review
+
+`POST /api/maintenance/session` accepts the owner-bound set, document ID and preview version. The handler checks current write access, the target revision and any approved reference, then updates the existing JSONB preview by compare-and-swap. The in-memory repository applies the same version check under its mutex. A missing version in legacy JSON means zero. The apply handler compares the preview version under its exclusive gate and rejects dismissed passages.
+
+```json
+{"set":"c7ebebee-bbb9-4081-89af-d1d7759c88e9","documentId":"doc-a","version":2,"dismissed":[2],"edits":[{"id":1,"kind":"","after":"Install Java 21.","accept":true}]}
+```
+
+The server matches edits by position, passage and kind. Only draft text, accepted flags and dismissed IDs are mutable. The React hook serializes outstanding saves and coalesces successive changes to each page. Saving fails closed on a version conflict. The results view blocks apply until outstanding writes finish. Refreshing history restores decisions, including individual correction and insertion checkboxes.
+
+A positive `passage` and optional `feedback` request refinement instead of a decision write. The server reconstructs one passage from the current document with the original review mode, profile, reference and baseline. The prompt includes the prior finding, drafts and feedback. A replacement must pass the same ID, severity, text and patch checks as a first review. Only that passage loses acceptance. Feedback and unposted comments are transient. Review-only output stays read-only.
+
+## Background reviews and notifications
+
+[Migration 0025](../api/internal/postgres/migrations/0025_review_workflow.sql) adds `review_jobs`. `POST /api/maintenance/jobs` action `start` creates a server UUID with 1–10 distinct editable targets. JSONB stores settings, pending IDs, successes and failures. The API worker claims one target at a time with `FOR UPDATE SKIP LOCKED`, an expiring two-minute lease and a 90-second operation timeout. It skips inactive accounts, checks the page and policy at processing time and writes only previews. The shared lifecycle gate coordinates with restore. No SQL transaction spans a provider call.
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued: start
+    queued --> paused: pause after current page
+    paused --> queued: resume
+    queued --> finished: all targets processed
+    finished --> queued: retry failed IDs
+    finished --> finished: mark read
+```
+
+A saved preview keyed by owner, job and page is the recovery marker after a crash. An interruption before saving can repeat a billable request. Completion marks the job unread. The top bar polls `GET /api/maintenance/jobs?unread` every 30 seconds. Change Sets polls the owner’s job list every three seconds while active. Actions `pause`, `resume`, `retry` and `read` require the owner's job ID. `GET /api/maintenance/history?set=UUID` rechecks access before returning previews. Account removal cascades to jobs. Completion uses in-app notifications without an email or WebSocket broadcast.
+
+## Cross-page checks
+
+`POST /api/maintenance/consistency` takes 2–10 distinct IDs and an optional instruction. All pages require edit access and the reviews capability. The server assigns global numeric IDs to editable passages and rejects an oversized prompt. It requires each pair to refer to two different documents and resolves excerpts from the server records. Accepted categories are instructions, terminology and facts. All revisions, permissions and policies are checked again before returning a temporary report. Reports cannot write changes or post comments.
+
+## Usage accounting
+
+`GET /api/admin/ai/usage?month=YYYY-MM` and POST on the same endpoint require system administration. POST takes `input` and `output` in USD per million tokens and a monthly `limit` in USD. Zero disables the cap. The current rates reprice all months. Rates start unset. These estimates do not reconcile provider invoices.
+
+The shared meter wraps assistant generation, reviews, answers, comparisons, tests, summaries and embeddings. Migration 0025 stores a single `ai_budget` row and aggregates `ai_usage` by UTC month, actor, space and capability, without prompts or responses. The target space receives review charges. Multi-space questions and comparisons count once under Multiple spaces. Unattributed background activities use Background. These aggregate records persist independently of account deletion.
+
+A short transaction locks the budget row, checks the current month including reservations and records a reservation of input bytes plus 32 and up to 4096 output tokens (zero output for embeddings). Settlement replaces the reservation with provider counts where available or an estimate of one token per four UTF-8 bytes rounded up. Unknown failed requests keep their reservation as estimated usage. Interrupted settlements stay pending for that month. Unavailable accounting blocks dispatch. The existing rate limiter and diagnostic request counters remain replica-local.

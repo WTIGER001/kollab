@@ -31,6 +31,7 @@ import {
   Sparkles,
   BookOpen
 } from "lucide-react";
+import {ReviewNotification} from "./ReviewNotification";
 import type { Team } from "../services/api";
 import type { UserPresence } from "../hooks/usePresence";
 import { useSession } from "../auth/SessionContext";
@@ -297,6 +298,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <Search size={16} />
         </IconButton>
 
+        {!isAdminRoute && <ReviewNotification key={username}/> }
         {!isAdminRoute && <Tooltip title="AI & page maintenance" arrow>
           <IconButton size="small" aria-label="AI & page maintenance" sx={{color:"var(--text-primary)"}}
             onClick={() => navigate("/maintenance" + (currentPage ? "?page="+encodeURIComponent(currentPage) : selectedProjectId ? "?project="+encodeURIComponent(selectedProjectId) : ""))}>

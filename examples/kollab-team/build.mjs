@@ -54,7 +54,8 @@ for(const [key,project,parent] of authored) {
   add(key,project,parent,read(source),source,['handbook', project ?? 'orientation', key.includes('demo')?'demonstration':'guide']);
 }
 for(const group of catalog.referenceGroups) {
-  add(group.key,group.project,`${group.project}-home`,`# ${group.title}\n\nThis chapter collects the maintained repository references for ${group.title.toLowerCase()}. Open a child page for focused instructions and design details.\n\n\`\`\`kollab\n${JSON.stringify(macro('children-display',{depth:'all',displayType:'titles',sortBy:'title'}))}\n\`\`\``,null,[group.project,'reference']);
+  if(group.intro) add(group.key,group.project,`${group.project}-home`,read(group.intro),group.intro,[group.project,"reference"]);
+  else add(group.key,group.project,`${group.project}-home`,`# ${group.title}\n\nThis chapter collects the maintained repository references for ${group.title.toLowerCase()}. Open a child page for focused instructions and design details.\n\n\`\`\`kollab\n${JSON.stringify(macro('children-display',{depth:'all',displayType:'titles',sortBy:'title'}))}\n\`\`\``,null,[group.project,'reference']);
   for(const source of group.files) {
     const key=`ref-${source.replace(/\.md$/,'').replaceAll('/','-')}`;
     const content = source === 'user_guide/editor_macros.md'

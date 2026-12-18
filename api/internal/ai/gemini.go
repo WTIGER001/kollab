@@ -45,6 +45,7 @@ type geminiContent struct {
 }
 
 type geminiGenerateRequest struct {
+	Config   map[string]int  `json:"generationConfig"`
 	Contents []geminiContent `json:"contents"`
 }
 
@@ -53,11 +54,12 @@ type geminiCandidate struct {
 }
 
 type geminiGenerateResponse struct {
-	Candidates []geminiCandidate `json:"candidates"`
+	Usage      struct{ PromptTokenCount, TotalTokenCount int64 } `json:"usageMetadata"`
+	Candidates []geminiCandidate                                 `json:"candidates"`
 }
 
 func (c *GeminiClient) GenerateText(ctx context.Context, prompt string) (string, error) {
-	reqBody := geminiGenerateRequest{
+	reqBody := geminiGenerateRequest{Config: map[string]int{"maxOutputTokens": 4096},
 		Contents: []geminiContent{
 			{
 				Parts: []geminiPart{
@@ -99,6 +101,7 @@ func (c *GeminiClient) GenerateText(ctx context.Context, prompt string) (string,
 		return "", fmt.Errorf("Gemini API returned empty candidates list")
 	}
 
+	tokens(ctx, respBody.Usage.PromptTokenCount, respBody.Usage.TotalTokenCount-respBody.Usage.PromptTokenCount)
 	return respBody.Candidates[0].Content.Parts[0].Text, nil
 }
 

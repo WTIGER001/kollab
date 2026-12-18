@@ -79,3 +79,7 @@ Source hashes detect stale reference pages, curated pages, catalog, converter, a
 The publication workflow is one-way: Git sources generate a demonstration snapshot. A restored workspace can be edited, but it does not automatically synchronize those edits back to the repository. Additive team import is supported; updating or merging into an earlier imported team remains outside this package's contract.
 
 See the [user guide](../user_guide/kollab_handbook.md) for restore and teaching instructions.
+
+## AI guides in Features
+
+The optional `intro` field on a reference group selects a curated Markdown parent. The builder records its source hash and uses the same stable page key as a generated parent. The [AI walkthrough](../examples/kollab-team/pages/ai-maintenance.md) links to the two guide children using their source keys. The catalog, editor JSON and version baselines remain deterministic. Installation-specific release identifiers belong on the deployed copy only. See the [review workflow](37_ai_maintenance_release.md).

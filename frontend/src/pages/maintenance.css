@@ -422,3 +422,136 @@
   padding-top: 16px;
   border-top: var(--border-width) var(--border-style) var(--border-color);
 }
+
+.maintenance main {
+  padding-block: clamp(16px, 2cqw, 28px);
+}
+.maintenance nav {
+  margin: 12px 0 16px;
+}
+.maintenance summary {
+  cursor: pointer;
+}
+.maintenance button.primary:enabled {
+  background: var(--primary-color);
+  color: var(--primary-contrast);
+  box-shadow: var(--shadow-button);
+}
+.maintenance button.primary:enabled:hover {
+  text-decoration: underline;
+}
+.maintenance button.primary:disabled {
+  border-color: var(--border-color);
+  background: var(--bg-color);
+}
+.maintenance .source-picker .toggle-picker {
+  display: none;
+}
+.maintenance .diff {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.maintenance .review-modes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.maintenance .review-modes label {
+  padding: 10px;
+  gap: 6px;
+}
+.maintenance .review-modes input[type="radio"] {
+  margin-inline: 0;
+}
+.maintenance .stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.maintenance .finding-actions .refine-box {
+  flex-basis: 100%;
+  background: var(--bg-color);
+  padding: 14px;
+  border-radius: var(--border-radius-card);
+}
+.maintenance .save-state {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.maintenance .save-state:empty {
+  display: none;
+}
+.maintenance.usage {
+  height: auto;
+  overflow: visible;
+}
+.maintenance.usage summary {
+  font-weight: 700;
+  font-size: 16px;
+}
+.maintenance.usage summary + div {
+  margin-top: 16px;
+}
+.maintenance .usage-line {
+  border-bottom: var(--border-width) var(--border-style) var(--border-color);
+  padding-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.maintenance.usage progress {
+  width: 100%;
+  accent-color: var(--primary-color);
+}
+@container (max-width:980px) {
+  .maintenance .review-modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .maintenance .review-modes label:not(:has(:checked)) span span {
+    display: none;
+  }
+}
+@container (max-width:760px) {
+  .maintenance .source-picker .toggle-picker {
+    display: block;
+  }
+  .maintenance .source-picker[data-expanded="false"] > :not(:first-child) {
+    display: none;
+  }
+  .maintenance .diff {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .maintenance nav {
+    gap: 0;
+  }
+  .maintenance nav a {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+  .maintenance .columns section {
+    gap: 10px;
+  }
+  .maintenance .review-modes label {
+    padding: 7px 10px;
+  }
+  .maintenance .review-modes {
+    gap: 5px;
+  }
+  .maintenance .columns textarea {
+    min-height: 66px;
+  }
+}
+.maintenance .review-options summary {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.maintenance .review-options[open] summary {
+  margin-bottom: 10px;
+}
+.maintenance .review-options .diff {
+  align-items: end;
+}
+@container (max-width:500px) {
+  .maintenance nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .maintenance nav a {
+    text-align: center;
+    padding-inline: 1px;
+  }
+}

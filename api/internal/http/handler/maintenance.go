@@ -7,11 +7,13 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	goperm "github.com/wtiger001/go-permissions"
+	"kollab/api/internal/ai"
 	doc "kollab/api/internal/document"
 	"kollab/api/internal/http/middleware"
 	"kollab/api/internal/lifecycle"
 	"kollab/api/internal/permissions"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -35,11 +37,24 @@ type maintenance struct {
 	ai     *AIHandler
 	mu     sync.Mutex
 	items  map[string]map[string]preview
+	jobs   map[string]reviewJob
 	groups map[string]map[string]collection
 }
 
 func (h *DocumentHandler) MountMaintenance(r chi.Router, a *AIHandler) {
 	m := &maintenance{DocumentHandler: h, ai: a, items: map[string]map[string]preview{}, groups: map[string]map[string]collection{}}
+	h.reviews = m
+	m.jobs = map[string]reviewJob{}
+	a.meter = ai.NewMeter(h.db)
+	if svc, ok := h.docService.(*doc.DocumentService); ok {
+		svc.SetAIMeter(a.meter)
+	}
+	r.Get("/admin/ai/usage", m.usage)
+	r.Post("/admin/ai/usage", m.usage)
+	r.Post("/maintenance/session", m.session)
+	r.Post("/maintenance/consistency", m.consistency)
+	r.Get("/maintenance/jobs", m.reviewJobs)
+	r.Post("/maintenance/jobs", m.reviewJobs)
 	r.Get("/admin/ai/spaces", m.spaces)
 	r.Get("/admin/ai/status", a.Status)
 	r.Post("/admin/ai/test", a.Status)
@@ -178,7 +193,7 @@ func (m *maintenance) list(ctx context.Context, user string, item *doc.Maintenan
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		for _, p := range m.items[user] {
-			if item == nil || item.Receipt(user) == p.Receipt(user) {
+			if item == nil || item.DocumentID == "" && item.Set == p.Set || item.Receipt(user) == p.Receipt(user) {
 				result = append(result, p)
 			}
 		}
@@ -187,7 +202,10 @@ func (m *maintenance) list(ctx context.Context, user string, item *doc.Maintenan
 	}
 	query := "SELECT data FROM maintenance_previews WHERE owner_id=$1"
 	args := []any{user}
-	if item != nil {
+	if item != nil && item.DocumentID == "" {
+		query += " AND set_id=$2"
+		args = append(args, item.Set)
+	} else if item != nil {
 		query += " AND set_id=$2 AND document_id=$3"
 		args = append(args, item.Set, item.DocumentID)
 	}
@@ -220,7 +238,11 @@ func (m *maintenance) allowed(ctx context.Context, user string, item preview) bo
 func (m *maintenance) history(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user, _ := middleware.GetUserID(ctx)
-	rows, err := m.list(ctx, user, nil)
+	var filter *doc.MaintenanceWrite
+	if set := r.URL.Query().Get("set"); set != "" {
+		filter = &doc.MaintenanceWrite{Set: set}
+	}
+	rows, err := m.list(ctx, user, filter)
 	if err != nil {
 		http.Error(w, "History unavailable", 500)
 		return
@@ -245,17 +267,13 @@ func (m *maintenance) plan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request", 400)
 		return
 	}
-	p, err := m.ai.plan(ctx, user, q)
+	p, err := m.prepare(ctx, user, q)
 	if err != nil {
-		http.Error(w, err.Error(), 422)
-		return
-	}
-	if !m.allowed(ctx, user, p) {
-		http.Error(w, "Access or evidence changed.", 409)
-		return
-	}
-	if d, _, e := m.docService.GetDocument(ctx, p.DocumentID); e != nil || doc.Revision(d) != p.Base {
-		http.Error(w, "The page changed. Run preview again.", 409)
+		code := 422
+		if errors.Is(err, doc.ErrChanged) {
+			code = 409
+		}
+		http.Error(w, err.Error(), code)
 		return
 	}
 	if err = m.save(ctx, user, p); err != nil {
@@ -266,11 +284,15 @@ func (m *maintenance) plan(w http.ResponseWriter, r *http.Request) {
 }
 func (m *maintenance) apply(w http.ResponseWriter, r *http.Request) {
 	user, _ := middleware.GetUserID(r.Context())
-	var req doc.MaintenanceWrite
-	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&req) != nil || len(req.Edits) == 0 {
+	var payload struct {
+		doc.MaintenanceWrite
+		Version int
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&payload) != nil || len(payload.Edits) == 0 {
 		http.Error(w, "Select edits first.", 400)
 		return
 	}
+	req := payload.MaintenanceWrite
 	// Acquire the distributed gate only after authentication and reading the
 	// bounded request. Never wait for user input or a model while holding it.
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
@@ -303,7 +325,7 @@ func (m *maintenance) apply(w http.ResponseWriter, r *http.Request) {
 	for i, e := range req.Edits {
 		key := editKey{e.ID, e.Kind}
 		original, ok := allowed[key]
-		if !ok || original.Before != e.Before || e.Before == "" || p.ReviewMode == reviewOnly {
+		if slices.Contains(p.Dismissed, e.ID) || !ok || original.Before != e.Before || e.Before == "" || p.ReviewMode == reviewOnly {
 			http.Error(w, "Edit outside preview.", 422)
 			return
 		}
@@ -327,6 +349,10 @@ func (m *maintenance) apply(w http.ResponseWriter, r *http.Request) {
 			}
 			req.Edits[i] = inverse
 		}
+	}
+	if payload.Version != p.Version {
+		http.Error(w, "Review changed. Reopen the latest decisions from Change Sets.", 409)
+		return
 	}
 	if m.hub != nil {
 		m.hub.RLock()
@@ -353,4 +379,16 @@ func (m *maintenance) apply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	privateJSON(w, map[string]string{"receipt": req.Receipt(user)})
+}
+
+func (m *maintenance) prepare(ctx context.Context, user string, q proposal) (preview, error) {
+	p, err := m.ai.plan(ctx, user, q)
+	if err != nil {
+		return p, err
+	}
+	d, e := m.ai.page(ctx, user, p.DocumentID, true, false)
+	if e != nil || doc.Revision(d) != p.Base || !m.allowed(ctx, user, p) {
+		return p, doc.ErrChanged
+	}
+	return p, nil
 }

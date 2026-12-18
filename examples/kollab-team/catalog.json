@@ -7,6 +7,7 @@
     {"key":"training", "name":"Training & Workshops", "abbreviation":"training", "description":"An instructor-led capabilities course, downloadable PowerPoint, and hands-on exercises."}
   ],
   "referenceGroups": [
+    {"key":"guides-ai","project":"features","title":"AI & page maintenance","intro":"examples/kollab-team/pages/ai-maintenance.md","files":["user_guide/ai_maintenance.md","user_guide/ai_assistant.md"]},
     {"key":"guides-workspace", "project":"features", "title":"Workspace and navigation", "files":["user_guide/first_start.md","user_guide/teams_directory.md","user_guide/project_portal.md","user_guide/search.md","user_guide/mobile.md","user_guide/theming.md","user_guide/page_settings.md","user_guide/trash_and_indexing.md"]},
     {"key":"guides-authoring", "project":"features", "title":"Writing and rich content", "files":["user_guide/basic_formatting.md","user_guide/editor_macros.md","user_guide/templates.md","user_guide/attachments_and_previews.md","user_guide/image_library.md","user_guide/tags.md"]},
     {"key":"guides-collaboration", "project":"features", "title":"Collaboration and governance", "files":["user_guide/readonly_edit_modes.md","user_guide/comments.md","user_guide/tasks.md","user_guide/content_reviews.md","user_guide/version_history.md","user_guide/page_access.md","user_guide/watching_pages.md"]},

@@ -84,17 +84,20 @@ func (c *OllamaClient) GenerateTextEmbeddings(ctx context.Context, text string) 
 }
 
 type ollamaGenerateRequest struct {
-	Model  string `json:"model"`
-	Prompt string `json:"prompt"`
-	Stream bool   `json:"stream"`
+	Options map[string]int `json:"options"`
+	Model   string         `json:"model"`
+	Prompt  string         `json:"prompt"`
+	Stream  bool           `json:"stream"`
 }
 
 type ollamaGenerateResponse struct {
+	Input    int64  `json:"prompt_eval_count"`
+	Output   int64  `json:"eval_count"`
 	Response string `json:"response"`
 }
 
 func (c *OllamaClient) GenerateText(ctx context.Context, prompt string) (string, error) {
-	reqBody := ollamaGenerateRequest{
+	reqBody := ollamaGenerateRequest{Options: map[string]int{"num_predict": 4096},
 		Model:  c.textModel,
 		Prompt: prompt,
 		Stream: false,
@@ -125,5 +128,6 @@ func (c *OllamaClient) GenerateText(ctx context.Context, prompt string) (string,
 		return "", fmt.Errorf("failed to decode response: %w", err)
 	}
 
+	tokens(ctx, respBody.Input, respBody.Output)
 	return respBody.Response, nil
 }

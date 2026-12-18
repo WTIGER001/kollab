@@ -71,11 +71,13 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
       setOriginalRange({ from, to });
       setPreview("");
       editor.on("selectionUpdate", updatePosition);
+      window.addEventListener("resize",updatePosition);
     }
 
     return () => {
       request.current++;
       editor.off("selectionUpdate", updatePosition);
+      window.removeEventListener("resize",updatePosition);
     };
   }, [open, editor, updatePosition,draftKind]);
 
@@ -128,6 +130,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
 
   return (
     <Paper
+      role="region" aria-label="AI assistant" onKeyDown={(e)=>{if(e.key==="Escape"){e.stopPropagation();onClose()}}}
       elevation={8}
       sx={{
         position: "fixed", maxHeight: "52vh", overflowY: "auto", maxWidth: "calc(100vw - 32px)",
@@ -138,7 +141,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
         backgroundColor: "var(--panel-color)",
         backdropFilter: "blur(16px)",
         border: "1px solid color-mix(in srgb, var(--primary-color) 20%, transparent)",
-        borderRadius: 2,
+        borderRadius: "var(--border-radius-card)",
         boxShadow: "var(--shadow-elevation)",
         p: 1.5,
         display: "flex",
@@ -149,8 +152,8 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
       {status === "idle" && (
         <>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Sparkles size={14} style={{ color: "var(--accent-purple)" }} />
-            <Typography variant="caption" sx={{ fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", fontSize: "9px" }}>
+            <Sparkles size={14} style={{ color: "var(--primary-color)" }} />
+            <Typography variant="caption" sx={{ fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", fontSize: "12px" }}>
               {draftKind ? "AI "+draftKind : isRefineMode ? "Refining Selected Text" : "Ask AI Assistant"}
             </Typography>
             <Box sx={{ flex: 1 }} />
@@ -166,12 +169,13 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
               gap: 1,
               backgroundColor: "var(--bg-color)",
               border: "1px solid var(--border-color)",
-              borderRadius: 1.5,
+              borderRadius: "var(--border-radius-button)",
               px: 1.5,
               py: 0.5,
             }}
           >
             <InputBase
+              inputProps={{"aria-label":"AI instructions"}}
               autoFocus
               fullWidth
               placeholder={isRefineMode ? "Rewrite this section..." : "Ask AI to write anything..."}
@@ -182,21 +186,19 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
                   e.preventDefault();
                   handleStartGeneration();
                 }
-                if (e.key === "Escape") {
-                  onClose();
-                }
+
               }}
-              sx={{ color: "text.primary", fontSize: "12.5px" }}
+              sx={{ color: "var(--text-primary)", fontSize: "14px","& input::placeholder":{color:"var(--text-secondary)",opacity:1} }}
             />
             <IconButton
               size="small"
               aria-label="Generate suggestion" onClick={() => handleStartGeneration()}
-              sx={{ color: "var(--accent-purple)" }}
+              sx={{ color: "var(--primary-color)" }}
             >
               <Send size={13} />
             </IconButton>
           </Box>
-          <Typography variant="caption" sx={{ color: "var(--text-secondary)", fontSize: "10px" }}>
+          <Typography variant="caption" sx={{ color: "var(--text-secondary)", fontSize: "12px" }}>
             This page is included as context. Paste up to three public URLs to include their readable text.
           </Typography>
 
@@ -208,19 +210,19 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
                   label="Summarize"
                   size="small"
                   onClick={() => handleChipClick("Summarize selection")}
-                  sx={{ fontSize: "10px", backgroundColor: "action.hover", color: "text.secondary", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "primary.light" } }}
+                  sx={{ fontSize: "12px", backgroundColor: "var(--bg-color)", color: "var(--text-primary)", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "var(--primary-color)" } }}
                 />
                 <Chip
                   label="Improve Writing"
                   size="small"
                   onClick={() => handleChipClick("Improve selected text")}
-                  sx={{ fontSize: "10px", backgroundColor: "action.hover", color: "text.secondary", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "primary.light" } }}
+                  sx={{ fontSize: "12px", backgroundColor: "var(--bg-color)", color: "var(--text-primary)", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "var(--primary-color)" } }}
                 />
                 <Chip
                   label="Make Shorter"
                   size="small"
                   onClick={() => handleChipClick("Make selection shorter")}
-                  sx={{ fontSize: "10px", backgroundColor: "action.hover", color: "text.secondary", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "primary.light" } }}
+                  sx={{ fontSize: "12px", backgroundColor: "var(--bg-color)", color: "var(--text-primary)", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "var(--primary-color)" } }}
                 />
               </>
             ) : (
@@ -229,19 +231,19 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
                   label="Draft Intro"
                   size="small"
                   onClick={() => handleChipClick("Write a quick introduction")}
-                  sx={{ fontSize: "10px", backgroundColor: "action.hover", color: "text.secondary", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "primary.light" } }}
+                  sx={{ fontSize: "12px", backgroundColor: "var(--bg-color)", color: "var(--text-primary)", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "var(--primary-color)" } }}
                 />
                 <Chip
                   label="Expand Draft"
                   size="small"
                   onClick={() => handleChipClick("Write a longer description")}
-                  sx={{ fontSize: "10px", backgroundColor: "action.hover", color: "text.secondary", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "primary.light" } }}
+                  sx={{ fontSize: "12px", backgroundColor: "var(--bg-color)", color: "var(--text-primary)", "&:hover": { backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "var(--primary-color)" } }}
                 />
               </>
             )}
           </Box>}
           {errorText && (
-            <Typography variant="caption" sx={{ color: "error.main", fontWeight: 600, mt: 0.5, display: "block" }}>
+            <Typography role="alert" variant="caption" sx={{ color: "var(--text-primary)", fontWeight: 600, mt: 0.5, display: "block" }}>
               {errorText}
             </Typography>
           )}
@@ -250,8 +252,8 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
 
       {status === "generating" && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 0.5 }}>
-          <Sparkles size={15} style={{ color: "var(--accent-purple)" }} className="pulse-animation" />
-          <Typography variant="body2" sx={{ color: "text.secondary", fontSize: "12px", fontStyle: "italic" }}>
+          <Sparkles size={15} style={{ color: "var(--primary-color)" }} className="pulse-animation" />
+          <Typography role="status" variant="body2" sx={{ color: "var(--text-secondary)", fontSize: "12px", fontStyle: "italic" }}>
             AI Assistant is writing...
           </Typography><Button onClick={onClose}>Cancel</Button>
         </Box>
@@ -268,7 +270,7 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
               variant="text"
               startIcon={<Check size={11} />}
               onClick={handleKeep}
-              sx={{ color: "primary.light", fontSize: "10.5px", textTransform: "none", py: 0.25 }}
+              sx={{ color: "var(--primary-color)", fontSize: "13px", textTransform: "none", py: 0.25 }}
             >
               {isRefineMode ? "Replace" : "Insert"}
             </Button>
@@ -277,16 +279,16 @@ export const AIPromptBar: React.FC<AIPromptBarProps> = ({ editor, open, onClose,
               variant="text"
               startIcon={<RotateCcw size={11} />}
               onClick={() => handleStartGeneration()}
-              sx={{ color: "text.secondary", fontSize: "10.5px", textTransform: "none", py: 0.25 }}
+              sx={{ color: "var(--text-secondary)", fontSize: "13px", textTransform: "none", py: 0.25 }}
             >
-              Regen
+              Regenerate
             </Button>
             <Button
               size="small"
               variant="text"
               startIcon={<Trash2 size={11} />}
               onClick={onClose}
-              sx={{ color: "error.light", fontSize: "10.5px", textTransform: "none", py: 0.25 }}
+              sx={{ color: "var(--text-secondary)", fontSize: "13px", textTransform: "none", py: 0.25 }}
             >
               Discard
             </Button>

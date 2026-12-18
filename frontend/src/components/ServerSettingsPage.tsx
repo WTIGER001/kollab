@@ -14,6 +14,7 @@ import {
 import type { ColorScheme, WorkspaceTheme, SystemSettings } from "../services/api";
 import { AICapabilities } from "./AICapabilities";
 import type { Team, Project, CapabilityRules } from "../services/api";
+import { AIUsage } from "./AIUsage";
 import { AIStatus, OpenAIKeyBadge } from "./AIStatus";
 import { downloadBackup, restoreBackup } from "../services/api";
 import { IntegrationsManager } from "./IntegrationsManager";
@@ -289,26 +290,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
       </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", pb: "max(24px, env(safe-area-inset-bottom))", p: { xs: 2, md: 5 }, maxWidth: "1000px", width: "100%" }}>
-        {section === "ai" && <Box sx={{display:"grid", gap:3}}>
-            <AICapabilities teams={teams} projects={projects} rules={rules} policy={aiPolicy} onChange={setRules}/>
-            <TextField
-              label="AI Assistant Global Rate Limit (requests/min)"
-              type="number"
-              value={aiRateLimit}
-              onChange={(e) => setAiRateLimit(parseInt(e.target.value) || 10)}
-              fullWidth
-              slotProps={{
-                inputLabel: { style: { fontSize: "13px" } },
-                htmlInput: { style: { fontSize: "13.5px" } }
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  "& fieldset": { borderColor: "var(--border-color)" },
-                  "&:hover fieldset": { borderColor: "primary.main" }
-                }
-              }}
-            />
-
+        {section === "ai" && <Box sx={{display:"grid",gridTemplateColumns:"minmax(0,1fr)", gap:2}}>
             <Box sx={{ p: 3, border: "1px solid var(--border-color)", borderRadius: "var(--border-radius-card)", bgcolor: "var(--glass-bg)", display: "flex", flexDirection: "column", gap: 2 }}>
               <Box>
                 <Box sx={{display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1}}>
@@ -339,11 +321,11 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                 fullWidth
               />
               <TextField
-                label="OpenAI-compatible base URL (optional)"
+                label="Base URL (optional)"
                 value={openaiBaseUrl}
                 onChange={(e) => setOpenaiBaseUrl(e.target.value)}
                 placeholder="https://api.openai.com/v1"
-                helperText="Use HTTPS and supply a new key when changing gateways. Include /v1 if required."
+                helperText="Use an OpenAI-compatible HTTPS endpoint and supply a new key when changing gateways. Include /v1 if required."
                 fullWidth
               />
               <TextField
@@ -371,6 +353,26 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
                 policy={aiPolicy}
               />
             </Box>
+
+            <AIUsage/>
+            <AICapabilities teams={teams} projects={projects} rules={rules} policy={aiPolicy} onChange={setRules}/>
+            <TextField
+              label="Requests per minute per user"
+              type="number"
+              value={aiRateLimit}
+              onChange={(e) => setAiRateLimit(parseInt(e.target.value) || 10)}
+              fullWidth
+              slotProps={{
+                inputLabel: { style: { fontSize: "13px" } },
+                htmlInput: { style: { fontSize: "13.5px" } }
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  "& fieldset": { borderColor: "var(--border-color)" },
+                  "&:hover fieldset": { borderColor: "primary.main" }
+                }
+              }}
+            />
 
         </Box>}
         {section === "general" && (
@@ -402,7 +404,7 @@ export const ServerSettingsPage: React.FC<ServerSettingsPageProps> = ({
 
 
             <TextField
-              label="AI Assistant Global Rate Limit (requests/min)"
+              label="Requests per minute per user"
               type="number"
               value={aiRateLimit}
               onChange={(e) => setAiRateLimit(parseInt(e.target.value) || 10)}

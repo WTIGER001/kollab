@@ -66,7 +66,12 @@ type openAIChatChoice struct {
 	Message openAIMessage `json:"message"`
 }
 
+type openAIUsage struct {
+	Input  int64 `json:"prompt_tokens"`
+	Output int64 `json:"completion_tokens"`
+}
 type openAIChatResponse struct {
+	Usage   openAIUsage        `json:"usage"`
 	Choices []openAIChatChoice `json:"choices"`
 }
 
@@ -106,6 +111,7 @@ func (c *OpenAIClient) GenerateText(ctx context.Context, prompt string) (string,
 		return "", fmt.Errorf("failed to decode response: %w", err)
 	}
 
+	tokens(ctx, respBody.Usage.Input, respBody.Usage.Output)
 	if len(respBody.Choices) == 0 {
 		return "", fmt.Errorf("OpenAI API returned empty choices list")
 	}
@@ -128,7 +134,8 @@ type openAIEmbeddingData struct {
 }
 
 type openAIEmbedResponse struct {
-	Data []openAIEmbeddingData `json:"data"`
+	Usage openAIUsage           `json:"usage"`
+	Data  []openAIEmbeddingData `json:"data"`
 }
 
 func (c *OpenAIClient) GenerateTextEmbeddings(ctx context.Context, text string) ([]float32, error) {
@@ -168,6 +175,7 @@ func (c *OpenAIClient) GenerateTextEmbeddings(ctx context.Context, text string) 
 		return nil, fmt.Errorf("failed to decode response: %w", err)
 	}
 
+	tokens(ctx, respBody.Usage.Input, 0)
 	if len(respBody.Data) == 0 {
 		return nil, fmt.Errorf("OpenAI API returned empty embedding data list")
 	}

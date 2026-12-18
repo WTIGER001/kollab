@@ -338,6 +338,8 @@ func main() {
 	wsHandler.SetUserRepository(userRepo)
 	r := apihttp.NewRouter([]byte(jwtSecret), jwksCache, userRepo, userHandler, teamHandler, docHandler, imageHandler, libImageHandler, themeHandler, wsHandler, systemHandler, commentHandler, attachmentHandler, aiHandler, tagHandler, templateHandler, integrationHandler, evaluator)
 
+	reviewCtx, stopReviews := context.WithCancel(ctx)
+	go docHandler.RunReviews(reviewCtx)
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -363,6 +365,7 @@ func main() {
 
 	// Block until signal is received
 	<-sigChan
+	stopReviews()
 	log.Println("Shutting down server gracefully...")
 
 	// Graceful HTTP shutdown (5s timeout)

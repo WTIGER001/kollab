@@ -92,7 +92,12 @@ func record(feature string, n int, err error) {
 }
 func Generate(ctx context.Context, c domain.Generator, feature, text string) (string, error) {
 	input := Redact(text)
+	ctx, finish, e := reserve(ctx, feature, input, false)
+	if e != nil {
+		return "", e
+	}
 	output, err := c.GenerateText(ctx, input)
+	finish(output, err)
 	record(feature, len(input), err)
 	return output, err
 }
@@ -119,7 +124,12 @@ func (b Background) GenerateTextEmbeddings(ctx context.Context, text string) ([]
 		return nil, blocked
 	}
 	input := Redact(text)
+	ctx, finish, e := reserve(ctx, "Search and indexing", input, true)
+	if e != nil {
+		return nil, e
+	}
 	v, err := b.Client.GenerateTextEmbeddings(ctx, input)
+	finish("", err)
 	record("Search and indexing", len(input), err)
 	return v, err
 }

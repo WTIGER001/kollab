@@ -2,7 +2,7 @@
 
 Use **Ask AI Assistant** from the sparkle button in an editable page toolbar, or press `⌘K` (`Ctrl+K` on Windows and Linux). Ask it to draft, rewrite, summarize, or expand content. The assistant receives the current page and any selected passage. Include up to three public links in the prompt to use them as references.
 
-Review the suggestion alongside **Original passage**. Choose **Replace** to rewrite your selection or **Insert** to add text at the cursor. **Regen** requests a new suggestion. **Discard** and **Cancel** leave the page unchanged. If somebody edited the page while you waited, copy the suggestion or select the passage again.
+Review the suggestion alongside **Original passage**. Choose **Replace** to rewrite your selection or **Insert** to add text at the cursor. **Regenerate** requests a new suggestion. **Discard** and **Cancel** leave the page unchanged. If somebody edited the page while you waited, copy the suggestion or select the passage again.
 
 ## AI Capabilities for administrators
 
@@ -25,6 +25,16 @@ If the test is unavailable, check for unsaved changes and make sure **AI process
 For a limited pilot, leave page reviews off at the server and enable them in just one project. See [AI reviews and multi-page maintenance](ai_maintenance.md) for the workflow.
 
 Keys are shared across the installation. Only server administrators can manage them and the space overrides. Blank key input keeps the saved key. Removing it resets its endpoint. An environment key may still be active. Saving a key for the assistant does not switch the background provider used for checkpoint summaries and indexing. Disabling indexing stops new embedding requests for the space and retains old vectors.
+
+## Check usage and set a budget
+
+Open **Server Settings → AI Capabilities → Usage & spending**. Choose a month and **Load month** to refresh. Group requests by **Capability**, **User** or **Space**. You can see input and output tokens, failed requests and in-progress reservations. Background indexing can appear as **Background**. A request covering several spaces counts once under **Multiple spaces**.
+
+Enter the input and output rates in US dollars per million tokens. Use rates appropriate for your installation. Kollab applies one pair of rates to all models, including earlier months. If you use several providers, the result is an approximation. Provider-reported tokens take precedence where available. Other counts are estimates.
+
+Enter a monthly limit in US dollars and choose **Save budget**. This button saves immediately, separately from **Save Changes**. A limit of zero leaves spending unrestricted. Both rates must be positive to enable the limit. The budget covers the whole installation and resets at the start of each UTC month.
+
+Kollab reserves space for the request and its potential reply before sending it. An operation can be blocked while the dashboard still shows money remaining. Failed requests without a token count can keep the full estimate. Use your provider’s billing report to confirm actual charges.
 
 ## OpenAI environment settings
 

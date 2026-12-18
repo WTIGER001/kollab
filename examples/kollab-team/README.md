@@ -1,12 +1,12 @@
 # Kollab handbook and capabilities demonstration
 
-This maintained example builds a **Kollab** team with **119 pages** in three projects: **Features**, **Technical Implementation**, and **Training & Workshops**. It includes 32 macroBlock variants, native editor layouts and inline controls, Mermaid diagrams, indexed properties, tags, comments, an assigned task, named checkpoints, reusable templates, an image library asset, and a **22-slide editable PowerPoint with instructor notes**.
+This maintained example builds a **Kollab** team with **122 pages** in three projects: **Features**, **Technical Implementation**, and **Training & Workshops**. It includes 32 macroBlock variants, native editor layouts and inline controls, Mermaid diagrams, indexed properties, tags, comments, an assigned task, named checkpoints, reusable templates, an image library asset, and a **22-slide editable PowerPoint with instructor notes**.
 
 ## Import the handbook into your current server
 
 Use **`dist/kollab-handbook-team.zip`** in **Server Settings → Backup & sync → Team & project transfer**.
 
-1. Select the team transfer ZIP and check the preview: **119 pages, 3 projects, 8 files**.
+1. Select the team transfer ZIP and check the preview: **122 pages, 3 projects, 8 files**.
 2. Choose the new team name and abbreviation. Use different values if Kollab already exists.
 3. Select an existing local owner. Map the illustrative `kollab-demo` author to a local account if desired; unmapped authors fall back to the owner.
 4. Review the access settings and choose **Create team & import**.

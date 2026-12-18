@@ -2442,6 +2442,95 @@ func runIntegrationTests(t *testing.T, db *pgxpool.Pool, userRepo domain.UserRep
 			call("POST", "maintenance/apply", undo, 200)
 			call("POST", "maintenance/apply", undo, 200)
 		})
+		t.Run("Review sessions, jobs, consistency and spending", func(t *testing.T) {
+			aiClient.generateTextVal = `{"findings":[{"id":1,"severity":"question","reason":"Which version?"}]}`
+			set := uuid.NewString()
+			payload := map[string]any{"set": set, "mode": "review", "documentId": target.ID}
+			call("POST", "maintenance/preview", payload, 200)
+			payload["passage"] = 1
+			payload["feedback"] = "Use Java 21"
+			aiClient.generateTextVal = `{"findings":[{"id":1,"severity":"suggestion","reason":"Clarify","replacement":"Use Java 21"}]}`
+			var refined inmemdoc.MaintenanceWrite
+			if json.Unmarshal(call("POST", "maintenance/session", payload, 200), &refined) != nil || len(refined.Edits) != 1 || !strings.Contains(aiClient.lastPrompt, "Use Java 21") {
+				t.Fatal("No refinement")
+			}
+			call("POST", "maintenance/session", payload, 409)
+			payload["version"] = 1
+			payload["passage"] = 0
+			payload["edits"] = []map[string]any{{"id": 1, "after": "Install Java 21", "accept": true}}
+			call("POST", "maintenance/session", payload, 200)
+			saved := call("GET", "maintenance/history", nil, 200)
+			if !bytes.Contains(saved, []byte(`"accepted":[true]`)) || !bytes.Contains(saved, []byte("Install Java 21")) {
+				t.Fatal("Session not saved")
+			}
+			call("POST", "maintenance/apply", refined, 409)
+			payload["version"] = 2
+			payload["dismissed"] = []int{1}
+			if !bytes.Contains(call("POST", "maintenance/session", payload, 200), []byte(`"accepted":[false]`)) {
+				t.Fatal("Dismissed selection")
+			}
+			call("POST", "maintenance/apply", refined, 422)
+			var other domain.Document
+			page["title"] = "Onboarding"
+			page["content"] = strings.ReplaceAll(page["content"], "17", "21")
+			if json.Unmarshal(call("POST", "documents", page, 201), &other) != nil {
+				t.Fatal("second page")
+			}
+			ids := []string{target.ID, other.ID}
+			aiClient.generateTextVal = `{"conflicts":[{"kind":"facts","reason":"Version mismatch","left":1,"right":2}]}`
+			if !bytes.Contains(call("POST", "maintenance/consistency", map[string]any{"ids": ids}, 200), []byte("Require Java 21")) {
+				t.Fatal("missing conflict evidence")
+			}
+			aiClient.generateTextVal = `{"conflicts":[{"kind":"facts","reason":"Mismatch","left":1,"right":1}]}`
+			call("POST", "maintenance/consistency", map[string]any{"ids": ids}, 422)
+			var job struct{ ID string }
+			if json.Unmarshal(call("POST", "maintenance/jobs", map[string]any{"action": "start", "ids": ids}, 200), &job) != nil {
+				t.Fatal("missing job")
+			}
+			control := func(action string) {
+				call("POST", "maintenance/jobs", map[string]string{"id": job.ID, "action": action}, 200)
+			}
+			process := func(want bool) {
+				t.Helper()
+				if ok, e := docH.ProcessReview(context.Background()); ok != want || e != nil {
+					t.Fatalf("worker %v %v", ok, e)
+				}
+			}
+			control("pause")
+			process(false)
+			control("resume")
+			aiClient.generateTextVal = "invalid"
+			process(true)
+			aiClient.generateTextVal = `{"findings":[]}`
+			process(true)
+			if !bytes.Contains(call("GET", "maintenance/jobs", nil, 200), []byte(`"failed":1`)) {
+				t.Fatal("missing failed page")
+			}
+			control("retry")
+			process(true)
+			process(false)
+			if !bytes.Contains(call("GET", "maintenance/jobs", nil, 200), []byte(`"done":2`)) || !bytes.Contains(call("GET", "maintenance/jobs?unread", nil, 200), []byte(`"count":1`)) {
+				t.Fatal("missing completion")
+			}
+			if rows := call("GET", "maintenance/history?set="+job.ID, nil, 200); bytes.Count(rows, []byte(job.ID)) != 2 {
+				t.Fatal("job result filtering failed")
+			}
+			control("read")
+			if !bytes.Contains(call("GET", "maintenance/jobs?unread", nil, 200), []byte(`"count":0`)) {
+				t.Fatal("did not clear notification")
+			}
+			if !bytes.Contains(call("GET", "admin/ai/usage", nil, 200), []byte("Consistency")) {
+				t.Fatal("usage missing")
+			}
+			call("POST", "admin/ai/usage", map[string]float64{"input": 0, "output": 1, "limit": 1}, 400)
+			call("POST", "admin/ai/usage", map[string]float64{"input": 10, "output": 30, "limit": 0.01}, 200)
+			aiClient.lastPrompt = "untouched"
+			call("POST", "admin/ai/test", nil, 429)
+			if aiClient.lastPrompt != "untouched" {
+				t.Fatal("dispatched over budget")
+			}
+			call("POST", "admin/ai/usage", map[string]float64{"input": 10, "output": 30, "limit": 0}, 200)
+		})
 		call("PATCH", "system/settings", map[string]string{"aiPolicy": "disabled"}, 200)
 		call("POST", "ai/answers", question, 403)
 		call("PATCH", "system/settings", map[string]string{"aiPolicy": ""}, 200)

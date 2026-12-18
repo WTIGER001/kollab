@@ -56,10 +56,11 @@ const deleteComment = async ({ commentId, token }: { commentId: string, token: s
 
 function DiscussionAssistant({doc,comments,onAcceptDraft}:{doc:string;comments:Comment[];onAcceptDraft?:(text:string)=>void}){
   const [pending,setPending]=useState(false);
+  const [replyDraft,setReplyDraft]=useState(false);
   const [result,setResult]=useState("");
   const [failure,setFailure]=useState("");
   async function draft(reply:boolean){
-    setPending(true);setResult("");setFailure("");
+    setPending(true);setReplyDraft(reply);setResult("");setFailure("");
     try {
       const material=comments.map(c=>c.createdByName+" · "+c.content).join("\n");
       if(material.length>18000)throw Error("Choose a shorter thread.");
@@ -68,13 +69,13 @@ function DiscussionAssistant({doc,comments,onAcceptDraft}:{doc:string;comments:C
     }catch(e){setFailure(e instanceof Error?e.message:"Unable to draft");}
     finally{setPending(false)}
   }
-  return <Box sx={{color:"var(--text-primary)",px:2,fontSize:13,maxHeight:"32vh",overflowY:"auto"}}>
+  return <Box sx={{color:"var(--text-primary)",px:2,fontSize:13,maxHeight:"32vh",overflowY:"auto","& button":{color:"var(--text-primary)",textTransform:"none",fontWeight:600},"& button:disabled":{color:"var(--text-secondary)"}}}>
     <Button size="small" disabled={pending} onClick={()=>draft(false)}>Summarize comments</Button>
     {onAcceptDraft&&<Button size="small" disabled={pending} onClick={()=>draft(true)}>Draft reply</Button>}
     {pending&&<div role="status">Reading comments…</div>}
     {failure&&<div role="alert">{failure}</div>}
-    {result&&<div style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{result}
-      {onAcceptDraft&&<Button onClick={()=>{onAcceptDraft(result);setResult("")}}>Use in reply</Button>}
+    {result&&<div style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",background:"var(--panel-color)",padding:12,borderRadius:"var(--border-radius-card)"}}><strong>{replyDraft?"Suggested reply":"Discussion summary"}</strong><div>{result}</div>
+      {replyDraft&&onAcceptDraft&&<Button onClick={()=>{onAcceptDraft(result);setResult("")}}>Use in reply</Button>}
       <Button onClick={()=>setResult("")}>Dismiss</Button>
     </div>}
   </Box>
@@ -190,13 +191,13 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
           <MessageSquare size={18} />
           <Typography variant="h6" sx={{ fontSize: "1rem", fontWeight: 600 }}>Comments ({safeComments.length})</Typography>
         </Box>
-        <IconButton aria-label="Close comments" size="small" onClick={() => { setOpen(false); setActiveAnchorId(null); }}>
+        <IconButton aria-label="Close comments" sx={{color:"var(--text-primary)"}} size="small" onClick={() => { setOpen(false); setActiveAnchorId(null); }}>
           <X size={18} />
         </IconButton>
       </Box>
 
       {!!activeComments.length&&!error&&<DiscussionAssistant key={JSON.stringify([documentId,activeAnchorId,activeComments.map(c=>c.id)])} doc={documentId} comments={activeComments} onAcceptDraft={activeAnchorId&&!newCommentText?setNewCommentText:undefined}/>}
-      {activeAnchorId && <Button size="small" onClick={() => setActiveAnchorId(null)}>All comments</Button>}
+      {activeAnchorId && <Button size="small" sx={{color:"var(--text-primary)",textTransform:"none"}} onClick={() => setActiveAnchorId(null)}>All comments</Button>}
       <Box sx={{ flex: 1, overflowY: "auto", p: 2 }}>
         {error ? <Box role="alert">Could not load comments. <Button onClick={() => void refetch()}>Retry</Button></Box> : isLoading ? (
           <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}><CircularProgress size={24} /></Box>
@@ -269,7 +270,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
               }}
               multiline
               maxRows={4}
-              sx={{ "& .MuiOutlinedInput-root": { bgcolor: "var(--bg-color)" } }}
+              sx={{ "& .MuiOutlinedInput-root": { bgcolor: "var(--bg-color)",color:"var(--text-primary)" }, "& textarea::placeholder":{color:"var(--text-secondary)",opacity:1} }}
             />
             <Button
               variant="contained"
@@ -277,7 +278,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({ documentId, authTo
               size="small"
               onClick={handlePost}
               disabled={!newCommentText.trim() || mutation.isPending}
-              sx={{ minWidth: 40, p: 1 }}
+              aria-label="Send reply" sx={{ minWidth: 40, p: 1, bgcolor:"var(--primary-color)",color:"var(--primary-contrast)","&:disabled":{bgcolor:"var(--bg-color)",color:"var(--text-secondary)"}}}
             >
               <Send size={16} />
             </Button>
